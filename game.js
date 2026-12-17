@@ -1,7 +1,7 @@
 'use strict';
-// 夜路走多總匯三明治 艾爾琳之旅 試玩版 — M0/M1 playable
+// 夜路走多流浪三明治 艾爾琳之旅 試玩版 — M0/M1 playable
 // Port of the v6.1 offline renderer (scene6.py / hud6.py / spr6.py / font5.py) to a realtime canvas game.
-const W=1280,H=720,S=3,SS=2,TITLE='夜路走多總匯三明治 艾爾琳之旅 試玩版';
+const W=1280,H=720,S=3,SS=2,TITLE='夜路走多流浪三明治 艾爾琳之旅 試玩版';
 const cv=document.getElementById('c'),X=cv.getContext('2d');X.imageSmoothingEnabled=false;
 const Q=new URLSearchParams(location.search);const AUTO=Q.get('auto')==='1'&&(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.protocol==='file:');   // W2：自動遊玩只在本機測試開放（網頁正式版不吃 ?auto=1）
 // W2：公開網頁版移除主控台除錯指令（無敵、給物品、跳關…）；localhost／file 測試時照常保留
@@ -90,7 +90,7 @@ function T(s,x,y,font,fill,sw=2,sc=[0,0,0],anchor='la',a=1){if(window.w29Rw)s=w2
 function tw(s,font){if(window.w29Rw)s=w29Rw(s);X.save();X.font=font;const w=X.measureText(s).width;X.restore();return w}
 // ---------- tunables (暫定) ----------
 let HPMAX=4125;const GOLDC=[214,172,84];let YMIN=508,YMAX=604;let WW=2752,CAMMAX=WW-W;
-const STAGES={canyon:{img:'world',ww:2752,name:'赤岩峽谷'},mine:{img:'mine',ww:2560,name:'赤岩礦坑・坑道'},shrine:{img:'shrine',ww:1280,name:'礦坑深處・女神祭壇'},boss:{img:'bossroom',ww:1280,name:'女神的試煉・看守者之間'},s2:{img:'world',ww:2752,name:'第二關（暫定）・灰色荒野',filter:'hue-rotate(150deg) saturate(0.5) brightness(0.8)'},b4mine:{img:'b4mine',ww:2560,name:'巴里地下城・2層'},b4boss:{img:'b4room',ww:1280,name:'2層3區・水晶監視者之間'},sp:{img:'mine',ww:2560,name:'第四關（暫定）・蜘蛛巢穴',filter:'hue-rotate(70deg) saturate(0.55) brightness(0.7)'},ms1:{img:'ms_hall',ww:1280,name:'理查宅邸 III・寶物大廳'},ms2:{img:'ms_glass',ww:1280,name:'理查宅邸 III・彩繪玻璃大廳'},sp1:{img:'sp_tunnel',ww:2560,name:'巴里2礦區・2層1區'},sp2:{img:'sp_tunnel',ww:2560,name:'巴里2礦區・2層1區'},sp3:{img:'sp_tunnel',ww:1280,name:'巴里2礦區・2層1區'},spb:{img:'sp_nest',ww:1280,name:'巴里2礦區・2層1區'}};
+const STAGES={canyon:{img:'world',ww:2752,name:'赤岩峽谷'},mine:{img:'mine',ww:2560,name:'赤岩礦坑・坑道'},shrine:{img:'shrine',ww:1280,name:'礦坑深處・女神祭壇'},boss:{img:'bossroom',ww:1280,name:'女神的試煉・看守者之間'},s2:{img:'world',ww:2752,name:'灰色荒野',filter:'hue-rotate(150deg) saturate(0.5) brightness(0.8)'},b4mine:{img:'b4mine',ww:2560,name:'巴里地下城・2層'},b4boss:{img:'b4room',ww:1280,name:'2層3區・水晶監視者之間'},sp:{img:'mine',ww:2560,name:'蜘蛛巢穴',filter:'hue-rotate(70deg) saturate(0.55) brightness(0.7)'},ms1:{img:'ms_hall',ww:1280,name:'理查宅邸 III・寶物大廳'},ms2:{img:'ms_glass',ww:1280,name:'理查宅邸 III・彩繪玻璃大廳'},sp1:{img:'sp_tunnel',ww:2560,name:'巴里2礦區・2層1區'},sp2:{img:'sp_tunnel',ww:2560,name:'巴里2礦區・2層1區'},sp3:{img:'sp_tunnel',ww:1280,name:'巴里2礦區・2層1區'},spb:{img:'sp_nest',ww:1280,name:'巴里2礦區・2層1區'}};
 // 區域盡頭往右走會去哪（資料驅動；'clear'＝通關結算）
 const ENDT={mine:'shrine',s2:'clear',b4mine:'b4boss',sp:'clear',sp1:'sp2',sp2:'sp3',sp3:'spb'};
 const RHMAX=5,WIND_COST=3,REV_WIN=3.2,COMBO_GAP=5.0,MULTI_BONUS=0.05,BEHIND_MUL=1.3,TURN_DELAY=0.45;
@@ -131,7 +131,7 @@ WAVESET.sp2=[{trig:0,lock:[0,0],spawn:[['sword',1],['bow',1],['sword',-1],['swor
 WAVESET.sp3=[{trig:0,lock:[0,0],spawn:[['sword',1],['sword',-1],['bow',1],['sword',1],['bow',-1],['sword',-1]],extra:2}];WAVESET.spb=[];
 WAVESET.ms2=[{trig:0,lock:[0,0],spawn:[['sword',1],['sword',1],['sword',-1],['sword',1],['sword',-1]],extra:1},{trig:0,lock:[0,0],spawn:[['sword',1],['sword',-1],['sword',1],['sword',-1],['sword',1],['sword',1]],extra:1}];
 let WAVES=WAVESET.canyon;
-const STATUE={x:640,y:528};const CAVE={x0:2330,x1:2520};
+const STATUE={x:980,y:560};const CAVE={x0:2330,x1:2520};
 const PILLAR_POS=[[170,526],[1110,526],[330,598],[860,598]];
 function mob(kind,x,y){const str=S0&&['mine','boss','s2','b4mine','b4boss','sp','sp1','sp2','sp3','spb'].includes(S0.stage)&&(kind==='sword'||kind==='bow');const hp=Math.round(MOBHP[kind]*(str?STR_HP:1)*DIF().hp);
   return{id:S0.uid++,kind,x,y,h:0,vh:0,vx:0,rot:0,state:'walk',face:-1,want:-1,turnT:0,stun:0,flash:0,frz:0,hp,hpmax:hp,str,
@@ -254,7 +254,7 @@ function poseOf(P){const a=P.act;if(!a)return null;const t=a.t;
   case 'air':return 'airdive'}return null}
 function downAhead(){const s=S0,P=s.P;return s.mobs.some(m=>!m.gone&&!m.dying&&m.state==='down'&&m.kind!=='boss'&&m.kind!=='pillar'&&(m.x-P.x)*P.face>0&&(m.x-P.x)*P.face<900&&Math.abs(m.y-P.y)<60)}
 function meleeHits(type){const s=S0,P=s.P,mv=MOVES[type];const tg=[];
-  for(const m of s.mobs){if(m.gone||m.dying&&(m.kind==='pillar'||m.kind==='boss'))continue;const big=m.kind==='boss'?60:m.kind==='pillar'?20:0;const dx=(m.x-P.x)*P.face;if(dx<mv.reach[0]||dx>mv.reach[1]+big)continue;if(Math.abs(m.y-P.y)>mv.dy+big*0.6)continue;if(m.h>130)continue;tg.push(m)}
+  for(const m of s.mobs){if(m.gone||m.dying&&(m.kind==='pillar'||m.kind==='boss'))continue;const big=m.kind==='boss'?60:m.kind==='pillar'?20:(m.r||0);const dx=(m.x-P.x)*P.face;if(dx<mv.reach[0]||dx>mv.reach[1]+big)continue;if(Math.abs(m.y-P.y)>mv.dy+big*0.6)continue;if(m.h>130)continue;tg.push(m)}
   if(type==='stab'&&tg.length>1){tg.sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x));tg.length=1}
   const multi=tg.length>=2&&type!=='stab';for(const m of tg)hitMob(m,type,{multi});if(tg.length&&['sw','sw2','up'].includes(type)&&rnd()<GS.spin)m2Spin(tg);return tg.length}
 function stepPlayer(dt){const s=S0,P=s.P,t=s.t;if(P.dead||s.ritual||s.trans||m2Down())return;
@@ -322,7 +322,7 @@ function stepPet(dt){const s=S0,p=s.pet,P=s.P,t=s.t;
 // ---------- mobs ----------
 function stepMobs(dt){const s=S0,P=s.P,t=s.t;let tokS=s.mobs.some(m=>m.wind>0&&m.kind==='sword'),tokB=s.mobs.some(m=>m.wind>0&&m.kind==='bow');
   stepBoss(dt);stepBleed(dt);
-  for(const m of s.mobs){if(m.gone||m.kind==='boss'||m.kind==='pillar')continue;
+  for(const m of s.mobs){if(m.gone||m.kind==='boss'||m.kind==='pillar')continue;if(window.peacaStep&&peacaStep(m,dt))continue;
     if(m.dying&&m.state==='down'&&t>=m.dieT){kill(m);continue}
     if(t<m.frz)continue;
     // facing with reaction delay (enables 無防備 from behind)
@@ -350,7 +350,7 @@ function stepMobs(dt){const s=S0,P=s.P,t=s.t;let tokS=s.mobs.some(m=>m.wind>0&&m
     // separate overlapping mobs
     for(const o of s.mobs){if(o===m||o.gone||o.kind==='pillar')continue;const ex=m.x-o.x,ey=(m.y-o.y)*2;if(Math.abs(ex)<56&&Math.abs(ey)<34){m.x+=(ex>=0?1:-1)*90*dt;m.y+=(m.y>=o.y?1:-1)*30*dt}}
   }
-  for(const a of s.arrows){a.x+=820*dt*a.dir;if(!a.hit&&Math.abs(a.x-P.x)<30&&Math.abs(a.y-P.y)<22&&P.h<60){a.hit=true;hurtP(Math.round(CH([386,397,362])*(a.str?STR_DMG:1)),P.x+14*-a.dir,P.y-a.h);
+  for(const a of s.arrows){a.x+=820*dt*a.dir;if(!a.hit&&Math.abs(a.x-P.x)<30&&Math.abs(a.y-P.y)<22&&P.h<60){a.hit=true;hurtP(Math.round((a.dmg||CH([386,397,362]))*(a.str?STR_DMG:1)),P.x+14*-a.dir,P.y-a.h);
       for(let j=0;j<2;j++)s.parts.push({x:P.x,y:P.y-a.h,vx:U(80,200)*a.dir,vy:-U(150,300),g:1400,life:0.5,t0:t,c:[200,190,170],sz:1,floor:P.y})}}
   s.arrows=s.arrows.filter(a=>!a.hit&&a.x>s.cam-200&&a.x<s.cam+W+200)}
 function kill(m){const s=S0;m.gone=true;puff(m.x,m.y-30,16,[200,176,140],60,0.55,4);s.fx.push({k:'exp',x:m.x,y:m.y-120,t0:s.t});drop(m);s.kills++;
@@ -370,7 +370,7 @@ function stepLoot(dt){const s=S0,P=s.P,t=s.t;
       s.fly.push({k:L.k,amt:L.amt,it:L.it,t0:t,sx:L.x-s.cam,sy:L.y,dst:toBard?'bard':'bag'});sfx('coin',0.25)}}}
   for(const f of s.fly){if(!f.done&&t-f.t0>=0.5){f.done=true;
     if(f.dst==='bag')s.bagpulse=t;else{s.foodpulse=t;s.food=Math.min(FOOD_MAX,s.food+1);if(s.food>=FOOD_MAX){s.food_full=t;sfx('ready',0.45)}}
-    if(f.k==='coin'){m2Gold(f.amt)}else if(f.k.startsWith('gem'))m2Gem(f);else if(f.k==='gear')m2GotGear(f.it);else if(f.k==='tfpot'||f.k==='tfpot2')m21Pot(f.k);else if(f.k==='sock')m21Sock();else s.log.push([t,f.k,'獲得 '+ITEMN[f.k]])}}
+    if(f.k==='coin'){m2Gold(f.amt)}else if(f.k.startsWith('gem'))m2Gem(f);else if(f.k==='gear')m2GotGear(f.it);else if(f.k==='tfpot'||f.k==='tfpot2'||f.k==='tfpot3'||f.k==='tfpot4')m21Pot(f.k);else if(f.k==='sock')m21Sock();else s.log.push([t,f.k,'獲得 '+ITEMN[f.k]])}}
   s.loot=s.loot.filter(L=>L.state!=='got');s.fly=s.fly.filter(f=>t-f.t0<0.6)}
 // ---------- waves / respawn / stages ----------
 function stepWaves(dt){const s=S0,P=s.P,t=s.t;const alive=s.mobs.filter(m=>!m.gone&&m.kind!=='boss'&&m.kind!=='pillar').length;
@@ -399,7 +399,7 @@ function stepWaves(dt){const s=S0,P=s.P,t=s.t;const alive=s.mobs.filter(m=>!m.go
   // statue interact (shrine)
   if(s.stage==='shrine'&&s.statueOn&&!s.ritual&&!s.trans&&nearStatue()&&(IN.use()||(AUTO&&AI.use)))startRitual()}
 const nearCave=()=>{const P=S0.P;return P.x>=CAVE.x0&&P.x<=CAVE.x1&&P.y<YMIN+40};
-const nearStatue=()=>{const P=S0.P;return Math.abs(P.x-STATUE.x)<140&&Math.abs(P.y-STATUE.y-20)<70};
+const nearStatue=()=>{const P=S0.P;return Math.abs(P.x-STATUE.x)<210&&Math.abs(P.y-STATUE.y-20)<80};
 function startTrans(to){const s=S0;s.trans={t0:s.t,to,done:false};if(to==='mine')sfx('start',0.3)}
 function stepTrans(){const s=S0,tr=s.trans;if(!tr)return;const age=s.t-tr.t0;if(age>=0.55&&!tr.done){tr.done=true;m2Goto(tr.to)}if(age>=1.15)s.trans=null}
 function setStage(n,opt={}){const s=S0;s.stage=n;WW=STAGES[n].ww;CAMMAX=WW-W;WAVES=WAVESET[n];s.wave=0;s.waveState='pre';s.lock=null;s.sq=[];
@@ -481,7 +481,7 @@ function step(dt){const s=S0;
   s.cam+=(tgt-s.cam)*Math.min(1,dt*4);
   s.mobs=s.mobs.filter(m=>!m.gone);s.dmg=s.dmg.filter(e=>t-e.t<1.1);s.fx=s.fx.filter(e=>t-e.t0<2.5);s.heals=s.heals.filter(e=>t-e.t<1.2);s.procs=s.procs.filter(p=>t-p[0]<1.2);if(s.log.length>12)s.log.splice(0,s.log.length-12);
   s.shakes=s.shakes.filter(e=>t<e[0]+e[2]);
-  if(P.dead&&t-P.deadT>(window.koHold?koHold():1.2)&&mode==='play'){mode='dead'}
+  if(P.dead&&t-P.deadT>(window.koHold?koHold():1.2)&&mode==='play'){mode='dead';s.deadWall=performance.now()}
 }
 // ================= drawing (scene6.draw_frame) =================
 function shadowE(sx,sy,w,h=0){const k=Math.max(0.4,1-h/260),ww=Math.floor(w*k);X.fillStyle='rgba(60,24,10,0.372)';X.beginPath();X.ellipse(sx,sy,ww,ww*0.25,0,0,Math.PI*2);X.fill()}
@@ -525,7 +525,7 @@ function drawWorld(){const s=S0,t=s.t,P=s.P;const [shx,shy]=shakeOff(t);const cx
     ents.push([b.y,()=>spr(bn,SX(b.x),b.y+shy,{alpha:a,flip:b.face<0})]);shadowE(SX(b.x),b.y+shy,34)}
   // statue
   if(s.stage==='shrine')ents.push([STATUE.y,()=>{const sx=SX(STATUE.x),sy=STATUE.y+shy;if(sx<-300||sx>W+300)return;
-    const iw=IMG.statue.width*SS,ih=IMG.statue.height*SS,x0=Math.round(sx-iw/2),y0=Math.round(sy+14-ih);
+    const stSS=IMG.statue.width>=300?1:SS,iw=IMG.statue.width*stSS,ih=IMG.statue.height*stSS,x0=Math.round(sx-iw/2),y0=Math.round(sy+14-ih);
     X.fillStyle='rgba(60,24,10,0.30)';X.beginPath();X.ellipse(sx,sy+12,iw*0.46,14,0,0,Math.PI*2);X.fill();
     if(s.statueOn){const g=0.55+0.25*Math.sin(t*3);X.save();X.globalAlpha=g;const gr=X.createRadialGradient(sx,sy-230,10,sx,sy-230,270);gr.addColorStop(0,'rgba(255,240,170,0.85)');gr.addColorStop(0.5,'rgba(255,220,130,0.30)');gr.addColorStop(1,'rgba(255,210,120,0)');X.fillStyle=gr;X.fillRect(sx-280,sy-500,560,540);X.restore()}
     X.drawImage(IMG.statue,x0,y0,iw,ih);
@@ -533,12 +533,14 @@ function drawWorld(){const s=S0,t=s.t,P=s.P;const [shx,shy]=shakeOff(t);const cx
     if(s.statueOn){X.save();X.globalAlpha=0.55+0.45*Math.sin(t*4);X.drawImage(IMG.statue_glow,x0,y0,iw,ih);X.restore()}}]);
   m2Ents(ents,SX,shy);
   // mobs
-  for(const m of s.mobs){if(m.kind==='pillar'){ents.push([m.y,()=>drawPillar(m,SX(m.x),m.y+shy)]);continue}
+  for(const m of s.mobs){if(window.peacaDraw&&peacaDraw(m,ents,SX,shy,t))continue;if(m.kind==='pillar'){ents.push([m.y,()=>drawPillar(m,SX(m.x),m.y+shy)]);continue}
     if(m.kind==='boss'){ents.push([m.y,()=>drawBoss(m,SX(m.x),m.y+shy)]);shadowE(SX(m.x),m.y+shy,84);continue}
     let a=1,rot=0,bob=0;const sw=m.kind==='sword';let mn;
+    if(m.skin==='sheep'){mn=(window.m21SheepPose||(mm=>'sheep_idle'))(m,t);rot=0}
+    else{
     if(m.state==='walk'){mn=sw?'golem_walk'+(m.moving?Math.floor(t/0.14)%2:0):'golem_bwalk';if(m.moving&&!sw)bob=Math.floor(t/0.14)%2;if(m.wind>0)mn=sw?'golem_attack':'golem_bdraw'}
     else if(m.state==='down')mn='golem_down';else{mn=sw?'golem_hit':'golem_bhit';if(m.state==='air'&&m.h>30)rot=-(m.rot%360)}
-    if(m.skin)mn=m.skin+mn.slice(5);
+    if(m.skin)mn=m.skin+mn.slice(5)}
     if(m.dying&&m.state==='down'&&Math.floor(t*20)%2)a=0.3;
     const rx=(t-m.recoil>=0&&t-m.recoil<0.16)?Math.round(10*Math.sin(Math.PI*Math.min(1,(t-m.recoil)/0.16)))*m.face:0;
     const mg=m.str?[255,60,40,Math.floor(110+50*Math.sin(t*5+m.id))]:null;
@@ -548,9 +550,9 @@ function drawWorld(){const s=S0,t=s.t,P=s.P;const [shx,shy]=shakeOff(t);const cx
   for(const e of s.fx){const age=t-e.t0;
     if(e.k==='circle'&&age<2.3){const r=Math.min(1,age/0.2),a=age<1.9?1:(2.3-age)/0.4;nat(56,20,x=>{x.lineWidth=1;ell(x,28-26*r,10-7*r,28+26*r,10+7*r);x.strokeStyle=rgb([255,220,90],a);x.stroke();ell(x,28-20*r,10-5*r,28+20*r,10+5*r);x.strokeStyle=rgb([255,240,160],a);x.stroke();
       for(let i=0;i<6;i++){const ang=age*2+i*Math.PI/3;x.fillStyle=rgb([255,255,220],a);x.fillRect(Math.floor(28+Math.cos(ang)*23*r),Math.floor(10+Math.sin(ang)*6*r),1,1)}},SX(e.x),e.y+shy)}
-    if(e.k==='ring'&&age<0.4){const Wd=e.big?150:90,r=age/0.4,col=e.col||[250,230,200];nat(Wd,34,x=>{ell(x,Wd/2-(Wd/2-3)*r,17-14*r,Wd/2+(Wd/2-3)*r,17+14*r);x.strokeStyle=rgb(col,1-r);x.lineWidth=2;x.stroke()},SX(e.x),e.y+shy)}
-    if(e.k==='crack'&&age<1.2){const a=0.86*Math.min(1,(1.2-age)/0.4);nat(70,16,x=>{let sd=3;const r=()=>{sd=(sd*9301+49297)%233280;return sd/233280};x.strokeStyle=rgb([70,40,25],a);x.lineWidth=1;
-      for(let j=0;j<6;j++){let px=35,py=8;for(let k=0;k<4;k++){const nx=px+(r()<0.5?-1:1)*(3+r()*5),ny=py+(r()*4-2);x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();px=nx;py=ny}}},SX(e.x),e.y+shy)}}
+    if(e.k==='ring'&&age<0.4){const Wd=e.big?200:120,r=age/0.4,col=e.col||[250,230,200],cy=28;nat(Wd,56,x=>{ell(x,Wd/2-(Wd/2-6)*r,cy-18*r,Wd/2+(Wd/2-6)*r,cy+18*r);x.strokeStyle=rgb(col,1-r);x.lineWidth=2;x.stroke()},SX(e.x),e.y+shy)}
+    if(e.k==='crack'&&age<1.2){const a=0.86*Math.min(1,(1.2-age)/0.4);nat(90,28,x=>{let sd=3;const r=()=>{sd=(sd*9301+49297)%233280;return sd/233280};x.strokeStyle=rgb([70,40,25],a);x.lineWidth=1;
+      for(let j=0;j<6;j++){let px=45,py=14;for(let k=0;k<4;k++){const nx=px+(r()<0.5?-1:1)*(3+r()*5),ny=py+(r()*4-2);x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();px=nx;py=ny}}},SX(e.x),e.y+shy)}}
   if(b&&t>=b.t0&&t<b.t0+0.32){const a=1-(t-b.t0)/0.32;X.fillStyle=rgb([255,236,150],140*a/255);X.fillRect(Math.round(SX(b.x)-33),Math.round(b.y-330+shy),66,330)}
   if(s.ritual&&s.stage==='shrine'){const age=t-s.ritual.t0;const a=Math.min(1,age/0.3)*(age<1.6?1:Math.max(0,1-(age-1.6)/0.3));X.fillStyle=rgb([255,236,150],0.5*a);X.fillRect(Math.round(SX(STATUE.x)-60),Math.round(STATUE.y-520+shy),120,520);X.fillRect(Math.round(SX(P.x)-30),Math.round(P.y-330+shy),60,330)}
   for(const L of s.loot){const bobb=L.state==='rest'?Math.round(Math.sin((t-L.t0)*6)*2):0;ents.push([L.gy,()=>itemDraw(L.k==='gear'?L.it:L.k,SX(L.x)-13,L.y+shy-bobb-26,27)])}
@@ -792,7 +794,7 @@ function drawTitle(){titleT+=1/60;const t=titleT;X.fillStyle='#000';X.fillRect(0
   const vg=X.createRadialGradient(640,360,260,640,360,800);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,4,0,0.55)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   circ(640,64,40,'rgba(250,244,230,0.95)','rgb(150,30,30)',4);circ(640,64,33,null,'rgb(150,30,30)',2);triquetra(640,66,24,'rgb(160,32,32)',4);
   X.save();X.globalAlpha=0.55;X.fillStyle='rgb(20,10,4)';X.fillRect(180,118,920,74);X.restore();
-  T('夜路走多總匯三明治　艾爾琳之旅',640,155,FS(52),[255,250,240],6,[40,20,10],'mm');
+  T('夜路走多流浪三明治　艾爾琳之旅',640,155,FS(52),[255,250,240],6,[40,20,10],'mm');
   celticBand(190,1090,122,14,'rgb(230,190,90)','rgb(60,30,10)');celticBand(190,1090,190,14,'rgb(230,190,90)','rgb(60,30,10)');
   for(const x of [150,1130]){triquetra(x,156,26,'rgb(60,30,10)',8);triquetra(x,156,26,'rgb(240,200,100)',3)}
   rrect(1020,198,1098,224,6,'rgb(150,30,30)','rgb(255,220,140)',2);T('試玩版',1059,211,FN(15),[255,255,255],0,[0,0,0],'mm');
@@ -875,7 +877,7 @@ function frame(now){requestAnimationFrame(frame);try{const m=X.getTransform();if
     if(mode==='play'&&IN.esc()&&(!paused||pauseWhy==='esc')){paused=!paused;pauseWhy='esc'}
     if(mode==='play'&&!paused&&(IN.bag()||(CLICK&&Math.hypot(CLICK[0]-1218,CLICK[1]-574)<40))){paused=true;pauseWhy='bag';S0.bagpulse=S0.t;m2UI('bag');CLICK=null}
     if(!paused&&mode==='play'){acc+=el;let n=0;while(acc>=DT&&n<6){step(DT);if(S0.godmode)S0.P.hp=Math.max(S0.P.hp,HPMAX*0.5),S0.P.dead=false;acc-=DT;n++}if(n>=6)acc=0;if(n)window.__fn=(window.__fn||0)+1}
-    else if(mode==='dead'){acc=0;if(IN.esc()&&!AUTO)m2ToMap();else if(IN.start()||AUTO)retry()}
+    else if(mode==='dead'){acc=0;const ready=(performance.now()-(S0.deadWall||0))>=600;if(ready){if(IN.esc()&&!AUTO)m2ToMap();else if(IN.start()||AUTO)retry()}}
     if(mode==='play'||mode==='dead'){const [cx0,shy]=drawWorld();drawHUD(cx0,shy);drawRitual();drawFades();if(mode==='dead')drawDead();}
     if(paused){X.save();X.fillStyle='rgba(0,0,0,0.5)';X.fillRect(0,0,W,H);X.restore();
       if(pauseWhy!=='esc'){m2Overlay()}

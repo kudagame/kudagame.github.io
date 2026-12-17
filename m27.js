@@ -879,10 +879,32 @@ function dl2Frame(h,n){const t0=performance.now(),J=DL2.j[h],S=DL2.st[h];S.dirty
   V['s_'+n]=c;V['f_'+n]=fc;V['g_'+n]=gc;
   if(r.length>12&&O.m){const [mc,mx]=mk(W,H);mx.fillStyle='#000';mx.fillRect(0,0,W,H);blit(mx,12);V['m_'+n]=mc}
   dl2Clear(n);DL2.ms=Math.round((performance.now()-t0)*10)/10}
-function dl2Need(n){if(DL2.busy)return;const h=n.startsWith('bh_')?'bard':n.startsWith('ar_')?'archer':n.startsWith('kudas_ko')?'kko':null;if(!h||!DL2.j[h])return;
+function dl2Need(n){if(DL2.busy)return;const h=n.startsWith('bh_')?'bard':n.startsWith('ar_')?'archer':n.startsWith('kudas_ko')?'kko':n.startsWith('hl_')?'heal':null;if(h==='heal')hlTips(dl2Wid('heal'));if(!h||!DL2.j[h])return;
   DL2.busy=1;try{dl2Sync(h);const S=DL2.st[h];if(S.dirty.size&&S.dirty.has(n))dl2Frame(h,n)}finally{DL2.busy=0}}
 // 測試用：把某組全部烘完，回傳毫秒
 window.__doll2All=h=>{dl2Sync(h);const S=DL2.st[h],t0=performance.now();for(const n of [...S.dirty])dl2Frame(h,n);return Math.round(performance.now()-t0)};
+// ---- jj1 夾夾紙娃娃 begin ----
+// 夾夾（heal）：一般動作幀 s_hl_* 走上面的 DL2（擦 erase 塊、蓋 paint 塊）；
+// 倒地／絕招是 hlx_* 序列整張圖（m29 的 hlxImg）→ 包一層：同一套擦／蓋（一張表很多塊），每把杖烘一次存起來；
+// 杖頭 VFX（m29 的 HL_TIP／HL_ULT_IN_HAND／HL_ULT_OUT_HAND）依 doll_heal.json 的 tip 位移，換回 n0 就還原。
+DL2.sets.heal={pre:'hl_',cls:'h'};
+const HLD={c:{},base:null,tw:'n0'};
+function hlTipBase(){if(HLD.base)return HLD.base;if(typeof HL_TIP==='undefined'||typeof HL_ULT_IN_HAND==='undefined'||typeof HL_ULT_OUT_HAND==='undefined')return null;
+  return HLD.base={t:JSON.parse(JSON.stringify(HL_TIP)),i:HL_ULT_IN_HAND.map(a=>a.slice()),o:HL_ULT_OUT_HAND.map(a=>a.slice())}}
+function hlTips(w){const B=hlTipBase();if(!B||HLD.tw===w)return;const J=DL2.j.heal,T=(w!=='n0'&&J&&J.tip&&J.tip[w])||{};HLD.tw=w;
+  for(const k of Object.keys(B.t)){const d=T.f&&T.f[k];HL_TIP[k]=d?[B.t[k][0]+d[0],B.t[k][1]+d[1]]:B.t[k].slice()}
+  for(const [arr,b,q] of [[HL_ULT_IN_HAND,B.i,'ui'],[HL_ULT_OUT_HAND,B.o,'uo']])for(let i=0;i<b.length;i++){const d=T[q]&&T[q][i];arr[i]=d?[b[i][0]+d[0],b[i][1]+d[1]]:b[i].slice()}}
+function hlxWrap(){if(typeof hlxImg!=='function'||hlxImg.__dl)return;const o=hlxImg;
+  const f=function(n){const im=o(n),J=DL2.j.heal;if(!J)return im;const w=dl2Wid('heal');hlTips(w);if(w==='n0')return im;
+    const R=J.sheets&&J.sheets[w]&&J.sheets[w][n];if(!R||!im.complete||!im.naturalWidth)return im;const k=w+'|'+n;if(HLD.c[k])return HLD.c[k];
+    const at=dl2Atlas('heal',w);if(!at)return im;const W=im.naturalWidth,H=im.naturalHeight,[c,x]=mk(W,H);x.drawImage(im,0,0);
+    const blit=(r,i)=>{if(r[i+4])x.drawImage(at,r[i],r[i+1],r[i+4],r[i+5],r[i+2],r[i+3],r[i+4],r[i+5])};
+    x.globalCompositeOperation='destination-out';for(const r of R)blit(r,6);x.globalCompositeOperation='source-over';for(const r of R)blit(r,0);
+    c.complete=true;c.naturalWidth=W;c.naturalHeight=H;HLD.c[k]=c;DL2.bakes++;return c};
+  f.__dl=1;window.hlxImg=f}
+window.m2Load=(o=>async function(){const r=await o.apply(this,arguments);try{hlxWrap();hlTips(dl2Wid('heal'))}catch(e){}return r})(window.m2Load);
+window.__doll2Heal=()=>({wid:dl2Wid('heal'),tw:HLD.tw,baked:Object.keys(HLD.c),idle0:typeof HL_TIP!=='undefined'?HL_TIP.idle0:null,ui0:typeof HL_ULT_IN_HAND!=='undefined'?HL_ULT_IN_HAND[0]:null,wrapped:typeof hlxImg==='function'&&!!hlxImg.__dl});
+// ---- jj1 夾夾紙娃娃 end ----
 
 // ---- src27/m_w23.js
 // ===== W2.3 熱修：一鍵清除白裝／援助角色 自動・手動／老手加成（Lv55 以上）／捕捉搗蛋鬼 =====
@@ -1175,7 +1197,7 @@ if(RUNES['輕快步伐'])RUNES['輕快步伐'][1]=v=>W25MV(v);
       return [`重洗刻印：換掉一條詞條或符文${E}`,[
         ['這頁做什麼',`${cat?'喵～':'嘿嘿，'}先在上面選一件裝備，再在右邊選要重洗的「一條詞條」或「符文」${E}。${me}只會換掉你選的那一項，其他詞條、品階、強化等級都不動${E}。`],
         ['詞條',`隨機換成右邊清單裡的一種${E}（不會跟這件其他詞條重複，有可能抽回同一種），數值也重新隨機${E}；高品階裝備的詞條倍率照樣套用${E}。`],
-        ['符文',`隨機換成這個部位能用的符文，符文顏色（紫／藍／綠）維持不變${E}；有 ${Math.round(JOKE_P*100)}% 會變成搞笑符文${E}${cat?'':'，嘻嘻'}。沒有符文的裝備會加一顆（紫約 15%、藍約 35%、綠約 50%）${E}；傳說裝備固定紫色${E}。`],
+        ['符文',`隨機換成這個部位能用的符文，符文顏色（紫／藍／綠）維持不變${E}。沒有符文的裝備會加一顆（紫約 15%、藍約 35%、綠約 50%）${E}；傳說裝備固定紫色${E}。`],
         ['花費',`詞條：碎片 ${RR_LINE.sh}＋${L} 金幣；符文：碎片 ${RR_RUNE.sh}＋${R} 金幣；夢幻：詞條 碎片 ${RRP[5][0].sh}＋${fmt(RRP[5][0].g)}、符文 碎片 ${RRP[5][1].sh}＋${fmt(RRP[5][1].g)}；傳說：詞條 碎片 ${RRP[6][0].sh}＋${fmt(RRP[6][0].g)}、符文 碎片 ${RRP[6][1].sh}＋${fmt(RRP[6][1].g)}${E}。`],
         ['成功／失敗',`一定成功、沒有失敗，也沒有保底${E}：每次都是重新隨機，洗到不喜歡的結果不能復原${E}。`]]]}
     if(kind==='inh')return [`賦魔繼承：把 B 的符文搬到 A${E}`,[
@@ -1186,9 +1208,9 @@ if(RUNES['輕快步伐'])RUNES['輕快步伐'][1]=v=>W25MV(v);
         ['看哪裡',`中間「成功後的 A」只顯示符文的變化${E}；想看全部數值，按左下「顯示全部素質」${E}。`]]];
     if(kind==='up'){const rows=Object.keys(UPG).map(Number).sort((a,b)=>a-b).map(r=>{const U=UPG[r];return `${rn(r)} → ${rn(U.to)}：成功率 ${U.rate}%、保底 ${U.pity} 次、碎片 ${U.sh}＋${fmt(U.g)} 金幣`});
       return [`品階提升：把 A 升一個品階${E}`,[
-        ['A 和 B',`A＝要升級的裝備${E}。B＝祭品：跟 A 同部位、而且是「升級後那個顏色」的裝備（例如升到英雄就要紫色的）${E}。特殊武器不能升級也不能當祭品，穿在身上的不能當祭品${E}。`],
+        ['A 和 B',`A＝要升級的裝備${E}。B＝祭品：跟 A 同部位，而且「同一品階」或「與提升後同一色」的另一件裝備都可以（例如 ★3 可再拿一件 ★3，也可以拿提升後那個色的裝備；兩種都留下）${E}。特殊武器不能升級也不能當祭品，穿在身上的不能當祭品${E}。`],
         ['各品階',rows.join('；')+`；夢幻 → 傳說 不開放${E}。`],
-        ['成功',`主屬性照新品階放大、原本的詞條數值一起變高${E}；詞條補到新品階的條數（新加的是隨機抽的，「成功後的 A」用「？ 隨機詞條」標出來）${E}；還沒有魔法屬性的武器會抽一個${E}；符文顏色升一級（綠→藍→紫，搞笑符文不變）${E}。強化等級記在部位上，不受影響${E}。`],
+        ['成功',`主屬性照新品階放大、原本的詞條數值一起變高${E}；詞條補到新品階的條數（新加的是隨機抽的，「成功後的 A」用「？ 隨機詞條」標出來）${E}；還沒有魔法屬性的武器會抽一個${E}；符文顏色升一級（綠→藍→紫）${E}。強化等級記在部位上，不受影響${E}。`],
         ['失敗',`A 不會壞、也不會變${E}；祭品 B 會消失${E}；這件 A 的保底 +1${E}。`],
         ['保底',`保底記在 A 這件裝備上${E}。失敗次數累積到保底次數時，下一次一定成功${E}；成功後歸零${E}。`]]]}
     return null}
@@ -1250,36 +1272,66 @@ function buildCmp(it){if(!it||isEq(it))return null;const sl=it.t,cur=eqItem(sl);
     C={it,cur,sl,num,txt,st,hp0:before.hp,hp1:after.hp,se:window.slotE?slotE(sl):0}}
   CK=k;CV=C;return C}
 const nmOf=it=>(RAR[it.r].st?RAR[it.r].st+' ':'')+itName(it);
-// 右邊比較面板（x0..x1, y0..yB）；字級自動縮小，保證不重疊
+// 右邊比較面板（x0..x1, y0..yB）
+// 字級固定跟裝備說明 itemDetail 一樣 FN(14)，不再為了塞進行數自動縮小到 9 像素。
+// 行數超過可見區就裁切，滾輪往下看；內容不會被切掉，也不會擠成一團看不清。
+const CMP_FS=14, CMP_LH=20;
 function layout(C,F,lh,w){const ops=[];// 每一項：[種類, 行數, 資料]
-  ops.push(['th',1]);for(const r of C.num)ops.push(['num',1,r]);
+  ops.push(['th',1]);for(const r of C.num)ops.push(['num',2,r]);
   for(const r of C.txt){const same=r.a!=null&&r.a===r.b;let la,lb;if(same){la=wrapT('兩件相同：'+r.a,F,w);lb=[]}else{la=r.a==null?[]:wrapT('目前：'+r.a+(r.b==null?'（換上後就沒有了）':''),F,w);lb=r.b==null?[]:wrapT((r.a==null?'這件才有：':'這件：')+r.b,F,w)}ops.push(['txt',1+la.length+lb.length,{r,la,lb,same}])}
   const ft=[];if(C.se)ft.push(`強化 +${C.se} 記在「${SLOTN[C.sl]||'欄位'}」上：換上這件照樣是 +${C.se}`);
   if(C.hp1!==C.hp0)ft.push(`最大 HP ${C.hp0.toLocaleString('en-US')} → ${C.hp1.toLocaleString('en-US')}`);
   for(const s of ft)ops.push(['ft',wrapT(s,F,w).length,wrapT(s,F,w)]);
   return {ops,n:ops.reduce((a,o)=>a+o[1],0)+0.6*(C.txt.length?1:0)+(ft.length?0.4:0)}}
 function drawCmp(C,hover,x0,y0,x1,yB){
+  // 背包格右緣在 910，面板內緣 1210：把比較欄稍微加寬，14 號字才擺得下。
+  x0=918;x1=1200;
   T(hover?'預覽：滑鼠指著的裝備（點一下選取）':'換上這件會怎樣？',x0,y0+6,FN(14),hover?[180,220,255]:[255,226,120],2,[0,0,0],'lm');
   const half=(x1-x0-8)/2;
   [[C.cur,'目前穿的',x0],[C.it,'這件',x0+half+8]].forEach(([it,lb,bx])=>{rrect(bx,y0+18,bx+half,y0+80,6,'rgba(30,22,18,0.75)',lb==='這件'?'rgba(255,226,120,0.8)':'rgba(150,120,70,0.7)',1);
-    T(lb,bx+6,y0+28,FN(11),lb==='這件'?[255,226,120]:GRY,2,[0,0,0],'lm');
-    if(it){gearCard(it,bx+5,y0+38,36,false);wrapT(nmOf(it),FN(11),half-50).slice(0,3).forEach((l,k)=>T(l,bx+46,y0+44+k*13,FN(11),RAR[it.r].col,2,[0,0,0],'lm'))}
-    else T('目前沒有裝備',bx+half/2,y0+56,FN(12),[200,190,170],2,[0,0,0],'mm')});
-  let y=y0+90;
-  if(C.blocked){wrapT(C.blocked,FN(14),x1-x0).forEach(l=>{T(l,x0,y+8,FN(14),DNC,2,[0,0,0],'lm');y+=22});return}
-  const W=x1-x0;const SZ=[[13,18],[12,16],[11,14],[10,12.5],[9,11]];let F,lh,Lo;
-  for(const [fs,h] of SZ){F=FN(fs);lh=h;Lo=layout(C,F,lh,W-8);if(Lo.n*lh<=yB-y)break}
-  const cx1=x0+Math.round(W*0.47),cx2=x0+Math.round(W*0.70);let maxL=Math.floor((yB-y)/lh);
-  const row=(tx,x,col,al)=>T(tx,x,y+lh/2,F,col,2,[0,0,0],al);
-  for(const [k,n,d] of Lo.ops){if(maxL<=0)break;
-    if(k==='th'){row('項目',x0,GRY,'lm');row('目前',cx1,GRY,'rm');row('這件',cx2,GRY,'rm');row('變化',x1,GRY,'rm');y+=lh;maxL--}
-    else if(k==='num'){const lab=wrapT(d.l,F,cx1-x0-tw('00~00',F)-8)[0];row(lab,x0,GOLD,'lm');row(d.a,cx1,[230,225,215],'rm');row(d.b,cx2,d.c||NEU,'rm');
-      row(d.d?d.d.tx:'＝',x1,d.d?(d.d.up?UPC:DNC):GRY,'rm');y+=lh;maxL--}
-    else if(k==='txt'){if(d===Lo.ops.find(o=>o[0]==='txt')[2]){y+=lh*0.6}row(d.r.l,x0,GOLD,'lm');y+=lh;maxL--;
-      for(const l of d.la){if(maxL<=0)break;row(l,x0+8,d.same?GRY:[200,192,180],'lm');y+=lh;maxL--}
-      for(const l of d.lb){if(maxL<=0)break;row(l,x0+8,d.r.c||NEU,'lm');y+=lh;maxL--}}
-    else if(k==='ft'){if(d===Lo.ops.find(o=>o[0]==='ft')[2])y+=lh*0.4;for(const l of d){if(maxL<=0)break;const hp=/^最大 HP/.test(l);row(l,x0,hp?(C.hp1>C.hp0?UPC:DNC):[255,220,120],'lm');y+=lh;maxL--}}}
-  C.lay={F,lh,yEnd:y,fit:Lo.n*lh<=yB-(y0+90)}}
+    T(lb,bx+6,y0+28,FN(13),lb==='這件'?[255,226,120]:GRY,2,[0,0,0],'lm');
+    if(it){gearCard(it,bx+5,y0+38,36,false);wrapT(nmOf(it),FN(13),half-50).slice(0,2).forEach((l,k)=>T(l,bx+46,y0+44+k*15,FN(13),RAR[it.r].col,2,[0,0,0],'lm'))}
+    else T('目前沒有裝備',bx+half/2,y0+56,FN(13),[200,190,170],2,[0,0,0],'mm')});
+  if(C.blocked){let y=y0+90;wrapT(C.blocked,FN(14),x1-x0).forEach(l=>{T(l,x0,y+8,FN(14),DNC,2,[0,0,0],'lm');y+=22});W27.cmpMax=0;W27.cmpBox=null;return}
+  const Wd=x1-x0;const F=FN(CMP_FS),lh=CMP_LH,Lo=layout(C,F,lh,Wd-8);
+  const bodyTop=y0+90,hintH=28,viewH=yB-bodyTop;
+  const contentH=Lo.n*lh;
+  const maxSc=Math.max(0,Math.ceil(contentH-viewH+(contentH>viewH?hintH:0)));
+  const ck=C.it?C.it.id:null;
+  if(W27.cmpId!==ck){W27.cmpId=ck;W27.cmpSc=0}
+  W27.cmpSc=Math.max(0,Math.min(W27.cmpSc||0,maxSc));
+  W27.cmpMax=maxSc;
+  W27.cmpBox=[x0,y0,x1,yB];
+  const mid=x0+Math.round(Wd*0.5);
+  const row=(tx,x,col,al,yy)=>T(tx,x,yy+lh/2,F,col,2,[0,0,0],al);
+  X.save();
+  X.beginPath();X.rect(x0-2,bodyTop,Wd+4,viewH);X.clip();
+  let y=bodyTop-W27.cmpSc;
+  for(const [k,n,d] of Lo.ops){
+    if(k==='th'){row('目前',mid-16,GRY,'rm',y);row('→',mid,GRY,'mm',y);row('這件',mid+16,GRY,'lm',y);row('變化',x1,GRY,'rm',y);y+=lh}
+    else if(k==='num'){
+      // 第一行：項目名 + 變化；第二行：目前 → 這件。14 號字用兩行才不會跟數字欄擠在一起。
+      row(d.l,x0,GOLD,'lm',y);row(d.d?d.d.tx:'＝',x1,d.d?(d.d.up?UPC:DNC):GRY,'rm',y);y+=lh;
+      row(d.a,mid-16,[230,225,215],'rm',y);row('→',mid,GRY,'mm',y);row(d.b,mid+16,d.c||NEU,'lm',y);y+=lh}
+    else if(k==='txt'){if(d===Lo.ops.find(o=>o[0]==='txt')[2])y+=lh*0.6;row(d.r.l,x0,GOLD,'lm',y);y+=lh;
+      for(const l of d.la){row(l,x0+8,d.same?GRY:[200,192,180],'lm',y);y+=lh}
+      for(const l of d.lb){row(l,x0+8,d.r.c||NEU,'lm',y);y+=lh}}
+    else if(k==='ft'){if(d===Lo.ops.find(o=>o[0]==='ft')[2])y+=lh*0.4;for(const l of d){const hp=/^最大 HP/.test(l);row(l,x0,hp?(C.hp1>C.hp0?UPC:DNC):[255,220,120],'lm',y);y+=lh}}
+  }
+  X.restore();
+  if(maxSc>0){
+    const grd=X.createLinearGradient(0,yB-28,0,yB);
+    grd.addColorStop(0,'rgba(16,10,8,0)');grd.addColorStop(1,'rgba(16,10,8,0.92)');
+    X.fillStyle=grd;X.fillRect(x0-2,yB-28,Wd+4,28);
+    const bh=viewH,bx=x1+2,by=bodyTop,bw=5;
+    rrect(bx,by,bx+bw,by+bh,2,'rgba(0,0,0,0.4)');
+    const th=Math.max(18,bh*bh/(bh+maxSc)),ty=by+(bh-th)*(W27.cmpSc/maxSc);
+    rrect(bx,ty,bx+bw,ty+th,2,'rgba(255,226,120,0.8)');
+    const more=W27.cmpSc<maxSc-1;
+    T(more?'滾輪往下看全部 ↓':'滾輪回到上面 ↑',x0,yB-6,FN(13),[255,226,120],2,[0,0,0],'lm');
+  }
+  C.lay={F,lh,yEnd:y,fit:maxSc<=0}
+}
 // 背包：決定要比較哪一件（滑鼠指著的優先，其次是選中的），把右邊說明換成比較面板，左邊總能力顯示「前 → 後」
 function hoverIdx(L){if(typeof MOUSE==='undefined'||!MOUSE)return -1;const mx=MOUSE.x,my=MOUSE.y;if(!(mx>=GX&&my>=GY))return -1;
   const c=Math.floor((mx-GX)/GC),r=Math.floor((my-GY)/GC);if(c<0||c>=GCOLS||r<0||r>=GROWS)return -1;if(mx-GX-c*GC>GC-6||my-GY-r*GC>GC-6)return -1;const i=r*GCOLS+c;return i<L.length?i:-1}
@@ -1292,10 +1344,28 @@ window.bagUI=(o=>function(inp){let C=null,hover=false;
   window.itemDetail=function(it,x0,y0,x1){if(x0===935&&y0===130)return drawCmp(C,hover,935,130,1190,552);return oD.apply(this,arguments)};
   if(C.st)window.statRows=()=>C.st.map(r=>[r.l,r.d?`${r.a} → ${r.b}`:r.a]);
   let r;try{r=o.apply(this,arguments)}finally{window.itemDetail=oD;window.statRows=oS}
-  if(C.st){T(hover?'▲▼＝換上「指著的裝備」後的總能力':'▲▼＝換上選中的裝備後的總能力',96,336,FN(12),[180,220,255],2,[0,0,0],'lm');
-    C.st.forEach((s,i)=>{if(s.d)T(s.d.up==null?'◆':s.d.up?'▲':'▼',88,348+i*19,FN(12),s.d.up==null?[255,226,120]:s.d.up?UPC:DNC,2,[0,0,0],'mm')})}
+  if(C.st){T(hover?'▲▼＝換上「指著的裝備」後的總能力':'▲▼＝換上選中的裝備後的總能力',96,336,FN(13),[180,220,255],2,[0,0,0],'lm');
+    C.st.forEach((s,i)=>{if(s.d)T(s.d.up==null?'◆':s.d.up?'▲':'▼',88,348+i*19,FN(13),s.d.up==null?[255,226,120]:s.d.up?UPC:DNC,2,[0,0,0],'mm')})}
   return r})(window.bagUI);
-const W27=window.__w27={buildCmp,simEquip,drawCmp,cmpv,pv,noHover:false,cur:null};
+const W27=window.__w27={buildCmp,simEquip,drawCmp,cmpv,pv,noHover:false,cur:null,cmpSc:0,cmpMax:0,cmpBox:null,cmpId:null};
+(function hookCmpWheel(){
+  const el=(typeof cv!=='undefined'&&cv)||document.querySelector('canvas');
+  if(!el||W27._wh)return;
+  el.addEventListener('wheel',e=>{
+    if(typeof UI==='undefined'||UI.kind!=='bag')return;
+    if(!W27.cur||!(W27.cmpMax>0)||!W27.cmpBox)return;
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const mx=(e.clientX-r.left)/r.width*(typeof W==='number'?W:1280);
+    const my=(e.clientY-r.top)/r.height*(typeof H==='number'?H:720);
+    const b=W27.cmpBox;
+    if(mx<b[0]||mx>b[2]||my<b[1]||my>b[3])return;
+    const dy=e.deltaMode===1?e.deltaY*CMP_LH:e.deltaY;
+    W27.cmpSc=Math.max(0,Math.min(W27.cmpMax,(W27.cmpSc||0)+dy));
+    e.preventDefault();
+  },{passive:false});
+  W27._wh=1;
+})();
 })();
 
 // ---- src27/n4_w28food.js

@@ -1,7 +1,7 @@
 'use strict';
-// 夜路走多總匯三明治 艾爾琳之旅 試玩版 — M0/M1 playable
+// 夜路走多流浪三明治 艾爾琳之旅 試玩版 — M0/M1 playable
 // Port of the v6.1 offline renderer (scene6.py / hud6.py / spr6.py / font5.py) to a realtime canvas game.
-const W=1280,H=720,S=3,SS=2,TITLE='夜路走多總匯三明治 艾爾琳之旅 試玩版';
+const W=1280,H=720,S=3,SS=2,TITLE='夜路走多流浪三明治 艾爾琳之旅 試玩版';
 const cv=document.getElementById('c'),X=cv.getContext('2d');X.imageSmoothingEnabled=false;
 const Q=new URLSearchParams(location.search);const AUTO=Q.get('auto')==='1'&&(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.protocol==='file:');   // W2：自動遊玩只在本機測試開放（網頁正式版不吃 ?auto=1）
 // W2：公開網頁版移除主控台除錯指令（無敵、給物品、跳關…）；localhost／file 測試時照常保留
@@ -792,7 +792,7 @@ function drawTitle(){titleT+=1/60;const t=titleT;X.fillStyle='#000';X.fillRect(0
   const vg=X.createRadialGradient(640,360,260,640,360,800);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,4,0,0.55)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   circ(640,64,40,'rgba(250,244,230,0.95)','rgb(150,30,30)',4);circ(640,64,33,null,'rgb(150,30,30)',2);triquetra(640,66,24,'rgb(160,32,32)',4);
   X.save();X.globalAlpha=0.55;X.fillStyle='rgb(20,10,4)';X.fillRect(180,118,920,74);X.restore();
-  T('夜路走多總匯三明治　艾爾琳之旅',640,155,FS(52),[255,250,240],6,[40,20,10],'mm');
+  T('夜路走多流浪三明治　艾爾琳之旅',640,155,FS(52),[255,250,240],6,[40,20,10],'mm');
   celticBand(190,1090,122,14,'rgb(230,190,90)','rgb(60,30,10)');celticBand(190,1090,190,14,'rgb(230,190,90)','rgb(60,30,10)');
   for(const x of [150,1130]){triquetra(x,156,26,'rgb(60,30,10)',8);triquetra(x,156,26,'rgb(240,200,100)',3)}
   rrect(1020,198,1098,224,6,'rgb(150,30,30)','rgb(255,220,140)',2);T('試玩版',1059,211,FN(15),[255,255,255],0,[0,0,0],'mm');

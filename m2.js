@@ -9,10 +9,14 @@ const RUN={st:1,d:0};const DIF=()=>DIFFS[RUN.d]||DIFFS[0];
 // 關卡清單（資料驅動：插入、換順序只改這裡；存檔用 id 記，不用位置）
 const STG=[null,
   {id:'canyon',t:'赤岩峽谷',start:'canyon',x:430,en:'RED ROCK CANYON',tier:[0,1],endOn:'mine',bg:'world',col:'rgb(150,80,40)'},
-  {id:'s2',t:'灰色荒野（暫定）',start:'s2',x:430,en:'PLACEHOLDER',tier:[1,2],bg:'world',col:'rgb(70,70,64)'},
+  {id:'s2',t:'灰色荒野',start:'s2',x:430,en:'GRAY WILDS',tier:[1,2],bg:'world',col:'rgb(70,70,64)'},
   {id:'mine',t:'赤岩礦坑・女神的試煉',start:'mine',x:200,en:'RED ROCK MINE',tier:[2,4],bg:'bossroom',col:'rgb(110,40,36)'},
   {id:'spider',t:'巴里2礦區・2層1區',start:'sp1',x:200,en:'BARRI MINE 2',tier:[3,4],bg:'sp_nest',col:'rgb(60,80,50)'},
-  {id:'crystal',t:'巴里地下城・水晶監視者',start:'b4mine',x:200,en:'BARRI DUNGEON',tier:[4,5],hiBoost:true,bg:'b4room',col:'rgb(40,60,110)'}];
+  {id:'crystal',t:'巴里地下城・水晶監視者',start:'b4mine',x:200,en:'BARRI DUNGEON',tier:[4,5],hiBoost:true,bg:'b4room',col:'rgb(40,60,110)'},
+  {id:'peaca',t:'貝卡古墳',start:'peaca1',x:200,en:'PEACA TOMB',tier:[5,6],bg:'peacab',col:'rgb(70,64,90)'},
+  {id:'peacaf2',t:'貝卡古墳・2層',start:'peaca4',x:220,en:'PEACA TOMB II',tier:[6,7],bg:'peaca2b',col:'rgb(52,62,78)'},
+  {id:'peacaf3',t:'貝卡古墳・誓約深層',start:'pv1',x:200,en:'PEACA TOMB · OATH DEPTHS',tier:[7,8],bg:'pf3hall',col:'rgb(60,52,70)'},
+  {id:'tabar',t:'貝卡古墳・決戰',start:'tbr',x:300,en:'PEACA TOMB · FINAL BATTLE',tier:[8,8],bg:'tbhall',col:'rgb(120,90,40)'}];
 const NST=STG.length-1,CNUM='一二三四五六七八九十';STG.forEach((g,i)=>{if(g)g.n='第'+CNUM[i-1]+'關'});
 // 隱藏的賺錢關卡：通關後 30% 出現（不在地圖上）
 const BONUS={id:'money',n:'隱藏關卡',t:'萊比地下城・理查宅邸 III',start:'ms1',x:160,en:'RICHARD MANSION III',tier:[1,3],bg:'ms_glass',chance:0.30};
@@ -55,7 +59,7 @@ const RUNES={
   '乾涸之地':['b',v=>`HP < 50% 傷害 +${v[0]}%、追擊 +${v[1]}%`,[[6,4],[4.5,3],[2.5,2]]],'堅韌':['bp',v=>`受到傷害 -${v}%`,[3,2,1.2]],'反擊':['b',v=>`被打時 ${v}% 震開身邊敵人並暈眩 0.8 秒`,[12,8,5]],'活力':['bp',v=>`每 10 秒回復 ${v}% HP`,[1.5,1,0.6]],
   '磐石':['p',v=>`抗倒地 +${v}%`,[15,10,6]],'根性':['p',v=>`被打倒時立刻回復 ${v}% HP`,[8,5,3]],
   // 搞笑符文（約 6% 的符文是這些）：好笑、有一點點用、不會破壞平衡
-  '嚇破膽':['wn',v=>`命中 ${v}% 讓敵人嚇到亂跑 1 秒（不會出手）`,[4,3,2],'j'],'變羊術':['wr',v=>`命中 ${v}% 把敵人變成羊 2 秒（不能攻擊、照常受傷；首領免疫）`,[2,1.5,1],'j'],
+  '嚇破膽':['wn',v=>`命中 ${v}% 讓敵人嚇到亂跑 1 秒（不會出手）`,[4,3,2],'j'],'變羊術':['wr',v=>`命中 ${v}% 把敵人變成羊 2 秒（不能攻擊、照常受傷；首領免疫）`,[10,10,10],'j'],
   '變鼠術':['rn',v=>`命中 ${v}% 把敵人變成老鼠 1.5 秒（首領免疫）`,[2.5,2,1.5],'j'],'噗噗褲':['ps',v=>`走路會放屁，移動速度 +${v}%`,[3,2,1],'j'],
   '吱吱鞋':['s',v=>`走路吱吱叫，閃避 +${v}%`,[1,0.7,0.4],'j'],'臭襪子':['sp',v=>`敵人倒下 ${v}% 掉一隻臭襪子（撿起來 +30 金幣）`,[4,3,2],'j'],
   '跳跳金':['sn',v=>`每次跳躍 +${v} 金幣`,[3,2,1],'j'],'話癆':['nb',v=>`苦達斯偶爾講冷笑話，講完下一擊 +${v}%`,[30,20,10],'j'],
@@ -183,15 +187,13 @@ function m2Begin(st,d,bonus){RUN.st=st;RUN.d=d;RUN.bonus=!!bonus;const G=bonus?B
 function m2Goto(to){const s=S0;if(to==='clear'||STGD().endOn===to){m2Clear();return}setStage(to)}
 function m2OnStage(n){const s=S0,P=s.P;const b=YBAND[n]||[508,604];YMIN=b[0];YMAX=b[1];P.y=clamp(P.y,YMIN,YMAX);s.pet.y=Math.min(P.y+24,616);
   m2Music(MUSIC[n]);s.npc=null;
-  if(n==='s2'){setTimeout0(2.4,()=>sub('','（第二關是暫代關卡：等你錄好新關卡影片再換）打倒敵人後往右走 →',3.6))}
-  if(n==='sp'){setTimeout0(2.4,()=>sub('','（第四關蜘蛛巢穴是暫代關卡：等蜘蛛影片轉化完再換）打倒敵人後往右走 →',3.6))}
   if(n==='ms1'||n==='ms2')msOnStage(n);
   if(n==='b4mine'){card(STAGES.b4mine.name,'BARRI DUNGEON B2',1.8);setTimeout0(1.0,()=>sub('','地下城的空氣在震動……深處有東西醒過來了。',2.8))}
   if(n==='b4boss')setupB4();
   if(n!=='boss'&&n!=='b4boss'&&n!=='spb'&&!n.startsWith('ms')){const f=Q.get('npc');let k=null;const r=Math.random();if(f==='prank'||f==='cat')k=f;else if(r<NPC_P.cat)k='cat';else if(r<NPC_P.cat+NPC_P.prank)k='prank';
     if(!k&&!SAVE.npcSeen&&RUN.st>=3&&!RUN.bonus)k=Math.random()<0.3?'cat':'prank';if(k){SAVE.npcSeen=1;const sp=m21NpcSpot(n);s.npc={k,x:sp[0],y:sp[1],t0:s.t,draws:0,said:false};setTimeout0(0.9,()=>{if(s.npc)s.npc.bub=s.t})}}}
 function m2Clear(){if(mode!=='play')return;if(RUN.bonus)return msClear();const s=S0;mode='result';paused=false;
-  for(const L of s.loot){if(L.k==='coin')m2Gold(L.amt);else if(L.k==='gear')m2GotGear(L.it);else if(L.k==='tfpot'||L.k==='tfpot2')m21Pot(L.k);else if(L.k==='sock')m21Sock()}for(const f of s.fly){if(f.done)continue;if(f.k==='coin')m2Gold(f.amt);else if(f.k==='gear')m2GotGear(f.it);else if(f.k==='tfpot')m21Pot();else if(f.k==='sock')m21Sock()}s.loot=[];s.fly=[];
+  for(const L of s.loot){if(L.k==='coin')m2Gold(L.amt);else if(L.k==='gear')m2GotGear(L.it);else if(L.k==='tfpot'||L.k==='tfpot2'||L.k==='tfpot3'||L.k==='tfpot4')m21Pot(L.k);else if(L.k==='sock')m21Sock()}for(const f of s.fly){if(f.done)continue;if(f.k==='coin')m2Gold(f.amt);else if(f.k==='gear')m2GotGear(f.it);else if(f.k==='tfpot'||f.k==='tfpot2'||f.k==='tfpot3'||f.k==='tfpot4')m21Pot(f.k);else if(f.k==='sock')m21Sock()}s.loot=[];s.fly=[];
   const prevC=CL(RUN.st);setCL(RUN.st,Math.max(prevC,RUN.d+1));SAVE.sel=STG[Math.min(NST,RUN.st+1)].id;m2Save();
   RES={def:STG[RUN.st],offer:Q.get('money')==='1'||(Q.get('money')!=='0'&&Math.random()<BONUS.chance),st:RUN.st,d:RUN.d,t:s.t,kills:s.kills,maxCombo:s.maxCombo,gold:s.runGold,hold:SAVE.gold,items:s.runItems.slice(),t0:performance.now(),unlock:RUN.d+1<=4&&prevC<RUN.d+1?DIFFS[RUN.d+1].n:null,unlockSt:prevC===0&&RUN.st<NST};
   musStop(CURM,0.6);musStop('lute',0.3);musPlay('m_shop',0.4,0.8,true);CURM='m_shop'}
@@ -290,7 +292,7 @@ function itemLines(it){const out=[];const R=RAR[it.r];
   else{const M=GMAIN[it.t]||['數值','+'];out.push([M[0],`${M[1]}${it.v}%`,[255,255,255]]);if(GSUB[it.t])out.push([GSUB[it.t][0],`+${it.v2||0}%`,[255,255,255]])}
   for(const [id,v] of it.lines){const L=LINES.find(l=>l[0]===id);out.push([L[1],`+${v}%`,[150,230,255]])}
   if(it.el)out.push(['魔法屬性',`${it.el}（${ELDESC[it.el]}，${Math.round(R.el*100)}%）`,ELS[it.el]]);
-  if(it.rune&&RUNES[it.rune.n]){const Rn=RUNES[it.rune.n];const J=Rn[3]==='j';out.push([J?'搞笑符文':`${RUNEG[it.rune.g]}色符文`,`${it.rune.n}：${Rn[1](Rn[2][it.rune.g])}`,J?[255,150,200]:RUNEC[it.rune.g]])}
+  if(it.rune&&RUNES[it.rune.n]){const Rn=RUNES[it.rune.n];const J=Rn[3]==='j';out.push([`${RUNEG[it.rune.g]}色符文`,`${it.rune.n}：${Rn[1](Rn[2][it.rune.g])}`,RUNEC[it.rune.g]])}
   if(it.t==='w'&&effE(it)){out.push(['強化',`+${effE(it)}（攻擊 +${Math.round(enhAtk(effE(it))*100)}%${enhCdmg(effE(it))?'、暴擊傷害 +'+Math.round(enhCdmg(effE(it))*100)+'%':''}）`,[255,236,120]]);const en=enchOf(effE(it));if(en)out.push(['賦魔',`${en[0]}% 機率 +${en[1]}% 傷害（冷卻 10 秒）`,[255,170,90]])}
   return out}
 // ---------- 第四關：憤怒的水晶監視者 ----------

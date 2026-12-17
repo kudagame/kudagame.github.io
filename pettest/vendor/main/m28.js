@@ -172,7 +172,7 @@ try{if(typeof ENH_MS!=='undefined'&&ENH_MS.w[2])ENH_MS.w[2][1]='對首領傷害�
 // ================= W3 配樂：新戰鬥進行曲接線＋點唱機曲名（src28/music_w3.js → web/m28.js，接在 boss_w3.js 後面） =================
 // 曲目與放置見 design/music_catalog_zh.md；產生器 music/w3_marches.py、music/w3_redrock_full.py。
 // 王戰曲：泥魔像隊長→泥盔隊長進行曲、灰燼刺蠍→焦土刺尾急行曲、暮色刺蠍（稀有）／寶石掠奪者（隱藏關）→暮色秘寶追擊戰、
-//         大地結晶變異蜘蛛（第四關王）→總匯英雄進行曲。王倒下約 1.5 秒後淡回這一關的道中曲。
+//         大地結晶變異蜘蛛（第四關王）→流浪英雄進行曲。王倒下約 1.5 秒後淡回這一關的道中曲。
 // 不改其他檔：只用輪詢看 S0.boss，切換時呼叫既有的 m2Music。新曲在開機後背景載入，不拖慢開機。
 const W3MUS={gg:'w3_mudcap',scA:'w3_ashsting',scB:'w3_duskhunt',sp:'w3_heroes',ms:'w3_duskhunt'};
 const W3MUS_ALL=['w3_mudcap','w3_ashsting','w3_duskhunt','w3_heroes'];
@@ -199,7 +199,7 @@ setInterval(w3MusTick,120);
 // 等開機的圖片和音樂都載完（document.title 換成遊戲名稱）再過 2 秒，一首一首載，不跟開機搶頻寬
 setTimeout(function pre(){if(typeof TITLE==='undefined'||document.title!==TITLE){setTimeout(pre,500);return}let i=0;const next=()=>{if(i<W3MUS_ALL.length)w3MusLoad(W3MUS_ALL[i++]).then(next)};setTimeout(next,2000)},1000);
 // 點唱機：新曲加進去（標「新」），舊曲顯示正式曲名（design/music_catalog_zh.md）
-{const NM={title:'總匯英雄傳・序曲',bgm:'赤岩進行曲',m_s2:'灰野的風聲',m_mine:'赤晶礦脈',m_shrine:'女神像的祈禱',m_b4:'水晶監視者甦醒',m_shop:'奶油桂花喵的小攤',m_money:'理查宅邸的金幣雨'};
+{const NM={title:'流浪英雄傳・序曲',bgm:'赤岩進行曲',m_s2:'灰野的風聲',m_mine:'赤晶礦脈',m_shrine:'女神像的祈禱',m_b4:'水晶監視者甦醒',m_shop:'奶油桂花喵的小攤',m_money:'理查宅邸的金幣雨'};
   for(const j of JUKE)if(NM[j[0]])j[1]=NM[j[0]];
-  JUKE.splice(0,0,['w3_heroes','總匯英雄進行曲'],['w3_mudcap','泥盔隊長進行曲'],['w3_ashsting','焦土刺尾急行曲'],['w3_duskhunt','暮色秘寶追擊戰']);
+  JUKE.splice(0,0,['w3_heroes','流浪英雄進行曲'],['w3_mudcap','泥盔隊長進行曲'],['w3_ashsting','焦土刺尾急行曲'],['w3_duskhunt','暮色秘寶追擊戰']);
   NEWMUS.length=0;NEWMUS.push(...W3MUS_ALL,'bgm');}

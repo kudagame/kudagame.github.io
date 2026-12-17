@@ -444,7 +444,7 @@
   };
   P.rescue = (sp, o) => { o = o || {}; const p = P.makeAnimal({ sp, tier: o.tier || 0, look: o.tier || 0, star: o.star, aff: 150, rescued: o.quest || 'r1' }); P.S.wait.push(p); P.codexSee(p.sp, p.look, p.star); P.S.roster[P.indId(p.sp, p.look)] = { out: 0 }; P.emit('join', `${P.SP[sp].name}${p.star === 2 ? '（✦星彩）' : ''} 從籠子裡被救出來（先住馬廄／候補名冊）`, { id: p.id }); return p };
   P.questDone = id => { const S = P.S, st = S.quests[id] = S.quests[id] || {}; if (st.done) return; st.done = 1; st.at = P.now(); P.addRep(20, '完成救援任務'); if (P.QU[id].stone) S.stone = (S.stone || 0) + P.QU[id].stone; P.emit('story', `救援任務「${P.QU[id].name}」完成`); if (id === 'r1') P.finishRescue() };
-  P.finishRescue = () => { const S = P.S; S.quests.r1 = Object.assign(S.quests.r1 || {}, { done: 1 }); if (S.unlock) return; S.unlock = 1; P.emit('story', '大家搬進總匯總部後院的蜜糖之家了！蜜糖媽媽要送你 1 隻小動物') };
+  P.finishRescue = () => { const S = P.S; S.quests.r1 = Object.assign(S.quests.r1 || {}, { done: 1 }); if (S.unlock) return; S.unlock = 1; P.emit('story', '大家搬進流浪總部後院的蜜糖之家了！蜜糖媽媽要送你 1 隻小動物') };
   P.giveGift = sp => {
     const S = P.S; if (S.gift0) return null; S.gift0 = 1;
     sp = sp || pick(P.SPECIES).id;

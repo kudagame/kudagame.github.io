@@ -1,4 +1,4 @@
-// 收容所（總匯總部後院 蜜糖之家）
+// 收容所（流浪總部後院 蜜糖之家）
 'use strict';
 (function (P) {
   const UI = P.ui || (P.ui = {}), C = P.CFG;
@@ -88,7 +88,7 @@
   }
   function bgOld(ctx) {
     const g = ctx.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#f2a96b'); g.addColorStop(1, '#f7d79a'); ctx.fillStyle = g; ctx.fillRect(0, 0, WW(), 260);
-    ctx.fillStyle = '#8a5a3a'; ctx.fillRect(0, 150, WW(), 140); // 總匯總部後牆
+    ctx.fillStyle = '#8a5a3a'; ctx.fillRect(0, 150, WW(), 140); // 流浪總部後牆
     ctx.fillStyle = '#6e4630'; for (let x = 0; x < WW(); x += 64) ctx.fillRect(x, 150, 6, 140);
     ctx.fillStyle = '#ffe9a8'; ctx.fillRect(520, 175, 240, 70); ctx.fillStyle = '#1A1016'; ctx.fillRect(516, 171, 248, 4); ctx.fillRect(516, 245, 248, 4); ctx.fillRect(516, 171, 4, 78); ctx.fillRect(760, 171, 4, 78); ctx.fillRect(638, 171, 4, 78);
     ctx.fillStyle = '#1A1016'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('育兒室', 612, 166);

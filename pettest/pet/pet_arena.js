@@ -708,7 +708,7 @@
     if (heroStunned(h)) row('▼ 暈眩', [255, 224, 102]); if (heroSlowed(h)) row('▼ 緩速（移動 ×0.6）', [184, 212, 232]);
     if (h.shield) row(`泡泡護盾 ${Math.round(h.shield.v)}`, [190, 220, 255]);
     T(`${A.quest ? A.quest.name + '　' : ''}第 ${A.wave}/${A.waves.length} 波　擊倒 ${A.kills}　救出 ${A.cages.filter(c => c.hp <= 0).length}/${A.cages.length}`, 1268, 132, FN(15), [255, 244, 214], 2, [0, 0, 0], 'rm');
-    if (A.over) { X.fillStyle = 'rgba(0,0,0,.55)'; X.fillRect(0, 300, 1280, 100); T(A.mode === 'rescue' && A.cages.every(c => c.hp <= 0) ? (A.quest && A.quest.id === 'r1' ? '救援成功！大家搬去總匯總部' : '委託完成！救出來的孩子在候補名冊') : '回收容所…', 640, 350, FS(34), [255, 255, 255], 4, [0, 0, 0], 'mm') }
+    if (A.over) { X.fillStyle = 'rgba(0,0,0,.55)'; X.fillRect(0, 300, 1280, 100); T(A.mode === 'rescue' && A.cages.every(c => c.hp <= 0) ? (A.quest && A.quest.id === 'r1' ? '救援成功！大家搬去流浪總部' : '委託完成！救出來的孩子在候補名冊') : '回收容所…', 640, 350, FS(34), [255, 255, 255], 4, [0, 0, 0], 'mm') }
     if (P.arenaView) P.arenaView(X, A);
   }
   function mcLoading(ctx) {
@@ -769,7 +769,7 @@
     for (const k in h.buf) { const b = h.buf[k]; if (b.u > now()) { ctx.fillStyle = '#ffe6a0'; ctx.fillText(`▲ ${b.name}`, 20, y); y += 18 } }
     if (heroStunned(h)) { ctx.fillStyle = '#ffe066'; ctx.fillText('▼ 暈眩', 20, y); y += 18 }
     if (heroSlowed(h)) { ctx.fillStyle = '#b8d4e8'; ctx.fillText('▼ 緩速', 20, y); y += 18 }
-    if (A.over) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 300, 1280, 100); ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText(A.mode === 'rescue' && A.cages.every(c => c.hp <= 0) ? (A.quest && A.quest.id === 'r1' ? '救援成功！大家搬去總匯總部' : '委託完成！救出來的孩子在候補名冊') : '回收容所…', 420, 362) }
+    if (A.over) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 300, 1280, 100); ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText(A.mode === 'rescue' && A.cages.every(c => c.hp <= 0) ? (A.quest && A.quest.id === 'r1' ? '救援成功！大家搬去流浪總部' : '委託完成！救出來的孩子在候補名冊') : '回收容所…', 420, 362) }
     if (P.arenaView) P.arenaView(ctx, A);
   }
   function drawHero(ctx) {

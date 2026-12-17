@@ -1,5 +1,5 @@
-// ================= W3 新封面：「總匯英雄傳」（web/w3cover.js，載在 m28.js 之後） =================
-// 拿掉舊標語「跟著苦達斯…」、加副標「總匯英雄傳」、所有可玩角色排成行軍隊伍（苦達斯帶頭往右前進）。
+// ================= W3 新封面：「流浪英雄傳」（web/w3cover.js，載在 m28.js 之後） =================
+// 拿掉舊標語「跟著苦達斯…」、加副標「流浪英雄傳」、所有可玩角色排成行軍隊伍（苦達斯帶頭往右前進）。
 // 新增角色＝在 COVER_CAST 加一筆（圖檔名、大小、位置），見 shots_w3/cover/README.md。
 // 舊 drawTitle 的選單、版本號、登入人數照舊畫；舊的標題字、圖騰、標語、角色在這裡攔掉，改畫新的。
 (function(){
@@ -76,14 +76,14 @@ function ribbon(cx,cy,w,h){const x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2,tl=26,n
 function drawLogo(t){
   X.save();X.globalAlpha=0.6;X.fillStyle='rgb(18,9,4)';X.beginPath();X.roundRect(286,12,708,172,14);X.fill();X.restore();
   band(300,980,18);band(300,980,178);knot(266,98);knot(1014,98);
-  T('夜路走多總匯三明治',640,58,FS(48),[255,232,170],6,[44,20,8],'mm');
+  T('夜路走多流浪三明治',640,58,FS(48),[255,232,170],6,[44,20,8],'mm');
   T('艾爾琳之旅',640,126,FS(84),[255,250,240],8,[44,20,8],'mm');
   ribbon(640,206,300,54);
-  T('總匯英雄傳',640,208,FS(38),[255,240,196],5,[60,10,10],'mm');
+  T('流浪英雄傳',640,208,FS(38),[255,240,196],5,[60,10,10],'mm');
   rrect(1040,192,1120,222,6,'rgb(150,30,30)','rgb(255,220,140)',4);T('試玩版',1080,208,FN(17),[255,255,255],3,[60,10,10],'mm')}
 window.drawCoverW3={logo:drawLogo,fig:drawFig,layout};
 // ---- 攔掉舊封面的標題字、圖騰、標語、角色、遮色條；選單／提示／版本／人數照舊
-const DROP_T=new Set(['夜路走多總匯三明治　艾爾琳之旅','跟著苦達斯，穿過赤岩峽谷，挑戰礦坑深處的女神試煉','試玩版','即將登場','？']);
+const DROP_T=new Set(['夜路走多流浪三明治　艾爾琳之旅','跟著苦達斯，穿過赤岩峽谷，挑戰礦坑深處的女神試煉','試玩版','即將登場','？']);
 window.drawTitle=(o=>function(){const sv={T:window.T,spr:window.spr,circ:window.circ,tri:window.triquetra,band:window.celticBand,rr:window.rrect},fr=X.fillRect;
   window.T=function(s){if(DROP_T.has(s))return;return sv.T.apply(this,arguments)};
   window.spr=function(){};window.circ=function(){};window.triquetra=function(){};window.celticBand=function(){};window.rrect=function(){};

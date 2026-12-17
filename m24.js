@@ -42,13 +42,13 @@ window.m21Bag=function(inp){const c=UI.conf;const modal=c&&!c[2];bagUI(inp&&!mod
   const ok=btn(460,410,620,452,sell?'賣掉（J）':'分解（J）',true,[255,120,90]),no=btn(660,410,820,452,'取消（Esc）',true);
   if(!inp)return;if(ok||press(['KeyJ','Enter'])){c[2]=true;bagSell(it,c[1]);UI.conf=null}else if(no||press(['Escape','KeyI'])){UI.conf=null}};
 // ---------- 品階提升：英雄→夢幻（6%、保底 14）；夢幻→傳說不開放；特殊武器不能提升、不能當祭品 ----------
-UPG[4]={to:5,sh:120,g:300000,rate:6,pity:14};
+UPG[4]={to:5,sh:120,g:300000,rate:8,pity:14};   // 第五版：6 → 8（×1.3）；兩種祭品都留下
 const colOf2=r=>r===1?'g':r===2||r===3?'b':r===4?'p':r===5?'k':r===6?'o':'w';
 const FAMN={g:'高級（綠）',b:'精良／稀有（青・藍）',p:'英雄（紫）',k:'夢幻（粉）'};
 window.m21Cands=function(){const k=UI.kind,A=UI.A&&invItem(UI.A);const all=SAVE.inv;
   if(UI.foc!=='B'||!A){if(k==='up')return all.filter(i=>UPG[i.r]&&!i.sp);return all}
   if(k==='inh')return all.filter(i=>i.t===A.t&&i.id!==A.id&&i.rune&&!isEq(i));
-  if(k==='up'){if(!UPG[A.r]||A.sp)return [];const to=UPG[A.r].to;return all.filter(i=>i.t===A.t&&i.id!==A.id&&!isEq(i)&&!i.sp&&colOf2(i.r)===colOf2(to))}return []};
+  if(k==='up'){if(!UPG[A.r]||A.sp)return [];const to=UPG[A.r].to;return all.filter(i=>i.t===A.t&&i.id!==A.id&&!isEq(i)&&!i.sp&&(i.r===A.r||colOf2(i.r)===colOf2(to)))}return []};
 window.m21UpPreview=function(A){const U=UPG[A.r];if(!U||A.sp)return null;const P=m21Clone(A);const k=RAR[U.to].sc/RAR[A.r].sc;P.r=U.to;
   // 下限 ×1.1 只在第一次進到 ★4 以上時乘（英雄→夢幻不重乘）
   const lb=U.to>=4&&A.r<4?1.1:1;
@@ -59,9 +59,9 @@ window.m21Up=function(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318
   if(!A)return;if(A.sp){T('特殊武器不能提升品階（能力固定，避免手滑餵掉）',640,560,FN(14),[255,190,140],2,[0,0,0],'lm');return}
   const U=UPG[A.r];if(!U){T(A.r>=5?'夢幻 → 傳說 不開放：傳說只能打出來':'只有 綠／青／藍／紫 色裝備可以提升',640,560,FN(14),[255,190,140],2,[0,0,0],'lm');return}
   const p=(A.upP||0);const sure=p>=U.pity;T(`成功率 ${U.rate}%　保底 ${p}/${U.pity}${sure?'（下次必成功）':''}　失敗：A 不會壞、祭品消耗、保底 +1`,640,556,FN(14),sure?[255,210,90]:[255,190,140],2,[0,0,0],'lm');
-  T(`祭品：同部位的${FAMN[colOf2(U.to)]}裝備（特殊武器不行）`,640,576,FN(12),[220,210,190],2,[0,0,0],'lm');
+  T(`祭品：同部位，而且是同一品階，或與提升後同一色，都可以（例如 ★3 可再拿一件 ★3，或拿紫色去升到紫色；特殊武器不行）`,640,576,FN(12),[220,210,190],2,[0,0,0],'lm');
   if(NPH>0)T(`成功時另外抽 ${NPH} 條隨機詞條`,1140,302,FN(13),[150,230,255],2,[0,0,0],'rm');
-  const ok=A&&B&&B.t===A.t&&!B.sp&&colOf2(B.r)===colOf2(U.to);if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
+  const ok=A&&B&&B.t===A.t&&B!==A&&!B.sp&&(B.r===A.r||colOf2(B.r)===colOf2(U.to));if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
     SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;const win=sure||Math.random()*100<U.rate;
     if(win){const Pv=m21UpPreview(A);Object.assign(A,Pv);A.upP=0;while(RAR[A.r].ln>A.lines.length){const pool=LINES.filter(l=>!(A.t==='r'&&l[0]==='crit')&&!A.lines.some(x=>x[0]===l[0]));if(!pool.length)break;const L=RCH(pool);A.lines.push([L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*(A.t==='w'?1:LSC)*lmOf(A)*10)/10)])}
       if(A.t==='w'&&!A.el)A.el=RCH(Object.keys(ELS));UI.msg=[`品階提升成功！${RAR[A.r].n} ${RAR[A.r].st}`,performance.now(),[255,220,120]];sfx('crit',0.6)}
@@ -77,11 +77,11 @@ window.m21RR=function(inp,A){m21Sum(A,400,318,330,'目前');if(!A){T('先從上�
     if(btn(760,y,1140,y+34,(on?'▶ ':'')+txt,true,on?[255,236,150]:null)&&inp)UI.rsel=i});
   const r=rows[UI.rsel];const cost=rrCost(A,r[0]==='line');const lm=lmOf(A);const pool=r[0]==='line'?LINES.filter(l=>!((A.t==='r')&&l[0]==='crit')&&!A.lines.some((x,j)=>x[0]===l[0]&&j!==r[1])).map(l=>l[1]):Object.keys(RUNES).filter(n=>RUNES[n][0].includes(A.t)&&RUNES[n][3]!=='j'&&!(RUNES[n][4]&&RUNES[n][4].bard&&heroCls()!=='b'));
   const y2=330+rows.length*40+6;T(`之後：從這些隨機抽一個（數值也隨機${r[0]==='line'&&lm>1?`，套用倍率 ×${lm.toFixed(2)}`:''}${r[0]==='rune'&&A.r===6?'，傳說固定紫符文':''}）`,760,y2,FN(13),[200,190,170],2,[0,0,0],'lm');
-  wrapT(pool.join('、')+(r[0]==='rune'?'（另有 6% 是搞笑符文）':''),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
+  wrapT(pool.join('、'),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
   if(A.sp)T('※ 特殊能力不在重洗清單裡，不會被洗掉',760,y2+96,FN(12),[255,190,140],2,[0,0,0],'lm');
   if((btn(760,596,1140,636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
     if(r[0]==='line'){const pk=RCH(pool),L=LINES.find(l=>l[1]===pk);const ls=A.t==='w'?1:LSC;A.lines[r[1]]=[L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*ls*lm*10)/10)];UI.msg=[`新詞條：${L[1]} +${A.lines[r[1]][1]}%`,performance.now()]}
-    else{const g=A.r===6?0:A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),RUNES[A.rune.n][3]==='j'?[255,150,200]:null]}
+    else{const g=A.r===6?0:A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),null]}
     sfx('crit',0.4);calcGS();m2Save()}};
 // ---------- 賦魔繼承：A 或 B 是 ★5 以上 → 碎片 12＋20,000 ----------
 window.m21Inh=(o=>(inp,A,B)=>{const hi=(A&&A.r>=5)||(B&&B.r>=5);const sv=[INH.sh,INH.g];if(hi){INH.sh=12;INH.g=20000}try{return o(inp,A,B)}finally{INH.sh=sv[0];INH.g=sv[1]}})(window.m21Inh);
@@ -254,6 +254,39 @@ const SPW={
  SP16:{n:'風向雞弓',c:'a',r:5,st:['crystal'],src:'boss',d:2,a:'看風向',tx:'翻滾後 2 秒內下一發普攻必定暴擊（冷卻 4 秒）。後翻扇射多 1 支箭'},
  SP17:{n:'龍骨狙擊長弓',c:'a',r:6,st:null,src:'boss',d:4,a:'龍之吐息',tx:'狙擊模式龍矢 3 發 → 4 發，龍矢與絕招傷害 +15%，絕招光束寬度 +30%'}};
 const SPSUB=0.20;
+// ==== bd5 移除 SP11/SP12 START
+// 使用者要求：移除詩人的「廣場大聲公」(SP11) 與「吹笛人的魔笛」(SP12)。從 SPW 刪掉 → 掉落池、抽卡、圖示載入、名稱／說明都不再出現；
+// 舊存檔裡的這兩把會在 m24Mig 被拿掉 it.sp（SPW 找不到），變回普通詩人武器，紙娃娃顯示預設魯特琴。
+delete SPW.SP11;delete SPW.SP12;
+// ==== bd5 移除 SP11/SP12 END
+// ==== bd6.1 移除 SP13 START
+// 使用者要求：拿掉詩人的「流浪者吉他盒」(SP13)（手穿過盒子）。同 SP11/SP12：從 SPW 刪掉 → 掉落池（王）、抽卡、商店、圖示、名稱都不再出現；
+// 舊存檔裡的 SP13 在 m24Mig 被拿掉 it.sp（SPW 找不到），變回普通詩人武器；裝備中的會顯示預設魯特琴 n0。
+delete SPW.SP13;
+// ==== bd6.1 移除 SP13 END
+// ==== bd6.6 中間格／倒地不爆／倒地不閃 START
+// ① 詩人倒地會「爆炸」：喝變身藥水後死亡 → 自動解除變身 m21Transform(0,true) 會放 poof 煙霧＋星星＋summon 音效。
+//    詩人死亡時改成安靜解除（狀態照樣清掉、存檔），不放特效／音效。苦達斯不受影響。
+window.m21Transform=(o=>function(k,q){try{const s=S0;if((k===0||k===false)&&SAVE.tf&&isBard()&&s&&s.P&&s.P.dead){SAVE.tf=0;try{m2Save()}catch(e){}return}}catch(e){}return o.apply(this,arguments)})(window.m21Transform);
+// ④ 詩人倒地時不再 0.4／1 透明閃爍（game.js 的死亡閃爍；死亡畫面時也不會停在半透明）
+window.spr=(o=>function(n,sx,sy,op){try{const s=S0;if(op&&!op.__g&&!op.__ally&&isBard()&&s&&s.P&&s.P.dead&&(mode==='play'||mode==='dead')&&typeof n==='string'&&n.startsWith('kudas_'))op=Object.assign({},op,{alpha:1})}catch(e){}return o.call(this,n,sx,sy,op)})(window.spr);
+// ③ 中間格：跑步 8 張、待機 4 張、四段連擊出手前、三連音中間、旋律衝擊起身、大招落地前（圖沒載到就沿用舊時間表）
+const BD66N=['run0b','run1b','run2b','run3b','play0b','thrust_in','sweep_in','swing_in','bonk_in','triplet_mid','melody_rise','ult_fall'];let BD66=false;
+window.m2Load=(o=>async function(){const r=await o.apply(this,arguments);
+  try{await Promise.all(BD66N.flatMap(n=>['s_','f_','g_'].map(p=>IMG[p+'bh_'+n]?null:li(p+'bh_'+n))));for(const n of BD66N)if(!META.names.includes('bh_'+n))META.names.push('bh_'+n);
+    BD66=BD66N.every(n=>IMG['s_bh_'+n]&&IMG['s_bh_'+n].naturalWidth>0)}catch(e){BD66=false}return r})(window.m2Load);
+const BD66RUN=['run0','run0b','run1','run1b','run2','run2b','run3','run3b'],BD66PLAY=['play0','play0b','play1','play0b'],BD66PRE={b1:'thrust_in',b2:'sweep_in',b3:'swing_in',b4:'bonk_in'};
+window.bPose=(o=>function(P,t){const r=o(P,t);if(!BD66)return r;try{if(P.dead||m2Down()||P.pfU>t)return r;const a=P.act;
+  if(a){const u=a.t;
+    if(BD66PRE[a.type]&&u<a.hitAt&&u>=a.hitAt-0.04)return BD66PRE[a.type];
+    if(a.type==='bk')return ['triplet_cast','triplet_mid','triplet_swing','triplet_mid'][Math.floor(u/0.075)%4];
+    if(a.type==='bl'&&u>=0.10&&u<0.18)return 'melody_rise';
+    if(a.type==='bu'){const [ph,k]=bUltPh(u);if((ph==='leap'&&k>=0.8)||(ph==='land'&&k<0.15))return 'ult_fall'}
+    return r}
+  if(/^run[0-3]$/.test(r))return BD66RUN[Math.floor(t/0.045)%8];
+  if(r==='play0'||r==='play1')return BD66PLAY[Math.floor(t/0.18)%4]}catch(e){}return r})(window.bPose);
+window.innHero=(o=>function(t){const r=o(t);if(!BD66)return r;if(/^bh_run[0-3]$/.test(r))return 'bh_'+BD66RUN[Math.floor(t/0.05)%8];if(/^bh_play[01]$/.test(r))return 'bh_'+BD66PLAY[Math.floor(t/0.18)%4];return r})(window.innHero);
+// ==== bd6.6 中間格／倒地不爆／倒地不閃 END
 M24.sp=SPW;
 window.m2Assets=(o=>()=>o().concat(Object.keys(SPW).map(k=>'i_'+k.toLowerCase())))(window.m2Assets);
 function m24MakeSp(it,id){const D=SPW[id];it.sp=id;it.wc=D.c;it.r=D.r;const R=RAR[D.r];while(it.lines.length>R.ln-1)it.lines.pop();return it}
