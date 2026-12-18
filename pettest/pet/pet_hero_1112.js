@@ -7,7 +7,7 @@
 //           夾夾 HL.atk[0].v 1700 × HL.wm 2.7）→ w1 變身 TF1_ATK 1.05（只有苦達斯、變身中）。取一般攻擊期望值（不含暴擊、背擊、連段等臨場加成）。
 'use strict';
 (function (P) {
-  const IDS = ['kudas', 'bard', 'archer', 'heal'];
+  const IDS = ['kudas', 'bard', 'archer'];   // W4：夾夾收回，出戰只剩三位
   // 與主遊戲 const HERO 完全相同（m22.js）；i＝寵物「最愛英雄」索引 P.HEROES[i]
   const HERO = { kudas: { n: '苦達斯', job: '大劍士', hp: 4125, i: 0 }, bard: { n: '尋歡作樂', job: '吟遊詩人', hp: 3300, i: 1 }, archer: { n: '三杯兔子', job: '長弓兵', hp: 3000, i: 2 }, heal: { n: '夾夾', job: '治癒師', hp: 3450, i: 3 } };
   const POOL_N = [1266, 1317, 3564, 4091];                       // game.js POOL.n（一般攻擊）
@@ -37,8 +37,9 @@
   // 主遊戲存檔目前角色：寫出時是「停車」版（m27Park／m29Park）：最上層一定是苦達斯或詩人，三杯兔子 heroX/archerX、夾夾 heroH/healX。
   function activeOf(S) {
     if (!S || typeof S !== 'object') return null;
-    if (S.heroH === 'heal') return 'heal'; if (S.heroX === 'archer') return 'archer';
-    return HERO[S.hero] ? S.hero : 'kudas';
+    if (S.heroH === 'heal' || S.hero === 'heal') return 'kudas'; if (S.heroX === 'archer') return 'archer';
+    const a = HERO[S.hero] ? S.hero : 'kudas';
+    return a === 'heal' ? 'kudas' : a;
   }
   // 某角色自己的資料（m22Char 同義；另外處理停車欄位）
   function charOf(S, k) {
@@ -73,11 +74,11 @@
   }
   // 寵物這邊選的出戰角色：S.rescueHero（有選過）→ 主遊戲目前角色 → 苦達斯
   function pickId(petS, mainS) {
-    const s = petS || P.S || {}; if (HERO[s.rescueHero]) return s.rescueHero;
-    const m = mainS === undefined ? readMain() : mainS; const a = activeOf(m); return a && HERO[a] ? a : 'kudas';
+    const s = petS || P.S || {}; if (IDS.includes(s.rescueHero)) return s.rescueHero;
+    const m = mainS === undefined ? readMain() : mainS; const a = activeOf(m); return a && IDS.includes(a) ? a : 'kudas';
   }
-  function setPick(id) { if (!P.S) return; P.S.rescueHero = HERO[id] ? id : null; if (P.save) P.save() }   // null＝跟隨主遊戲目前角色
-  function current() { const m = readMain(); const id = pickId(P.S, m); return Object.assign(stats(id, m), { followMain: !(P.S && HERO[P.S.rescueHero]), mainActive: activeOf(m), hasMain: !!m }) }
+  function setPick(id) { if (!P.S) return; P.S.rescueHero = IDS.includes(id) ? id : null; if (P.save) P.save() }   // null＝跟隨主遊戲目前角色
+  function current() { const m = readMain(); const id = pickId(P.S, m); return Object.assign(stats(id, m), { followMain: !(P.S && IDS.includes(P.S.rescueHero)), mainActive: activeOf(m), hasMain: !!m }) }
   P.RHERO = { IDS, HERO, BASIC, POOL_N, stats, pickId, setPick, current, readMain, activeOf, charOf, enhAtk, gearHp, enhHp };
 
   // ---------- 出戰角色選擇（院子：委託畫面、第一次救援前） ----------
