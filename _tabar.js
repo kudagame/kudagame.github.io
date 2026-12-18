@@ -28,7 +28,13 @@ const FXM={bolt:[64,300,4,32,296],burst:[200,150,5,100,128],crack:[260,80,3,130,
 // ---------- 小工具 ----------
 const LI={}; const LIMG=n=>{const dead=i=>i&&i.complete&&!i.naturalWidth;if(!LI[n]||dead(LI[n])){if(LI[n]&&(LI[n].__rt||0)>=3)return LI[n];const i=new Image();i.__rt=(LI[n]&&LI[n].__rt||0)+1;i.src='a/'+n+'.png'+(i.__rt>1?('?r='+i.__rt):'');LI[n]=i}return LI[n]};
 const ok=i=>i&&i.complete&&i.naturalWidth>0;
-const im=n=>(typeof IMG!=='undefined'&&IMG[n]&&IMG[n].width)?IMG[n]:LIMG(n);
+const ALIAS={'tbF_v_L_00':'tbF_v_L_02'};// 包13 左拳 00 下半截被切掉 → 一律用 02
+const IMN=new WeakMap();
+const im0=n=>(typeof IMG!=='undefined'&&IMG[n]&&IMG[n].width)?IMG[n]:LIMG(n);
+const im=n=>{n=ALIAS[n]||n;const I=im0(n);try{if(I&&typeof I==='object')IMN.set(I,n)}catch(e){}return I};
+// t2：邊緣漸層補丁（<名>_e）：畫完原圖再疊一層，黑邊變帶色深邊、外側補過渡色階
+let EP=null;function epHas(n){if(!EP){EP=new Set(window.__tbEP||[])}return EP.has(n)}
+function dImg(c,I){const a=Array.prototype.slice.call(arguments,1);c.drawImage.apply(c,a);if(window.__tbNoEdge)return;const n=IMN.get(I);if(n&&epHas(n)){const P=im0(n+'_e');if(P&&P.complete&&P.naturalWidth){a[0]=P;c.drawImage.apply(c,a)}}}
 const on=()=>typeof S0!=='undefined'&&S0&&S0.stage===ST;
 const tbB=()=>{const b=on()&&S0.boss;return b&&b.tb?b:null};
 const DF=()=>DIF();
@@ -40,7 +46,7 @@ function blit(I,sx,sy,sw,sh,x,y,ax,ay,face,sc){if(!ok(I))return;sc=sc||1;X.save(
 // ---------- 資料表 ----------
 function installTables(){
   STAGES[ST]={img:'tbhall',ww:WWD,name:'決戰・圓形石殿',layers:1};
-  WAVESET[ST]=[]; YBAND[ST]=[490,610]; MUSIC[ST]='m_b4'; MOBHP.tabar=HP0; MOBHP.tbbug=45000;
+  WAVESET[ST]=[]; YBAND[ST]=[490,610]; MUSIC[ST]='m_tabar'; MOBHP.tabar=HP0; MOBHP.tbbug=45000;
   try{if(window.__bal1&&window.__bal1.stg67)window.__bal1.stg67[SID]={mat:.6,food:.65,foodS:.86,gear:1.4}}catch(e){}
 }
 function assetList(){const L=['tbhall','tbhall_big','tb_patch','tb_cage_00','tb_cage_01'];
@@ -122,10 +128,10 @@ function breakPart(b,k){const s=S0,t=s.t,m=b.m,P=b.parts[k];if(P.br)return;P.br=
   for(let i=0;i<9;i++)fx('chip',x+U(-20,20),y+U(-14,14),U(0.8,1.3),{i:i%6,vx:U(-260,260),vy:-U(160,420),gy:GY(b)+U(-12,16)});
   fx('burst',x,y+40,0.5,{sc:0.6});
   const nb=nBroken(b);
-  const nm=k==='shL'||k==='shR'?(b.parts.shL.br&&b.parts.shR.br?'肩刺':'肩刺（一邊）'):PNAME[k];
+  const nm=k==='shL'||k==='shR'?(b.parts.shL.br&&b.parts.shR.br?'肩刺':'肩刺（一邊）'):(k==='chest'&&b.sc==='low'?'金色機械球':PNAME[k]);
   const last=k==='core'&&m.hp<=Math.round(m.hpmax*0.002)+1;
   if(!last)card('部位破壞！',nm+(k==='core'?'　──　核心曝露':'')+'　本體承傷 '+Math.round(TAKE[nb]*100)+'%',2.0);proc('部位破壞',[255,210,90],'破');
-  if(k==='chest')sub('','金徽碎了！風暴會變短、蓄力變慢。',2.2);
+  if(k==='chest')sub('',b.sc==='low'?'金色機械球碎了！':'金徽碎了！風暴會變短、蓄力變慢。',2.2);
   if(k==='horn')sub('','獨角斷了！角雷和風暴的藍雷減半。',2.2);
   if((k==='shL'||k==='shR')&&b.parts.shL.br&&b.parts.shR.br)sub('','肩刺全斷！揮臂和高台橫掃的範圍變小。',2.2);
   if(k==='core'&&!last){sub('塔巴勒塔斯','……核……心……',2.0)}
@@ -346,7 +352,27 @@ function aiLayer(){const s=S0,P=s.P,b=tbB();if(!b||!b.lay||b.fin||b.to||P.dead||
   const dx=cx-P.x,dy=cy-P.y;if(Math.abs(dx)>16||Math.abs(dy)>14){AI.mx=Math.abs(dx)>16?Math.sign(dx):0;AI.my=Math.abs(dy)>14?Math.sign(dy):0;return}
   if(!P.act){AI.jump=1;AI.mx=0}}
 // 大字提示＋閃一下
-function prompt(t1,t2,col,dur){const b=tbB();if(!b)return;b.prm={t1,t2:t2||'',col:col||[255,226,150],t0:S0.t,dur:dur||2.4}}
+// t2：圓圈特效改成漸層色階（外暈一階一階、主線三層色、內圈亮邊），不要單條細線
+function gMix(c,k){return k>=0?[c[0]+(255-c[0])*k,c[1]+(255-c[1])*k,c[2]+(255-c[2])*k]:[c[0]*(1+k),c[1]*(1+k),c[2]*(1+k)]}
+function gCol(c,a){return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+(a==null?1:a)+')'}
+function gRing(cx,cy,rx,ry,c){if(rx<=0||ry<=0)return;const ga=X.globalAlpha;X.save();X.lineJoin='round';
+  const E=(dr,w,st)=>{X.strokeStyle=st;X.lineWidth=w;X.beginPath();X.ellipse(cx,cy,Math.max(1,rx+dr),Math.max(1,ry+dr*ry/rx),0,0,7);X.stroke()};
+  E(12,4,gCol(gMix(c,-0.3),0.12*ga));E(8,4,gCol(gMix(c,-0.2),0.22*ga));E(4,4,gCol(gMix(c,-0.1),0.38*ga));
+  E(0,10,gCol([26,16,22],ga));E(0,7,gCol(gMix(c,-0.45),ga));E(0,4,gCol(c,ga));E(-1,2,gCol(gMix(c,0.6),ga));
+  E(-7,3,gCol(c,0.30*ga));E(-11,3,gCol(c,0.14*ga));X.restore()}
+function gFill(cx,cy,rx,ry,c){if(rx<=0||ry<=0)return;X.save();X.fillStyle=gCol(c||[26,16,22],1);const ga=X.globalAlpha;
+  for(const [k,a] of [[1,0.35],[0.84,0.3],[0.66,0.25],[0.46,0.2]]){X.globalAlpha=Math.min(1,ga*a*1.4);X.beginPath();X.ellipse(cx,cy,rx*k,ry*k,0,0,7);X.fill()}X.restore()}
+// t2：大字標題排隊（card 與 prompt 一次只顯示一個）
+function bigBusy(){const s=S0,b=tbB(),now=s.t,cut=now+0.6;let u=now;
+  // 新的大字進來：還沒輪到的先丟掉；正在顯示的最多再留 0.6 秒（淡出），然後換新的
+  if(s.cards)s.cards=s.cards.filter(c=>c.t0<=now);
+  if(b)b.prmQ=[];
+  for(const c of s.cards||[]){if(c.t0+c.dur>cut)c.dur=Math.max(0.3,cut-c.t0);u=Math.max(u,c.t0+c.dur)}
+  if(b&&b.prm&&b.prm.t0<=now&&b.prm.t0+b.prm.dur>now){if(b.prm.t0+b.prm.dur>cut)b.prm.dur=Math.max(0.3,cut-b.prm.t0);u=Math.max(u,b.prm.t0+b.prm.dur)}
+  return u}
+function prompt(t1,t2,col,dur){const b=tbB();if(!b)return;const p={t1,t2:t2||'',col:col||[255,226,150],t0:bigBusy(),dur:dur||2.4};
+  if(p.t0<=S0.t+0.01){p.t0=S0.t;b.prm=p}else (b.prmQ=b.prmQ||[]).push(p)}
+if(typeof card==='function'&&!card.__tbq){const c0=card;card=function(txt,sb,dur){c0(txt,sb,dur);try{if(tbB()&&S0.cards.length){const c=S0.cards[S0.cards.length-1];S0.cards.pop();c.t0=bigBusy();S0.cards.push(c)}}catch(e){}};card.__tbq=1}
 function fx(k,x,y,dur,o){const s=S0;if(!s.tb)return;s.tb.fx.push(Object.assign({k,x,y,t0:s.t,dur},o||{}))}
 // ---------- 時間到 ----------
 function timeOut(b){const s=S0,T=s.t,m=b.m;b.to={t0:T,n:nBroken(b)};b.atk=null;b.storm=null;s.tele=s.tele.filter(c=>!c.tb);
@@ -575,7 +601,7 @@ function wrapEnts(){const om=window.m2Ents;
         const I=im(f.k==='chip'?'tb_fx_chip_0'+f.i:f.img);ents.push([f.gy,()=>{if(!ok(I))return;X.save();X.imageSmoothingEnabled=false;if(u>0.8&&Math.floor(T*16)%2)X.globalAlpha=0.5;
           X.drawImage(I,Math.round(SX(px)-I.width/2),Math.round(py+shy-I.height+2));X.restore()}])}
       if(f.k==='cwarn'){ents.push([f.y-30,()=>{const sx=Math.round(SX(f.x)),sy=Math.round(f.y+shy);X.save();X.globalAlpha=0.2+0.25*u;X.fillStyle='rgb(90,170,255)';X.beginPath();X.ellipse(sx,sy,f.r*u,f.r*u/2.2,0,0,Math.PI*2);X.fill();X.globalAlpha=0.9;X.strokeStyle='rgb(140,200,255)';X.lineWidth=3;X.beginPath();X.ellipse(sx,sy,f.r,f.r/2.2,0,0,Math.PI*2);X.stroke();X.restore()}])}}
-    for(const g of G.rings){const u=(T-g.t0)/g.dur;if(u<0||u>1)continue;const rr=30+(g.r-30)*u;ents.push([g.y-30,()=>{const c=g.col,sx=Math.round(SX(g.x)),sy=Math.round(g.y+shy);X.save();X.strokeStyle='#1A1016';X.lineWidth=10;X.beginPath();X.ellipse(sx,sy,rr,rr/2.2,0,0,Math.PI*2);X.stroke();X.strokeStyle=`rgb(${c[0]},${c[1]},${c[2]})`;X.lineWidth=6;X.stroke();X.strokeStyle='rgb(236,248,255)';X.lineWidth=2;X.beginPath();X.ellipse(sx,sy-1,rr,rr/2.2,0,Math.PI,Math.PI*2);X.stroke();X.restore()}])}
+    for(const g of G.rings){const u=(T-g.t0)/g.dur;if(u<0||u>1)continue;const rr=30+(g.r-30)*u;ents.push([g.y-30,()=>{const c=g.col,sx=Math.round(SX(g.x)),sy=Math.round(g.y+shy);X.save();gRing(sx,sy,rr,rr/2.2,c);X.restore()}])}
     for(const g of G.beams){const u=(T-g.t0)/g.dur;ents.push([g.y+1,()=>{const x0=SX(g.x)+g.dir*90,x1=g.dir>0?W+40:-40,y=Math.round(g.y+shy-46-(g.s||0)),th=u<0.6?12:7;
       X.save();X.fillStyle='#1A1016';X.fillRect(Math.min(x0,x1),y-th/2-2,Math.abs(x1-x0),th+4);X.fillStyle='#2A6BC4';X.fillRect(Math.min(x0,x1),y-th/2,Math.abs(x1-x0),th);X.fillStyle='#9AD8FA';X.fillRect(Math.min(x0,x1),y-th/2+2,Math.abs(x1-x0),th-5);X.fillStyle='#FFFFFF';X.fillRect(Math.min(x0,x1),y-1,Math.abs(x1-x0),2);X.restore();
       bolt(x0,y,x0+g.dir*Math.abs(x1-x0)*0.5,y+((Math.floor(T*20)%9)-4)*3,Math.floor(T*20),1)}])}
@@ -614,7 +640,7 @@ function drawBar(b){const m=b.m,x0=360,x1=920,y=196,per=m.hpmax/BARS,cur=Math.ma
       T(nm+(lock?'（封）':''),px+w/2,py-9,FN(11),lock?[150,150,160]:[240,230,210],2,[0,0,0],'mm')}})}
 function wrapHUD(){const oh=window.drawHUD;window.drawHUD=function(){const b=tbB(),m=b&&b.m;let g0;if(m){g0=m.gone;m.gone=true}let r;try{r=oh.apply(this,arguments)}finally{if(m)m.gone=g0}
     if(b&&!b.fin&&!b.to&&S0.t>=b.entU-0.4)try{drawBar(b);drawPrompt(b)}catch(e){}return r}}
-function drawPrompt(b){const tt=S0.t,p=b.prm;
+function drawPrompt(b){const tt=S0.t;if(b.prmQ&&b.prmQ.length&&(!b.prm||tt>=b.prm.t0+b.prm.dur)&&tt>=b.prmQ[0].t0)b.prm=b.prmQ.shift();const p=b.prm;
   if(p){const e=tt-p.t0;if(e>=0&&e<p.dur){const c=p.col;
     // 畫面邊緣金白光
     if(e<0.6){const a=(1-e/0.6);X.save();X.globalAlpha=0.85*a;X.fillStyle='rgb(255,244,200)';const w=Math.round(18+30*a);X.fillRect(0,0,W,w);X.fillRect(0,H-w,W,w);X.fillRect(0,0,w,H);X.fillRect(W-w,0,w,H);X.globalAlpha=0.25*a;X.fillRect(0,0,W,H);X.restore()}
@@ -787,7 +813,8 @@ function stepRage(b,dt){const s=S0,T=s.t,P=s.P,U=b.U,R=U.rage,e=T-R.t0;P.invU=Ma
   const snap=c=>{c.st='fall';c.fv=-80;c.snapT=T;shake(12,0.4);sfx('crit',0.6);for(let i=0;i<8;i++)puff(c.x+c.sw+U2(-20,20),UPC.Y0-UPC.H-40,1,[255,220,140],40,0.35,3)};
   if(R.snap===0&&e>=0.6&&order[0]){snap(order[0]);R.snap=1}
   if(R.snap===1&&e>=1.8){for(const c of order.slice(1))snap(c);R.snap=2}
-  if(R.snap===2&&e>=2.7&&P.h<=0){R.snap=3;U.fall={t0:T,cg:my.i,dx:P.x-(my.x+my.sw)};snap(my);my.st='ride';sub('','鍊子斷了——掉下去了！',1.6)}}
+  if(R.snap===2&&e>=2.7&&P.h<=0){R.snap=3;U.fall={t0:T,cg:my.i,dx:P.x-(my.x+my.sw)};tbFallHurt(UPK.FALL);b.stat.falls=(b.stat.falls||0)+1;snap(my);my.st='ride';sub('','鍊子斷了——掉下去了！',1.6)}}
+function tbFallHurt(f){const s=S0,P=s.P;if(P.dead)return;const iv=P.invU;P.invU=0;SRC='tb:fall';hurtP(Math.round(HPMAX*f),P.x,P.y-60);SRC=null;P.invU=iv;if(P.hp<=0||P.dead){P.hp=1;P.dead=false}}
 function stepUpFall(b,dt){const s=S0,T=s.t,P=s.P,U=b.U,F=U.fall,e=T-F.t0,c=U.cages[F.cg];U.fr='rage_b_05';
   P.invU=Math.max(P.invU||0,T+0.5);P.h=0;P.vh=0;s.tbPush=null;c.sw*=0.9;P.x=c.x+c.sw+F.dx;
   U.scroll=Math.min(320,0.5*700*e*e);c.fy=Math.min(40,e*60)+Math.sin(T*30)*2;
@@ -810,7 +837,7 @@ function drawUpBG(b,shy){const U=b.U,T=S0.t,sc=U.scroll||0,big=im('tbhall_big');
   if(ok(big))X.drawImage(big,-OX,Math.round(UPC.BGY-sc+shy));
   // 王的頭部（包10，1536×1024 原尺寸、不縮放）
   const fr=U.fr||'idle_00',I=im('tbU_'+fr),m=b.m,flash=m.hurtT0!=null&&T-m.hurtT0<0.05;
-  const by=brDy(b);if(ok(I)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';X.drawImage(I,UPC.OX,Math.round(UPC.OY-sc*2+shy+by));X.restore()}
+  const by=brDy(b);if(ok(I)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';dImg(X,I,UPC.OX,Math.round(UPC.OY-sc*2+shy+by));X.restore()}
   if(brGlow(b)&&fr.indexOf('idle')===0)brDraw('tbUg_'+fr,UPC.OX,UPC.OY-sc*2+shy+by,flash);
   // 眼洞蓄力光、光束
   const a=b.atk;if(a&&a.k==='u_beam'){const [ex,ey]=upKey(b,'eye');const e=T-a.t0;
@@ -824,24 +851,53 @@ function drawUpBG(b,shy){const U=b.U,T=S0.t,sc=U.scroll||0,big=im('tbhall_big');
   // 光束預警（整排吊籠底板）
   if(a&&a.k==='u_beam'&&T-a.t0<a.tele){const u=(T-a.t0)/a.tele,bl=Math.floor(T*(u>0.6?12:6))%2;X.save();X.globalAlpha=0.18+0.25*u;X.fillStyle='rgb(255,60,40)';X.fillRect(40,UPC.Y0+shy,WWD-80,UPC.Y1-UPC.Y0);X.restore();
     for(let k=0;k<6;k++){const x=40+((T*420+k*210)%(WWD-80));T2('→',x,UPC.Y0+58+shy,34,[255,90,70],bl)}T2('！',60,UPC.Y0-30+shy,44,[255,90,70],bl)}}
+// t2：吊籠重畫——粗鐵柱／黃銅框，多色階圓柱光影（光從左上），不用細線
+const OL='#1A1016';
+// 直柱：寬 w，色階從左（亮）到右（暗）
+function vBar(x,y,w,h,P){x=Math.round(x);y=Math.round(y);R0(x-1,y-1,w+2,h+2,OL);const t=w<=5?[4,5,3,2,1]:w<=7?[3,5,4,3,2,1,1]:[3,4,5,5,4,3,2,2,1,1,0];
+  for(let i=0;i<w;i++){const k=t[Math.min(t.length-1,Math.floor(i*t.length/w))];R0(x+i,y,1,h,P[k])}}
+// 橫樑：高 h，色階從上（亮）到下（暗）
+function hBar(x,y,w,h,P){x=Math.round(x);y=Math.round(y);R0(x-1,y-1,w+2,h+2,OL);const t=h<=4?[5,3,2,1]:h<=7?[5,4,3,3,2,1,0]:[5,5,4,4,3,3,3,2,2,1,1,0];
+  for(let i=0;i<h;i++){const k=t[Math.min(t.length-1,Math.floor(i*t.length/h))];R0(x,y+i,w,1,P[k])}}
+function rivet(x,y){x=Math.round(x);y=Math.round(y);R0(x-3,y-3,6,6,OL);R0(x-2,y-2,4,4,CBR[2]);R0(x-2,y-2,3,3,CBR[3]);R0(x-2,y-2,2,2,CBR[5])}
+// 柱帽（黃銅方塊）
+function cap(x,y,w,h){hBar(x,y,w,h,CBR);R0(Math.round(x),Math.round(y),1,h,CBR[4]);R0(Math.round(x+w-1),Math.round(y),1,h,CBR[1])}
 function drawCageBack(c,cx,fy){const x0=cx-UPC.HW,x1=cx+UPC.HW,Y0=UPC.Y0+fy,Y1=UPC.Y1+fy,H=UPC.H;
-  // 後欄杆
-  for(let k=0;k<=4;k++){const x=x0+Math.round(k*(x1-x0)/4);RO(x-2,Y0-H,4,H,k===0||k===4?CBR[2]:CIR[3]);R0(x-2,Y0-H,1,H,k===0||k===4?CBR[3]:CIR[4])}
-  RO(x0,Y0-58,x1-x0,4,CBR[2]);R0(x0,Y0-58,x1-x0,1,CBR[3]);
-  RO(x0-3,Y0-H-4,x1-x0+6,7,CBR[3]);R0(x0-3,Y0-H-4,x1-x0+6,2,CBR[4]);
-  // 頂（俯看的框）＋掛環
-  RO(x0-3,Y0-H-4,6,Y1-Y0+4,CBR[2]);RO(x1-3,Y0-H-4,6,Y1-Y0+4,CBR[2]);R0(cx-8,Y0-H-14,16,12,'#1A1016');R0(cx-6,Y0-H-12,12,8,CBR[3]);R0(cx-6,Y0-H-12,12,2,CBR[4]);
-  // 底板：鐵板，列 24 高，左上亮
-  R0(x0-2,Y0-2,x1-x0+4,Y1-Y0+22,'#1A1016');
-  for(let r=0;r*24<Y1-Y0;r++){const y=Y0+r*24,h=Math.min(24,Y1-Y0-r*24);R0(x0,y,x1-x0,h,CIR[r<1?4:r<3?3:2]);R0(x0,y,x1-x0,1,CIR[5]);R0(x0,y+h-1,x1-x0,1,CIR[1]);
-    for(let k=1;k<4;k++){const xx=x0+Math.round(k*(x1-x0)/4)+((r%2)?14:0);R0(xx,y+1,1,h-2,CIR[1]);R0(xx+1,y+1,1,h-2,CIR[r<1?5:4])}}
-  R0(x0,Y1,x1-x0,18,CBR[2]);R0(x0,Y1,x1-x0,3,CBR[4]);R0(x0,Y1+14,x1-x0,4,CBR[1]);for(let k=0;k<6;k++){const xx=x0+16+k*Math.round((x1-x0-32)/5);R0(xx-2,Y1+6,4,4,'#1A1016');R0(xx-1,Y1+7,2,2,CBR[5])}}
+  // 後欄杆（在後面，暗一階）
+  const DK=[CIR[0],CIR[0],CIR[1],CIR[2],CIR[3],CIR[3]];
+  for(let k=1;k<6;k++){const x=x0+Math.round(k*(x1-x0)/6);vBar(x-3,Y0-H+8,6,H-8,DK)}
+  hBar(x0+6,Y0-62,x1-x0-12,7,[CBR[0],CBR[1],CBR[1],CBR[2],CBR[2],CBR[3]]);
+  // 頂框（俯看）＋掛環
+  hBar(x0-6,Y0-H-6,x1-x0+12,12,CBR);for(let k=0;k<5;k++)rivet(x0+10+k*Math.round((x1-x0-20)/4),Y0-H);
+  R0(cx-10,Y0-H-20,20,16,OL);R0(cx-8,Y0-H-18,16,12,CBR[2]);R0(cx-8,Y0-H-18,16,4,CBR[4]);R0(cx-8,Y0-H-18,4,12,CBR[3]);R0(cx-4,Y0-H-14,8,6,OL);
+  // 底板（俯看）：石板一塊一塊有斜面
+  R0(x0-3,Y0-3,x1-x0+6,Y1-Y0+6,OL);
+  const rows=4,rh=(Y1-Y0)/rows;
+  for(let r=0;r<rows;r++){const y=Math.round(Y0+r*rh),h=Math.round(Y0+(r+1)*rh)-y,base=r<1?4:r<3?3:2,off=(r%2)?28:0;
+    for(let k=-1;k<5;k++){let xa=x0+off+k*56,xb=xa+56;xa=Math.max(x0,xa);xb=Math.min(x1,xb);if(xb-xa<4)continue;
+      R0(xa,y,xb-xa,h,CIR[base]);R0(xa,y,xb-xa,2,CIR[Math.min(5,base+1)]);R0(xa,y,2,h,CIR[Math.min(5,base+1)]);R0(xa,y+h-2,xb-xa,2,CIR[Math.max(0,base-1)]);R0(xb-2,y,2,h,CIR[Math.max(0,base-1)]);R0(xb-1,y,1,h,OL);
+      const hh=hash(r*13+k*7+(c.i||0)*31);if(hh%3===0){R0(xa+8+(hh>>3)%20,y+5,6,3,CIR[Math.min(5,base+1)])}}}
+  // 正面黃銅邊（厚 22）
+  hBar(x0-6,Y1,x1-x0+12,22,CBR);for(let k=0;k<6;k++)rivet(x0+14+k*Math.round((x1-x0-28)/5),Y1+11);
+  // 底下陰影：一階一階淡掉
+  for(let k=0;k<4;k++){X.save();X.globalAlpha=0.22-k*0.05;R0(x0-4+k*6,Y1+23+k*3,x1-x0+8-k*12,3,OL);X.restore()}}
 function drawCageFront(c,cx,fy,shy){const x0=cx-UPC.HW,x1=cx+UPC.HW,Y1=UPC.Y1+fy+shy,H=UPC.H;
-  for(const x of [x0,x1]){RO(x-3,Y1-H,6,H,CBR[2]);R0(x-3,Y1-H,2,H,CBR[3])}
-  RO(x0-3,Y1-H-3,x1-x0+6,6,CBR[3]);R0(x0-3,Y1-H-3,x1-x0+6,2,CBR[4]);
-  RO(x0,Y1-46,x1-x0,5,CBR[3]);R0(x0,Y1-46,x1-x0,1,CBR[4]);
-  for(let k=1;k<8;k++){const x=x0+Math.round(k*(x1-x0)/8);RO(x-1,Y1-42,3,42,CIR[3]);R0(x-1,Y1-42,1,42,CIR[4])}}
-function upEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),U=b.U,T=s.t;
+  // 四角主柱（黃銅，粗 10）
+  for(const x of [x0,x1]){vBar(x-5,Y1-H,10,H,CBR);cap(x-8,Y1-H-8,16,10);cap(x-8,Y1-8,16,10)}
+  hBar(x0-6,Y1-H-6,x1-x0+12,10,CBR);
+  // 前護欄：橫樑＋粗鐵柱
+  hBar(x0+5,Y1-50,x1-x0-10,9,CBR);for(let k=0;k<4;k++)rivet(x0+24+k*Math.round((x1-x0-48)/3),Y1-46);
+  for(let k=1;k<8;k++){const x=x0+Math.round(k*(x1-x0)/8);vBar(x-3,Y1-41,7,41,CIR)}}
+
+// t2：寵物掉落用
+function petFloor(b,x){if(b.sc==='up')return !!cageAt(b,x);if(b.sc==='mid'&&b.M){if(b.M.drop||b.M.gone)return false;return platAt(b.M,x)>=0}return true}
+function plFalling(b){return b.sc==='up'?!!(b.U&&(b.U.pf||b.U.fall)):b.sc==='mid'?!!(b.M&&(b.M.pf||b.M.drop)):false}
+function plScript(b){return b.sc==='up'?!!(b.U&&b.U.fall):b.sc==='mid'?!!(b.M&&b.M.drop):false}
+function petLand(b){const s=S0,p=s.pet,P=s.P;let x=null;for(const d of [-90*P.face,90*P.face,-60,60,0]){const xx=clamp(P.x+d,40,1240);if(petFloor(b,xx)){x=xx;break}}if(x==null)x=P.x;
+  p.x=x;p.y=P.y+24;p.v=0;p.face=P.face;puff(p.x,p.y-3,8,[214,170,128],30,0.35,2)}
+function petDrop(ents){const s=S0,F=s.tbPF;if(!F)return;const p=s.pet,e=s.t-F.t0,dy=Math.min(700,900*e*e);
+  for(const en of ents){if(en[0]===p.y){const f=en[1];en[1]=()=>{X.save();X.translate(0,dy);X.globalAlpha=Math.max(0,0.85-e*0.6);try{f()}finally{X.restore()}}}}}
+function upEnts(ents,SX,shy){petDrop(ents);const s=S0,P=s.P,b=tbB(),U=b.U,T=s.t;
   // 玩家跟著籠子掉／掉進縫裡
   let pdy=0;if(U.pf){const e=T-U.pf.t0;pdy=Math.min(700,900*e*e)}if(U.fall){const c=U.cages[U.fall.cg];pdy=c.fy}
   if(pdy){for(const e of ents){const k=e[0];if(k===P.y||k===P.y-0.01||k===P.y+1){const f=e[1];e[1]=()=>{X.save();X.translate(0,pdy);if(U.pf)X.globalAlpha=0.7;try{f()}finally{X.restore()}}}}}
@@ -911,7 +967,7 @@ function enterMid(b){const s=S0,T=s.t,P=s.P,m=b.m;b.sc='mid';b.ph=2;b.phT=T;b.q=
   for(const o of s.mobs)if(o.tbBug)o.gone=true;
   b.stormed[2]=1;// 中段沒有 3 倍風暴圖 → 不放風暴（同上段）
   b.lay.rise=0;b.lay.riseT=null;b.lay.pilGone=[1,1];b.lay.cages.forEach(c=>c.st='off');b.lift=0;b.pan=0;
-  b.M={pl:[0,1,2].map(i=>({st:'ok',ck:0,brT:0})),q:['m_slamF','m_v','m_sweep','m_slamB','m_grab'],last:null,onF:null,spr:null,onSh:null,hop:null,grab:null,pf:null,drop:null,fr:midFr(b,'idle',0),seen:{},swd:1};
+  b.M={pl:[0,1,2].map(i=>({st:'ok',ck:0,brT:0})),q:['m_slamF','m_v','m_sweep','m_slamB'],last:null,onF:null,spr:null,onSh:null,hop:null,grab:null,pf:null,drop:null,fr:midFr(b,'idle',0),seen:{},swd:1};
   m.x=640;m.y=MDC.BY;b.gy=MDC.BY;
   P.x=clamp(P.x,80,1200);P.y=MDC.BY;P.h=0;P.vh=0;s.tbE=0;s.tbSf=null;s.tbA=0;s.tbPX=null;s.tbPY=null;P.invU=T+1.2;
   const h0=m.hp/m.hpmax,lo=Math.max(0.5,h0-0.15);b.seg={n:3,lost:0,th:[h0-(h0-lo)/3,h0-(h0-lo)*2/3,lo].map(f=>Math.round(f*m.hpmax))};
@@ -947,7 +1003,7 @@ function stepMid(b,dt){const s=S0,T=s.t,P=s.P,m=b.m,M=b.M;
   if(!b.atk)M.fr=midFr(b,'idle',brFr())}
 function chooseMid(b){const M=b.M;while(M.q.length){const k=M.q.shift();if((k!=='m_slamF'&&k!=='m_grab')||M.pl[2].st==='ok')if(k!=='m_slamB'||M.pl[0].st==='ok')return k}
   const R=!b.parts.shR.br,Lf=!b.parts.shL.br;
-  const L=[['m_slamF',M.pl[2].st==='ok'?(R?1.6:0.7):0],['m_slamB',M.pl[0].st==='ok'?(Lf?1.6:0.7):0],['m_v',R||Lf?1.8:0.6],['m_sweep',R||Lf?0.5:1.0],['m_grab',M.pl[2].st==='ok'?(R||Lf?0.4:0.9):0]].filter(x=>x[1]>0&&x[0]!==M.last);
+  const L=[['m_slamF',M.pl[2].st==='ok'?(R?1.6:0.7):0],['m_slamB',M.pl[0].st==='ok'?(Lf?1.6:0.7):0],['m_v',R||Lf?1.8:0.6],['m_sweep',R||Lf?0.5:1.0],['m_grab',0]].filter(x=>x[1]>0&&x[0]!==M.last);
   let r=Math.random()*L.reduce((q,x)=>q+x[1],0);for(const [k,w] of L){if((r-=w)<0)return k}return L[0]?L[0][0]:'m_sweep'}
 function startMid(b,k){const s=S0,T=s.t,M=b.M,P=s.P;M.last=k;if(!M.onF&&!M.onSh){M.visD=0;M.capT=null}
   if(k==='m_slamF'||k==='m_slamB'){const F=k==='m_slamF',tt=teleT(MDK.SLAMT),stk=MDK.STK*(DF().tele||1);const box=F?[977,1260]:[20,268];
@@ -1051,7 +1107,7 @@ function stepSeg(b){const s=S0,T=s.t,m=b.m,g=b.seg,M=b.M;if(!g)return;
   while(g.lost<2&&m.hp<=g.th[g.lost]){const i=g.lost;g.lost++;const pi=M.pl[0].st==='ok'&&(M.pl[2].st!=='ok'||M.pl[0].ck>=M.pl[2].ck)?0:2;breakPlat(b,pi);
     prompt((pi?'右':'左')+'邊的高台碎了！','中段血量 '+(3-g.lost)+'/3'+(g.lost===2?'——兩邊肩刺都斷了以後，最後一格打完中間的高台就塌':''),[255,200,120],2.4)}
   if(g.lost===2&&m.hp<=g.th[2]+1&&bothSp(b)&&!b.atk&&T>=b.stagU&&!M.grab&&!M.onSh&&!M.spr&&!M.hop){g.lost=3;startDrop(b)}}
-function startDrop(b){const s=S0,T=s.t,P=s.P,M=b.M;if(M.onF)offFist(b);M.onSh=null;M.spr=null;M.hop=null;M.pf=null;s.tbE=0;P.h=0;P.vh=0;M.drop={t0:T,x:P.x};for(let i=0;i<3;i++)breakPlat(b,i);
+function startDrop(b){const s=S0,T=s.t,P=s.P,M=b.M;if(M.onF)offFist(b);M.onSh=null;M.spr=null;M.hop=null;M.pf=null;s.tbE=0;P.h=0;P.vh=0;M.drop={t0:T,x:P.x};tbFallHurt(MDK.FALL);for(let i=0;i<3;i++)breakPlat(b,i);
   sub('','最後的地板塌了——掉下去了！',1.6);b.stat.scT.drop=T}
 function stepDrop(b,dt){const s=S0,T=s.t,P=s.P,M=b.M,e=T-M.drop.t0;P.invU=Math.max(P.invU||0,T+0.5);P.x=M.drop.x;P.h=0;P.vh=0;s.tbE=0;b.pan=Math.max(0,b.pan-dt*400);
   M.fr=midFr(b,'idle',brFr());if(e>1.0&&!M.drop.fl){M.drop.fl=1;fx('flash',0,0,0.6)}
@@ -1061,46 +1117,58 @@ const MS=['#2E2A31','#48434B','#67616A','#8A848A','#ADA7A8','#CFC9C4'];
 function drawMidBG(b,shy){const T=S0.t,M=b.M,big=im('tbhall_big');
   if(ok(big))X.drawImage(big,-OX,-OY+shy);
   const fr=M.fr||'tbM_idle_00',I=im(fr),m=b.m,flash=m.hurtT0!=null&&T-m.hurtT0<0.05,by=brDy(b);
-  if(ok(I)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';X.drawImage(I,MDC.OX,MDC.OY+shy+by);X.restore()}
+  if(ok(I)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';dImg(X,I,MDC.OX,MDC.OY+shy+by);X.restore()}
   if(brGlow(b)&&(fr.indexOf('_idle')>0||fr.indexOf('_off')>0))brDraw('tbMg_'+fr.slice(4),MDC.OX,MDC.OY+shy+by,flash);
   midGlow(b,fr,shy+by);
   // 高台
   for(let i=0;i<3;i++)drawPlat(b,i,shy);
   // 前景層：飛拳／張手畫在高台前面（待機的浮拳留在後面）
-  const e=MM()[fr];if(e&&e.o&&fr.indexOf('idle')<0&&fr.indexOf('_off')<0){const O=im('tbMo_'+fr.slice(4));if(ok(O)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';X.drawImage(O,MDC.OX+e.o[0],MDC.OY+e.o[1]+shy+by);X.restore()}}}
+  const e=MM()[fr];if(e&&e.o&&fr.indexOf('idle')<0&&fr.indexOf('_off')<0){const O=im('tbMo_'+fr.slice(4));if(ok(O)){X.save();X.imageSmoothingEnabled=false;if(flash)X.filter='brightness(1.25)';dImg(X,O,MDC.OX+e.o[0],MDC.OY+e.o[1]+shy+by);X.restore()}}}
 // 腕口（包11 幀座標 (203,562)／(1320,562)）＋拳頭（待機兩隻；off 格少一隻；斜砸／張手看前景層）
 function midGlow(b,fr,dy){const X0=MDC.OX,Y0=MDC.OY+dy,f=fr.slice(4),bob=[0,-3,-6,-3][brFr()]||0;
   glowDots(X0+203,Y0+562,46,9,1);glowDots(X0+1320,Y0+562,46,9,2);
   if(f.indexOf('idle')===0){glowDots(X0+261,Y0+880+bob,190,14,3);glowDots(X0+1311,Y0+881+bob,190,14,4)}
   else if(f.indexOf('offR')===0)glowDots(X0+261,Y0+880,190,14,3);else if(f.indexOf('offL')===0)glowDots(X0+1311,Y0+881,190,14,4);
   else{const e=MM()[fr];if(e&&e.o){const O=im('tbMo_'+f);if(ok(O))glowDots(X0+e.o[0]+O.width/2,Y0+e.o[1]+O.height/2,Math.max(O.width,O.height)*0.5,14,5)}}}
+function stoneChunk(x,y,w,h){x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);R0(x-1,y-1,w+2,h+2,OL);R0(x,y,w,h,MS[2]);R0(x,y,w,3,MS[4]);R0(x,y+3,w,2,MS[3]);R0(x,y,3,h,MS[3]);R0(x,y+h-3,w,3,MS[1]);R0(x+w-3,y,3,h,MS[1]);R0(x+2,y+1,Math.max(1,Math.round(w*0.4)),1,MS[5])}
+// t2：中段高台重畫——石板頂面（每塊有斜面）＋黃銅包邊＋鐵板正面（鉚釘）＋一階一階的陰影
 function drawPlat(b,i,shy){const T=S0.t,p=b.M.pl[i],[a,c]=MDC.PL[i],y0=MDC.Y0+shy,y1=MDC.Y1+shy,H=MDC.PD;
-  if(p.st!=='ok'){const e=T-p.brT;if(e>1.6||!p.ch)return;for(const q of p.ch){const x=q.x+q.vx*e,y=q.y+q.vy*e+500*e*e+shy;RO(x,y,q.w,q.h,MS[2]);R0(x,y,q.w,3,MS[4]);R0(x,y+q.h-3,q.w,3,MS[1])}return}
-  const L=i===0,Rr=i===2;
-  // 正面（深）＋頂面（亮），光從左上
-  RO(a,y1,c-a,H,MS[1]);for(let r=0;r<3;r++){const yy=y1+6+r*28;R0(a,yy,c-a,2,MS[0]);for(let k=0;k<8;k++){const xx=a+((k*53+r*27)%(c-a));R0(xx,yy+2,2,26,MS[0]);R0(xx+2,yy+2,1,26,MS[2])}}
-  R0(a,y1,c-a,4,MS[2]);
-  RO(a,y0,c-a,y1-y0,MS[3]);R0(a,y0,c-a,3,MS[5]);R0(a,y0+3,c-a,2,MS[4]);R0(a,y1-3,c-a,3,MS[2]);
-  for(let r=1;r<4;r++){const yy=y0+r*30;R0(a,yy,c-a,1,MS[2]);R0(a,yy+1,c-a,1,MS[4])}
-  for(let k=1;k<6;k++){const xx=a+Math.round(k*(c-a)/6)+((k%2)?10:-6);R0(xx,y0+1,1,y1-y0-2,MS[2]);R0(xx+1,y0+1,1,y1-y0-2,MS[4])}
-  if(i>0)R0(a,y0,2,y1-y0+H,MS[0]);
+  if(p.st!=='ok'){const e=T-p.brT;if(e>1.6||!p.ch)return;for(const q of p.ch){const x=q.x+q.vx*e,y=q.y+q.vy*e+500*e*e+shy;stoneChunk(x,y,q.w,q.h)}return}
+  // 正面：鐵板
+  R0(a,y1,c-a,H,OL);
+  const pw=Math.round((c-a)/5);
+  for(let k=0;k<5;k++){const xa=a+k*pw+1,xb=(k===4?c:a+(k+1)*pw)-1,w=xb-xa;
+    R0(xa,y1+12,w,H-14,MS[1]);R0(xa,y1+12,w,3,MS[2]);R0(xa,y1+12,2,H-14,MS[2]);R0(xa,y1+H-6,w,4,MS[0]);
+    for(let r=0;r<2;r++)for(const xx of [xa+10,xb-10])rivet(xx,y1+26+r*42);
+    R0(xa+16,y1+20,w-32,1,MS[2])}
+  // 頂面和正面之間：黃銅包邊（厚 12）
+  hBar(a,y1-2,c-a,13,CBR);for(let k=0;k<8;k++)rivet(a+20+k*Math.round((c-a-40)/7),y1+4);
+  // 頂面：石板（列 30 高，錯縫），每塊左上亮、右下暗
+  R0(a,y0-1,c-a,y1-y0,OL);const rows=4,rh=(y1-y0-2)/rows;
+  for(let r=0;r<rows;r++){const y=Math.round(y0+r*rh),h=Math.round(y0+(r+1)*rh)-y,base=r<1?4:r<2?3:r<3?3:2,off=(r%2)?36:0;
+    for(let k=-1;k*72<c-a+72;k++){let xa=a+off+k*72,xb=xa+72;xa=Math.max(a,xa);xb=Math.min(c,xb);if(xb-xa<4)continue;
+      R0(xa,y,xb-xa,h,MS[base]);R0(xa,y,xb-xa,2,MS[Math.min(5,base+1)]);R0(xa,y,2,h,MS[Math.min(5,base+1)]);R0(xa,y+h-2,xb-xa,2,MS[Math.max(0,base-1)]);R0(xb-2,y,2,h,MS[Math.max(0,base-1)]);R0(xb-1,y,1,h,OL);R0(xa,y+h-1,xb-xa,1,OL);
+      const hh=hash(i*131+r*17+k*7);if(hh%3===0)R0(xa+10+(hh>>4)%30,y+6,8,3,MS[Math.min(5,base+1)]);if(hh%5===1)R0(xa+20+(hh>>6)%24,y+h-8,6,3,MS[Math.max(0,base-1)])}}
+  R0(a,y0-1,c-a,3,MS[5]);
+  if(i>0){R0(a-1,y0-1,3,y1-y0+H+1,OL)}
+  // 底下陰影：一階一階
+  for(let k=0;k<4;k++){X.save();X.globalAlpha=0.24-k*0.05;R0(a+k*8,y1+H+k*4,c-a-k*16,4,OL);X.restore()}
   // 裂痕（拳砸過幾次）
   for(let k=0;k<p.ck*3;k++){const h=hash(i*97+k*31),x=a+20+(h%(c-a-40)),y=y0+8+((h>>7)%(y1-y0-16));let px=x,py=y;for(let j=0;j<5;j++){const nx=px+((hash(h+j)%15)-7),ny=py+5;R0(Math.min(px,nx),py,Math.abs(nx-px)+2,6,'#1A1016');px=nx;py=ny}}
-  // 碎之前一直抖（最後一格）
   }
 // 暫代拳頭（等包13）：包11 魔法機構元件的飛拳轉到要的方向（最近鄰、不模糊）；包13 回來後換成 GPT 重畫的格
 const CF={F:{n:'tbM_cfistF',ox:204,oy:190,ax:45.5},B:{n:'tbM_cfistB',ox:218,oy:200,ax:130.5}};
 // 包13 拳頭（使用者 1127 18:37 交、核可；512×512、錨點 (256,500)）：F13 是每格不透明範圍 [x,y,w,h]
 const F13=()=>(D&&D.f13)||{};
 function f13At(n,cx,cy,clipY){const I=im(n),bb=F13()[n];if(!ok(I)||!bb)return null;const ox=Math.round(cx-(bb[0]+bb[2]/2)),oy=Math.round(cy-(bb[1]+bb[3]/2));X.save();X.imageSmoothingEnabled=false;
-  if(clipY!=null){X.beginPath();X.rect(-3000,-3000,8000,clipY+3000);X.clip()}X.drawImage(I,ox,oy);X.restore();return [ox+bb[0],oy+bb[1],bb[2],bb[3]]}
+  if(clipY!=null){X.beginPath();X.rect(-3000,-3000,8000,clipY+3000);X.clip()}dImg(X,I,ox,oy);X.restore();return [ox+bb[0],oy+bb[1],bb[2],bb[3]]}
 // 回件 tbF_v_L_00 下半截被切掉（直線切邊 329px）→ 左拳往下掉暫用 tbF_v_L_02（已列入回件問題）
 function vName(b,a,T){const s='tbF_v_'+a.sd+'_0',M=b.M;if(T<a.hitT)return s+'0';if(T<a.hitT+0.12)return s+'1';
   if(M.spr){const e=T-M.spr.t0;if(e<0.16)return s+'4';if(e<0.38)return s+'5'}return s+(Math.floor((T-a.hitT)*4)%2?'3':'2')}
 function sName(a,T,up){const s='tbF_h_'+(a.dir>0?'R':'L');if(up>0)return s+'_03';if(T<a.hitT)return s+'_00';if(!a.stopT)return s+'_01';return s+(T<a.stopT+0.3?'_02':'_00')}
 function drawFist(k,cx,cy,deg,clipY){const c=CF[k],I=im(c.n);if(!ok(I))return;X.save();X.imageSmoothingEnabled=false;if(clipY!=null){X.beginPath();X.rect(-3000,-3000,8000,clipY+3000);X.clip()}
-  X.translate(Math.round(cx),Math.round(cy));X.rotate((deg-c.ax)*Math.PI/180);X.drawImage(I,-c.ox,-c.oy);X.restore()}
-function midEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),M=b.M,T=s.t,E=s.tbE||0;if(!M)return;
+  X.translate(Math.round(cx),Math.round(cy));X.rotate((deg-c.ax)*Math.PI/180);dImg(X,I,-c.ox,-c.oy);X.restore()}
+function midEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),M=b.M,T=s.t,E=s.tbE||0;if(!M)return;petDrop(ents);
   let pdy=0;if(M.pf){const e=T-M.pf.t0;pdy=Math.min(700,900*e*e)}if(M.drop){const e=T-M.drop.t0;pdy=Math.min(800,700*e*e)}
   for(const en of ents){const k=en[0];if(k===P.y||k===P.y-0.01||k===P.y+1){const f=en[1];en[1]=()=>{X.save();X.translate(0,pdy-E);if(M.pf)X.globalAlpha=0.7;try{f()}finally{X.restore()}}}}
   const a=b.atk;
@@ -1113,7 +1181,7 @@ function midEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),M=b.M,T=s.t,E=s.tbE||0;if
   // 直砸：影子預警 → 拳頭 → 卡住（拳底插進高台）→ 收回；踩上去＝彈簧（往下壓、光點）
   if(a&&a.k==='m_v'){const vf=vFist(a,T),k=a.sd==='R'?'F':'B',deg=90;
     if(T<a.hitT+0.05){const u=clamp((T-a.t0)/(a.hitT-a.t0),0,1),bl=Math.floor(T*(u>0.6?12:6))%2;
-      ents.push([MDC.Y0-1,()=>{const cx=a.x,cy=MDC.BY+shy,rx=40+80*u,ry=14+26*u;X.save();X.globalAlpha=0.35+0.35*u;X.fillStyle='#1A1016';X.beginPath();X.ellipse(cx,cy,rx,ry,0,0,7);X.fill();X.globalAlpha=1;X.strokeStyle=bl?'rgb(255,240,200)':'rgb(255,70,50)';X.lineWidth=4;X.beginPath();X.ellipse(cx,cy,120,40,0,0,7);X.stroke();X.restore();T2('！',cx,cy-70,40,[255,90,70],bl)}])}
+      ents.push([MDC.Y0-1,()=>{const cx=a.x,cy=MDC.BY+shy,rx=40+80*u,ry=14+26*u;X.save();X.globalAlpha=0.35+0.35*u;gFill(cx,cy,rx,ry);X.globalAlpha=1;gRing(cx,cy,120,40,bl?[255,240,200]:[255,70,50]);X.restore();T2('！',cx,cy-70,40,[255,90,70],bl)}])}
     if(vf){let push=0;if(M.spr){const e=T-M.spr.t0;push=e<0.16?12:e<0.3?-8:0}
       const stuck=T>=a.hitT,clipY=stuck?MDC.BY+28+shy:null;
       const n=vName(b,a,T),h2=(F13()['tbF_v_'+a.sd+'_02']||[0,0,0,370])[3],bot=vf.top+h2,bb=F13()[n]||[0,0,300,370];
@@ -1128,7 +1196,7 @@ function midEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),M=b.M,T=s.t,E=s.tbE||0;if
     ents.push([999,()=>{const r=f13At(sn,cx,cy+shy,null);if(r){glowDots(cx-a.dir*(r[2]/2-46),cy+shy,64,12,9);glowDots(cx,cy+shy,r[2]*0.55,14,10)}}])}
   // 張手：藍框
   if(a&&a.k==='m_grab'&&T<a.hitT){const u=clamp((T-a.t0)/(a.hitT-a.t0),0,1),bl=Math.floor(T*(u>0.6?12:6))%2;
-    ents.push([MDC.Y0-1,()=>{const x0=a.box[0],x1=a.box[1],cx=(x0+x1)/2,cy=MDC.BY+shy,rx=(x1-x0)/2+10;X.save();X.globalAlpha=0.18+0.3*u;X.fillStyle='rgb(90,170,255)';X.beginPath();X.ellipse(cx,cy,rx*Math.max(0.3,u),44*Math.max(0.3,u),0,0,7);X.fill();X.globalAlpha=1;X.strokeStyle='#1A1016';X.lineWidth=8;X.beginPath();X.ellipse(cx,cy,rx,48,0,0,7);X.stroke();X.strokeStyle=bl?'rgb(236,248,255)':'rgb(79,162,232)';X.lineWidth=5;X.stroke();X.restore();T2('！',cx,cy-90,44,[120,190,255],bl)}])}
+    ents.push([MDC.Y0-1,()=>{const x0=a.box[0],x1=a.box[1],cx=(x0+x1)/2,cy=MDC.BY+shy,rx=(x1-x0)/2+10;X.save();X.globalAlpha=0.18+0.3*u;X.fillStyle='rgb(90,170,255)';X.beginPath();X.ellipse(cx,cy,rx*Math.max(0.3,u),44*Math.max(0.3,u),0,0,7);X.fill();X.globalAlpha=1;gRing(cx,cy,rx,48,bl?[236,248,255]:[79,162,232]);X.restore();T2('！',cx,cy-90,44,[120,190,255],bl)}])}
   // 肩膀上：剩下的時間
   if(M.onSh){const O=M.onSh,v=clamp((O.until-T)/(O.until-O.t0),0,1),x=P.x,y=P.y-E-170+shy;ents.push([999,()=>{X.save();R0(x-50,y,100,8,'#1A1016');R0(x-48,y+2,Math.round(96*v),4,'rgb(255,214,90)');X.restore()}])}
   // 被抓：連打條
@@ -1212,6 +1280,8 @@ const LOFF={
   'tbL_kneel_b_04':{L:{x:1122,y:705,cut:'tbL_cut_kneel_b_04_L'},R:{x:198,y:742,cut:'tbL_cut_kneel_b_04_R',fix:'tbL_fix_kneel_b_04_R',fx:450,fy:749}},
   'tbL_kneel_b_05':{L:{x:1139,y:690,cut:'tbL_cut_kneel_b_05_L'},R:{x:201,y:731,cut:'tbL_cut_kneel_b_05_R',fix:'tbL_fix_kneel_b_05_R',fx:453,fy:738}},
 };
+// t2：重新對位的拳頭切除遮罩（修法拳滅敵殘拳破圖）
+(function(){const N={"tbL_idle_00":{"R":["tbL_cut2_idle_00_R",197,621],"L":["tbL_cut2_idle_00_L",1086,600]},"tbL_idle_01":{"R":["tbL_cut2_idle_01_R",200,611],"L":["tbL_cut2_idle_01_L",1086,586]},"tbL_idle_02":{"R":["tbL_cut2_idle_02_R",192,617],"L":["tbL_cut2_idle_02_L",1086,575]},"tbL_idle_03":{"R":["tbL_cut2_idle_03_R",199,623],"L":["tbL_cut2_idle_03_L",1086,594]},"tbL_fistcall_00":{"R":["tbL_cut2_fistcall_00_R",197,621],"L":["tbL_cut2_fistcall_00_L",1086,600]},"tbL_fistcall_01":{"R":["tbL_cut2_fistcall_01_R",200,611],"L":["tbL_cut2_fistcall_01_L",1086,301]},"tbL_fistcall_02":{"R":["tbL_cut2_fistcall_02_R",192,617]},"tbL_fistcall_03":{"R":["tbL_cut2_fistcall_03_R",199,623]},"tbL_fistcall_04":{"R":["tbL_cut2_fistcall_04_R",197,621]},"tbL_fistcall_05":{"R":["tbL_cut2_fistcall_05_R",200,611],"L":["tbL_cut2_fistcall_05_L",1086,431]},"tbL_kneel_00":{"R":["tbL_cut2_kneel_00_R",197,621],"L":["tbL_cut2_kneel_00_L",1086,600]},"tbL_kneel_01":{"R":["tbL_cut2_kneel_01_R",200,639],"L":["tbL_cut2_kneel_01_L",1086,610]},"tbL_kneel_02":{"R":["tbL_cut2_kneel_02_R",192,683],"L":["tbL_cut2_kneel_02_L",1086,631]},"tbL_kneel_03":{"R":["tbL_cut2_kneel_03_R",199,741],"L":["tbL_cut2_kneel_03_L",1142,696]},"tbL_kneel_04":{"R":["tbL_cut2_kneel_04_R",197,741],"L":["tbL_cut2_kneel_04_L",1121,704]},"tbL_kneel_05":{"R":["tbL_cut2_kneel_05_R",200,730],"L":["tbL_cut2_kneel_05_L",1138,689]},"tbL_kneel_b_03":{"R":["tbL_cut2_kneel_b_03_R",199,741],"L":["tbL_cut2_kneel_b_03_L",1142,696]},"tbL_kneel_b_04":{"R":["tbL_cut2_kneel_b_04_R",197,741],"L":["tbL_cut2_kneel_b_04_L",1121,704]},"tbL_kneel_b_05":{"R":["tbL_cut2_kneel_b_05_R",200,730],"L":["tbL_cut2_kneel_b_05_L",1138,689]}};for(const fr in N)for(const sd in N[fr]){const o=LOFF[fr]&&LOFF[fr][sd];if(!o)continue;const v=N[fr][sd];o.cut=v[0];o.x=v[1];o.y=v[2]}})();
 const lowFr=(a,i)=>'tbL_'+a+'_0'+i;
 function enterLow(b){if(typeof preloadLowArt==='function')preloadLowArt();const s=S0,T=s.t,P=s.P,m=b.m;b.sc='low';b.ph=3;b.phT=T;b.q=[];b.atk=null;b.nextAtk=T+2.4;b.lift=0;b.pan=0;
   if(s.tbE>0){P.h=Math.max(P.h,0)+s.tbE;s.tbE=0;s.tbSf=null}
@@ -1226,8 +1296,8 @@ const ankOpen=(b,sd)=>{const a=b.atk;return a&&a.open===sd&&S0.t>=a.oT0&&S0.t<a.
 function lowAnk(b){const L=b.L,P=S0.P;if(!L||L.kn||L.cl)return null;
   for(const sd of ['F','B']){if(!ankOpen(b,sd))continue;const f=LFT[sd],x=lsx(f.ax);if(Math.abs(P.x-x)<150&&PA()<120&&P.y<=YMIN+80)return sd}return null}
 function lowPart(b){const L=b.L,P=S0.P;if(!L||!L.kn||L.kn.st!=='ready'||b.parts.chest.br)return null;
-  return Math.abs(P.x-lsx(810))<210&&PA()<140?'chest':null}
-function lowKey(b,k){if(k==='chest')return [lsx(810),lsy(390)+(b.L&&b.L.kn?0:0)];return [640,300]}
+  const st=orbSt(b);if(!st||st.air)return null;return Math.abs(P.x-st.x)<ORB.R&&PA()<140?'chest':null}
+function lowKey(b,k){if(k==='chest'){const st=b.L&&b.L.kn&&orbSt(b);return st?[st.x,st.y-70]:[lsx(810),lsy(390)]}return [640,300]}
 // 腳踝受傷（settle 會呼叫）
 function lowHitAnk(b,d){const sd=lowAnk(b);if(!sd)return;const A=b.L.ank[sd];A.hp-=d;b.stat.part['ank'+sd]=(b.stat.part['ank'+sd]||0)+d;
   if(A.hp<=0&&!A.br){A.br=1;A.hp=0;const x=lsx(LFT[sd].ax),y=lsy(LFT[sd].ay);shake(14,0.5);sfx('crit',0.7);S0.hitstop=Math.max(S0.hitstop,0.12);
@@ -1235,8 +1305,23 @@ function lowHitAnk(b,d){const sd=lowAnk(b);if(!sd)return;const A=b.L.ank[sd];A.h
     card('部位破壞！',(sd==='F'?'前':'後')+'腳踝',1.8);b.stat.breaks.push(['ank'+sd,+(S0.t-b.stat.st).toFixed(1)]);
     if(b.atk){b.atk.oT1=S0.t}
     if(b.L.ank.F.br&&b.L.ank.B.br)startKneel(b);else sub('',(sd==='F'?'前':'後')+'腳踝斷了！再打另一隻——'+(sd==='F'?'等它踏步站穩時打後腳踝':'等它重踏卡住時打前腳踝'),2.4)}}
+// t2：魔王戰專屬配樂（m_tabar＝Matthew Pablo《Colossal Boss Battle Theme》Loop，CC-BY 3.0）——AC 建好後載入；載不到就退回 m_b4
+(function tbMus(k){try{if(typeof AC!=='undefined'&&AC&&typeof loadMus==='function'){loadMus('m_tabar').then(()=>{try{if(!MUS.m_tabar){MUSIC[ST]='m_b4';if(CURM==='m_tabar'){CURM=null;m2Music('m_b4')}return}if(CURM==='m_tabar'&&!MG.m_tabar)musPlay('m_tabar',BGMV,0.8,true)}catch(e){}});return}}catch(e){}if(k<120)setTimeout(()=>tbMus(k+1),1000)})(0);
+// t2：跪下後掉下一顆金色機械球（tb_orb_00，參考圖轉像素）——落地後在球旁邊打
+const ORB={X:810,Y0:390,GY:-34,T0:0.35,T1:1.15,R:150};
+function orbSt(b){const L=b.L;if(!L||!L.kn)return null;const o=L.orb||(L.orb={t0:L.kn.t0});const e=S0.t-o.t0,x=lsx(ORB.X),y0=lsy(ORB.Y0),gy=YMIN+ORB.GY;
+  if(e<ORB.T0)return {x,y:y0,air:1,u:0,o};const u=clamp((e-ORB.T0)/(ORB.T1-ORB.T0),0,1);
+  if(u<1)return {x,y:y0+(gy-y0)*u*u,air:1,u,o};if(!o.land){o.land=1;shake(10,0.35);sfx('slam',0.5);sfx('clank',0.4);for(let i=0;i<4;i++)fx('dust',x+U2(-80,80),gy+6,1.0,{t0:S0.t+i*0.05})}
+  const bb=e-ORB.T1<0.35?Math.abs(Math.sin((e-ORB.T1)/0.35*Math.PI))*18*(1-(e-ORB.T1)/0.35):0;return {x,y:gy-bb,air:0,u:1,o}}
+function drawOrb(b,shy){const st=orbSt(b);if(!st)return;const I=im('tb_orb_00'),T=S0.t,m=b.m,hit=m.hurtT0!=null&&T-m.hurtT0<0.08;
+  if(b.parts.chest.br){const o=st.o;if(!o.brT){o.brT=T;for(let i=0;i<14;i++)puff(st.x+U2(-40,40),st.y-50+U2(-30,30),3,i%3?[255,206,90]:[255,244,190],22,0.6,4);fx('burst',st.x,st.y-50,0.6,{sc:0.9})}return}
+  const gy=YMIN+ORB.GY+shy;X.save();X.globalAlpha=0.35*(0.4+0.6*st.u);gFill(st.x,gy+4,84*(0.5+0.5*st.u),20*(0.5+0.5*st.u));X.restore();
+  if(!ok(I))return;const w=I.width,h=I.height,jx=hit?Math.round(U2(-3,3)):0,x=Math.round(st.x-w/2+jx),y=Math.round(st.y-h+shy+(st.air?0:Math.round(Math.sin(T*3)*2)));
+  X.save();X.imageSmoothingEnabled=false;X.drawImage(I,x,y);
+  if(hit){X.globalCompositeOperation='lighter';X.globalAlpha=0.55;X.drawImage(I,x,y)}X.restore();
+  if(!st.air&&Math.floor(T*5)%7===0)puff(st.x+U2(-50,50),st.y-h*0.6+shy+U2(-20,20),1,[255,236,150],8,0.3,2)}
 function startKneel(b){const T=S0.t,L=b.L;b.atk=null;L.sky=[];L.waves=[];L.kn={t0:T,st:'down'};b.nextAtk=T+4.0;shake(20,0.9);sfx('slam',0.8);
-  for(let i=0;i<8;i++)fx('dust',U2(300,1100),YMIN+U2(0,60),1.4,{t0:T+0.6+i*0.05});prompt('它跪下了！','金徽降下來了——在它前面的地面打金徽',[255,214,90],3.0);b.stat.scT.kneel=T}
+  for(let i=0;i<8;i++)fx('dust',U2(300,1100),YMIN+U2(0,60),1.4,{t0:T+0.6+i*0.05});prompt('它跪下了！','金色機械球掉下來了——破壞它！',[255,214,90],3.0);b.stat.scT.kneel=T}
 // ---------- 每格 ----------
 function stepLow(b,dt){const s=S0,T=s.t,P=s.P,m=b.m,L=b.L;
   m.state='walk';m.h=0;m.vh=0;m.vx=0;m.stun=0;m.moving=false;
@@ -1286,7 +1371,7 @@ function startLow(b,k){const s=S0,T=s.t,L=b.L,P=s.P,tm=DF().tele||1;L.last=k;
       xs.forEach((x,i)=>{L.sky.push(mk(x,i*0.18,h));h=nxt(h)})}
     L.skyH=h;
     if(!L.seen.sk){L.seen.sk=1;prompt('法拳滅敵！','左右拳都會從天上砸下來——離開影子！',[150,210,255],2.6)}else sub('','法拳滅敵——離開影子！',1.2)}}
-function wave(b,sd){const f=LFT[sd];b.L.waves.push({x:lsx((f.lx+f.lx1)/2),t0:S0.t,hit:0});shake(12,0.4);sfx('slam',0.7);fx('crack',lsx((f.lx+f.lx1)/2),YMIN+20,1.4,{sc:1.1});for(let i=0;i<5;i++)fx('dust',lsx(U2(f.lx,f.lx1)),YMIN+U2(0,30),1.2,{t0:S0.t+i*0.05})}
+function wave(b,sd){const f=LFT[sd];b.L.waves.push({x:lsx((f.lx+f.lx1)/2),t0:S0.t,hit:0,gy:clamp(S0.P.y,YMIN,YMAX)});shake(12,0.4);sfx('slam',0.7);fx('crack',lsx((f.lx+f.lx1)/2),YMIN+20,1.4,{sc:1.1});for(let i=0;i<5;i++)fx('dust',lsx(U2(f.lx,f.lx1)),YMIN+U2(0,30),1.2,{t0:S0.t+i*0.05})}
 function stepLowAtk(b,a,dt){const s=S0,T=s.t,P=s.P,L=b.L,D0=BD();
   if(a.k==='l_stomp'){const e=T-a.t0;
     if(T<a.t0+0.3)L.fr=lowFr('stomp',e<0.15?0:1);else if(T<a.hitT-0.15)L.fr=lowFr('stomp',2);else if(T<a.hitT)L.fr=lowFr('stomp',3);
@@ -1300,8 +1385,8 @@ function stepLowAtk(b,a,dt){const s=S0,T=s.t,P=s.P,L=b.L,D0=BD();
     else{if(!a.d2){a.d2=1;wave(b,'F');footFX(b,'F')}L.fr=lowFr('step',T<a.h2+0.15?5:T<a.h2+0.35?6:7)}}
   if(a.k==='l_kick'){
     if(T<a.t0+0.35)L.fr=lowFr('kick',0);else if(T<a.hitT)L.fr=lowFr('kick',1);
-    else if(T<a.hitU){L.fr=lowFr('kick',T<a.hitT+0.15?2:3);if(!a.sfx){a.sfx=1;sfx('slam',0.5);shake(8,0.3)}
-      if(!a.done&&!P.dead&&P.x>=Math.max(a.x0,a.x1-(T-a.hitT)*LDK.KV)&&PA()<LDK.KICKH&&T>=(P.invU||0)){a.done=1;SRC='tb:kick';hurtP(Math.round(D0*1.0),P.x,P.y-60);SRC=null;P.vx=(P.vx||0)+400;b.stat.kHit=(b.stat.kHit||0)+1}}
+    else if(T<a.hitU){L.fr=lowFr('kick',T<a.hitT+0.15?2:3);if(!a.sfx){a.sfx=1;sfx('slam',0.6);shake(10,0.4);for(let i=0;i<6;i++)fx('dust',lsx(LFT.F.x1)+i*80,YMIN+U2(0,40),1.0,{t0:S0.t+i*0.04})}
+      if(!a.done&&!P.dead&&P.x>=lsx(LFT.F.x0)-10&&P.x<=kickFront(a,T)+10&&PA()<LDK.KICKH&&T>=(P.invU||0)){a.done=1;SRC='tb:kick';hurtP(Math.round(D0*1.0),P.x,P.y-60);SRC=null;P.vx=(P.vx||0)+620;shake(14,0.35);fx('burst',P.x,P.y-60,0.4,{sc:0.5});b.stat.kHit=(b.stat.kHit||0)+1}}
     else{L.fr=lowFr('kick',T<a.hitU+0.3?4:5);if(!a.cnt){a.cnt=1;if(!a.done)b.stat.kDodge=(b.stat.kDodge||0)+1}}}
   if(a.k==='l_fist'){const e=T-a.t0;
     if(L.kn){L.fr=b.parts.chest.br?'tbL_kneel_b_0'+(4+(brFr()>>1)):lowFr('kneel',4+(brFr()>>1))}
@@ -1319,15 +1404,15 @@ function stepSky(b,dt){const s=S0,T=s.t,P=s.P,L=b.L;
 function skyGone(b){const g={R:0,L:0};for(const f of (b.L&&b.L.sky)||[])g[f.sd||'R']=1;return g}
 function reformDots(x,y,u){const k=1-Math.max(0,Math.min(1,u));glowDots(x,y,24+50*k,8+Math.round(14*k),70+Math.round(u*9))}
 let _loffCV=null;
-function lowOffBody(I,fr,gone){
+function lowOffBody(I,fr,gone,noRig){
   if(!_loffCV){_loffCV=document.createElement('canvas');_loffCV.width=1536;_loffCV.height=1024}
   const c=_loffCV,x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,1536,1024);
-  x.globalCompositeOperation='source-over';x.drawImage(I,0,0);
+  x.globalCompositeOperation='source-over';dImg(x,I,0,0);
   const rec=typeof LOFF!=='undefined'&&LOFF[fr];
   if(rec){for(const sd of ['R','L']){if(!gone[sd]||!rec[sd])continue;const o=rec[sd],cut=im(o.cut);
     if(ok(cut)){x.save();x.globalCompositeOperation='destination-out';x.drawImage(cut,o.x,o.y);x.restore()}
     if(o.fix){const F=im(o.fix);if(ok(F)){x.globalCompositeOperation='source-over';x.drawImage(F,o.fx,o.fy)}}}}
-  if(!window.__tbOldLegs){const recC=(LRG.cuts&&LRG.cuts[fr])||LRG.cut,C=im(recC.n);
+  if(!window.__tbOldLegs&&!noRig){const recC=(LRG.cuts&&LRG.cuts[fr])||LRG.cut,C=im(recC.n);
     if(ok(C)){x.save();x.globalCompositeOperation='destination-out';x.drawImage(C,recC.x,recC.y);x.restore()}
     const S=im(LRG.seam.n);if(ok(S)){x.globalCompositeOperation='source-over';x.drawImage(S,LRG.seam.x,LRG.seam.y)}}
   x.globalCompositeOperation='source-over';return c}
@@ -1337,14 +1422,14 @@ const LRG={ground:984,hipX:781,gap:5,hipLift:0,
   seam:{n:'tbLp_seamfix',x:514,y:536},
   sock:{B:687,F:875},
   B:{ax:612,parts:[
-    {n:'tbLp_L_foot',x:484,y:855,w:255,h:129,lean:0},
+    {n:'tbLp_L_foot',x:457,y:852,w:267,h:132,lean:0},
     {n:'tbLp_L_low',x:576,y:800,w:157,h:97,lean:0.45},
     {n:'tbLp_L_mid',x:592,y:750,w:170,h:125,lean:0.72},
     {n:'tbLp_L_top',x:594,y:688,w:213,h:131,lean:1.0},
     {n:'tbLp_L_band',x:549,y:835,w:158,h:69,lean:0.22},
   ]},
   F:{ax:950,parts:[
-    {n:'tbLp_R_foot',x:822,y:856,w:256,h:128,lean:0},
+    {n:'tbLp_R_foot',x:837,y:851,w:268,h:133,lean:0},
     {n:'tbLp_R_low',x:835,y:800,w:154,h:86,lean:0.45},
     {n:'tbLp_R_mid',x:808,y:750,w:192,h:119,lean:0.72},
     {n:'tbLp_R_top',x:796,y:691,w:207,h:122,lean:1.0},
@@ -1352,7 +1437,10 @@ const LRG={ground:984,hipX:781,gap:5,hipLift:0,
   ]},
   cuts:{'tbL_idle_00':{n:'tbLp_cut_tbL_idle_00',x:499,y:536},'tbL_idle_01':{n:'tbLp_cut_tbL_idle_01',x:499,y:536},'tbL_idle_02':{n:'tbLp_cut_tbL_idle_02',x:499,y:536},'tbL_idle_03':{n:'tbLp_cut_tbL_idle_03',x:499,y:536},'tbL_stomp_00':{n:'tbLp_cut_tbL_stomp_00',x:499,y:536},'tbL_stomp_01':{n:'tbLp_cut_tbL_stomp_01',x:499,y:536},'tbL_stomp_02':{n:'tbLp_cut_tbL_stomp_02',x:499,y:536},'tbL_stomp_03':{n:'tbLp_cut_tbL_stomp_03',x:499,y:536},'tbL_stomp_04':{n:'tbLp_cut_tbL_stomp_04',x:499,y:536},'tbL_stomp_05':{n:'tbLp_cut_tbL_stomp_05',x:499,y:536},'tbL_stomp_06':{n:'tbLp_cut_tbL_stomp_06',x:499,y:536},'tbL_stomp_07':{n:'tbLp_cut_tbL_stomp_07',x:499,y:536},'tbL_step_00':{n:'tbLp_cut_tbL_step_00',x:499,y:536},'tbL_step_01':{n:'tbLp_cut_tbL_step_01',x:527,y:536},'tbL_step_02':{n:'tbLp_cut_tbL_step_02',x:499,y:536},'tbL_step_03':{n:'tbLp_cut_tbL_step_03',x:498,y:536},'tbL_step_04':{n:'tbLp_cut_tbL_step_04',x:499,y:536},'tbL_step_05':{n:'tbLp_cut_tbL_step_05',x:499,y:536},'tbL_step_06':{n:'tbLp_cut_tbL_step_06',x:499,y:536},'tbL_step_07':{n:'tbLp_cut_tbL_step_07',x:499,y:536},'tbL_kick_00':{n:'tbLp_cut_tbL_kick_00',x:499,y:536},'tbL_kick_01':{n:'tbLp_cut_tbL_kick_01',x:499,y:536},'tbL_kick_02':{n:'tbLp_cut_tbL_kick_02',x:499,y:536},'tbL_kick_03':{n:'tbLp_cut_tbL_kick_03',x:499,y:536},'tbL_kick_04':{n:'tbLp_cut_tbL_kick_04',x:499,y:536},'tbL_kick_05':{n:'tbLp_cut_tbL_kick_05',x:499,y:536},'tbL_fistcall_00':{n:'tbLp_cut_tbL_fistcall_00',x:499,y:536},'tbL_fistcall_01':{n:'tbLp_cut_tbL_fistcall_01',x:499,y:536},'tbL_fistcall_02':{n:'tbLp_cut_tbL_fistcall_02',x:499,y:536},'tbL_fistcall_03':{n:'tbLp_cut_tbL_fistcall_03',x:499,y:536},'tbL_fistcall_04':{n:'tbLp_cut_tbL_fistcall_04',x:499,y:536},'tbL_fistcall_05':{n:'tbLp_cut_tbL_fistcall_05',x:499,y:536},'tbL_kneel_00':{n:'tbLp_cut_tbL_kneel_00',x:499,y:536},'tbL_kneel_01':{n:'tbLp_cut_tbL_kneel_01',x:499,y:536},'tbL_kneel_02':{n:'tbLp_cut_tbL_kneel_02',x:499,y:536},'tbL_kneel_03':{n:'tbLp_cut_tbL_kneel_03',x:507,y:635},'tbL_kneel_04':{n:'tbLp_cut_tbL_kneel_04',x:504,y:635},'tbL_kneel_05':{n:'tbLp_cut_tbL_kneel_05',x:505,y:635},'tbL_kneel_b_03':{n:'tbLp_cut_tbL_kneel_b_03',x:507,y:635},'tbL_kneel_b_04':{n:'tbLp_cut_tbL_kneel_b_04',x:504,y:635},'tbL_kneel_b_05':{n:'tbLp_cut_tbL_kneel_b_05',x:505,y:635},'tbL_hurt_00':{n:'tbLp_cut_tbL_hurt_00',x:499,y:536},'tbL_hurt_01':{n:'tbLp_cut_tbL_hurt_01',x:499,y:536},'tbL_hurt_b_00':{n:'tbLp_cut_tbL_hurt_b_00',x:504,y:635},'tbL_hurt_b_01':{n:'tbLp_cut_tbL_hurt_b_01',x:502,y:635},'tbL_stagger_b_00':{n:'tbLp_cut_tbL_stagger_b_00',x:507,y:635},'tbL_stagger_b_01':{n:'tbLp_cut_tbL_stagger_b_01',x:499,y:635},'tbL_stagger_b_02':{n:'tbLp_cut_tbL_stagger_b_02',x:510,y:635},'tbL_stagger_b_03':{n:'tbLp_cut_tbL_stagger_b_03',x:504,y:635}}
 };
-function preloadLowArt(){const n=['tbLp_hip','tbLp_cutlegs','tbLp_seamfix','tbLp_glyph0','tbLp_glyph1','tbLp_chip0','tbLp_chip1','tbLp_chip2','tbLp_chip3','tbLp_chip4'];
+// t2：腿的切除遮罩外擴 3px（蓋住邊緣補丁）
+(function(){const N={"tbL_idle_00":["tbLp_cut2_idle_00",498,535],"tbL_idle_01":["tbLp_cut2_idle_01",498,535],"tbL_idle_02":["tbLp_cut2_idle_02",498,535],"tbL_idle_03":["tbLp_cut2_idle_03",498,535],"tbL_stomp_00":["tbLp_cut2_stomp_00",498,535],"tbL_stomp_01":["tbLp_cut2_stomp_01",498,535],"tbL_stomp_02":["tbLp_cut2_stomp_02",498,535],"tbL_stomp_03":["tbLp_cut2_stomp_03",498,535],"tbL_stomp_04":["tbLp_cut2_stomp_04",498,535],"tbL_stomp_05":["tbLp_cut2_stomp_05",498,535],"tbL_stomp_06":["tbLp_cut2_stomp_06",498,535],"tbL_stomp_07":["tbLp_cut2_stomp_07",498,535],"tbL_step_00":["tbLp_cut2_step_00",498,535],"tbL_step_01":["tbLp_cut2_step_01",526,535],"tbL_step_02":["tbLp_cut2_step_02",498,535],"tbL_step_03":["tbLp_cut2_step_03",497,535],"tbL_step_04":["tbLp_cut2_step_04",498,535],"tbL_step_05":["tbLp_cut2_step_05",498,535],"tbL_step_06":["tbLp_cut2_step_06",498,535],"tbL_step_07":["tbLp_cut2_step_07",498,535],"tbL_kick_00":["tbLp_cut2_kick_00",498,535],"tbL_kick_01":["tbLp_cut2_kick_01",498,535],"tbL_kick_02":["tbLp_cut2_kick_02",498,535],"tbL_kick_03":["tbLp_cut2_kick_03",498,535],"tbL_kick_04":["tbLp_cut2_kick_04",498,535],"tbL_kick_05":["tbLp_cut2_kick_05",498,535],"tbL_fistcall_00":["tbLp_cut2_fistcall_00",498,535],"tbL_fistcall_01":["tbLp_cut2_fistcall_01",498,535],"tbL_fistcall_02":["tbLp_cut2_fistcall_02",498,535],"tbL_fistcall_03":["tbLp_cut2_fistcall_03",498,535],"tbL_fistcall_04":["tbLp_cut2_fistcall_04",498,535],"tbL_fistcall_05":["tbLp_cut2_fistcall_05",498,535],"tbL_kneel_00":["tbLp_cut2_kneel_00",498,535],"tbL_kneel_01":["tbLp_cut2_kneel_01",498,535],"tbL_kneel_02":["tbLp_cut2_kneel_02",498,535],"tbL_kneel_03":["tbLp_cut2_kneel_03",506,634],"tbL_kneel_04":["tbLp_cut2_kneel_04",503,634],"tbL_kneel_05":["tbLp_cut2_kneel_05",504,634],"tbL_kneel_b_03":["tbLp_cut2_kneel_b_03",506,634],"tbL_kneel_b_04":["tbLp_cut2_kneel_b_04",503,634],"tbL_kneel_b_05":["tbLp_cut2_kneel_b_05",504,634],"tbL_hurt_00":["tbLp_cut2_hurt_00",498,535],"tbL_hurt_01":["tbLp_cut2_hurt_01",498,535],"tbL_hurt_b_00":["tbLp_cut2_hurt_b_00",503,634],"tbL_hurt_b_01":["tbLp_cut2_hurt_b_01",501,634],"tbL_stagger_b_00":["tbLp_cut2_stagger_b_00",506,634],"tbL_stagger_b_01":["tbLp_cut2_stagger_b_01",498,634],"tbL_stagger_b_02":["tbLp_cut2_stagger_b_02",509,634],"tbL_stagger_b_03":["tbLp_cut2_stagger_b_03",503,634]};for(const fr in N){const v=N[fr];LRG.cuts[fr]={n:v[0],x:v[1],y:v[2]}}})();
+window.__tbEP=["tbC_kneel_00","tbC_kneel_01","tbC_kneel_02","tbC_kneel_03","tbF_h_L_00","tbF_h_L_01","tbF_h_L_02","tbF_h_L_03","tbF_h_R_00","tbF_h_R_01","tbF_h_R_02","tbF_h_R_03","tbF_v_L_00","tbF_v_L_01","tbF_v_L_02","tbF_v_L_03","tbF_v_L_04","tbF_v_L_05","tbF_v_R_00","tbF_v_R_01","tbF_v_R_02","tbF_v_R_03","tbF_v_R_04","tbF_v_R_05","tbL_corelow_b_00","tbL_corelow_b_01","tbL_corelow_b_02","tbL_corelow_b_03","tbL_crack_00","tbL_fist_00","tbL_fist_01","tbL_fist_02","tbL_fist_03","tbL_fistcall_00","tbL_fistcall_01","tbL_fistcall_02","tbL_fistcall_03","tbL_fistcall_04","tbL_fistcall_05","tbL_hurt_00","tbL_hurt_01","tbL_hurt_b_00","tbL_hurt_b_01","tbL_idle_00","tbL_idle_01","tbL_idle_02","tbL_idle_03","tbL_kick_00","tbL_kick_01","tbL_kick_02","tbL_kick_03","tbL_kick_04","tbL_kick_05","tbL_kneel_00","tbL_kneel_01","tbL_kneel_02","tbL_kneel_03","tbL_kneel_04","tbL_kneel_05","tbL_kneel_b_03","tbL_kneel_b_04","tbL_kneel_b_05","tbL_stagger_b_00","tbL_stagger_b_01","tbL_stagger_b_02","tbL_stagger_b_03","tbL_step_00","tbL_step_01","tbL_step_02","tbL_step_03","tbL_step_04","tbL_step_05","tbL_step_06","tbL_step_07","tbL_stomp_00","tbL_stomp_01","tbL_stomp_02","tbL_stomp_03","tbL_stomp_04","tbL_stomp_05","tbL_stomp_06","tbL_stomp_07","tbLp_L_band","tbLp_L_foot","tbLp_L_low","tbLp_L_mid","tbLp_L_top","tbLp_R_band","tbLp_R_foot","tbLp_R_low","tbLp_R_mid","tbLp_R_top","tbLp_bandL","tbLp_bandR","tbLp_chip0","tbLp_chip1","tbLp_chip2","tbLp_chip3","tbLp_chip4","tbLp_discF","tbLp_discS","tbLp_dust","tbLp_dusts","tbLp_flare","tbLp_hip","tbLp_kneeL","tbLp_kneeR","tbLp_legL","tbLp_legR","tbLp_pL0","tbLp_pL1","tbLp_pL2","tbLp_pL3","tbLp_pL4","tbLp_pL5","tbLp_pR0","tbLp_pR1","tbLp_pR2","tbLp_pR3","tbLp_pR4","tbLp_pR5","tbLp_pillarL","tbLp_pillarR","tbLp_ring","tbLp_sL0","tbLp_sL1","tbLp_sL2","tbLp_sR0","tbLp_sR1","tbLp_sR2","tbM_cfistB","tbM_cfistF","tbM_grab_00","tbM_grab_01","tbM_grab_02","tbM_grab_03","tbM_grab_04","tbM_grab_05","tbM_grab_06","tbM_grab_07","tbM_grab_b_00","tbM_grab_b_01","tbM_grab_b_02","tbM_grab_b_03","tbM_grab_b_04","tbM_grab_b_05","tbM_grab_b_06","tbM_grab_b_07","tbM_hurt_00","tbM_hurt_01","tbM_hurt_b_00","tbM_hurt_b_01","tbM_idle_00","tbM_idle_01","tbM_idle_02","tbM_idle_03","tbM_idle_b_00","tbM_idle_b_01","tbM_idle_b_02","tbM_idle_b_03","tbM_offL_00","tbM_offL_b_00","tbM_offR_00","tbM_offR_b_00","tbM_slamB_00","tbM_slamB_01","tbM_slamB_02","tbM_slamB_03","tbM_slamB_04","tbM_slamB_05","tbM_slamB_b_00","tbM_slamB_b_01","tbM_slamB_b_02","tbM_slamB_b_03","tbM_slamB_b_04","tbM_slamB_b_05","tbM_slamF_00","tbM_slamF_01","tbM_slamF_02","tbM_slamF_03","tbM_slamF_04","tbM_slamF_05","tbM_slamF_b_00","tbM_slamF_b_01","tbM_slamF_b_02","tbM_slamF_b_03","tbM_slamF_b_04","tbM_slamF_b_05","tbM_stagger_b_00","tbM_stagger_b_01","tbM_stagger_b_02","tbM_stagger_b_03","tbM_stuckB_00","tbM_stuckB_01","tbM_stuckB_02","tbM_stuckB_03","tbM_stuckB_04","tbM_stuckB_05","tbM_stuckB_06","tbM_stuckB_07","tbM_stuckB_08","tbM_stuckB_b_00","tbM_stuckB_b_01","tbM_stuckB_b_02","tbM_stuckB_b_03","tbM_stuckB_b_04","tbM_stuckB_b_05","tbM_stuckB_b_06","tbM_stuckB_b_07","tbM_stuckB_b_08","tbM_stuckF_00","tbM_stuckF_01","tbM_stuckF_02","tbM_stuckF_03","tbM_stuckF_04","tbM_stuckF_05","tbM_stuckF_06","tbM_stuckF_07","tbM_stuckF_08","tbM_stuckF_b_00","tbM_stuckF_b_01","tbM_stuckF_b_02","tbM_stuckF_b_03","tbM_stuckF_b_04","tbM_stuckF_b_05","tbM_stuckF_b_06","tbM_stuckF_b_07","tbM_stuckF_b_08","tbMo_grab_01","tbMo_grab_02","tbMo_grab_03","tbMo_grab_04","tbMo_grab_05","tbMo_grab_06","tbMo_grab_07","tbMo_grab_b_01","tbMo_grab_b_02","tbMo_grab_b_03","tbMo_grab_b_04","tbMo_grab_b_05","tbMo_grab_b_06","tbMo_grab_b_07","tbMo_idle_00","tbMo_idle_01","tbMo_idle_02","tbMo_idle_03","tbMo_idle_b_00","tbMo_idle_b_01","tbMo_idle_b_02","tbMo_idle_b_03","tbMo_slamB_01","tbMo_slamB_02","tbMo_slamB_03","tbMo_slamB_04","tbMo_slamB_05","tbMo_slamB_b_01","tbMo_slamB_b_02","tbMo_slamB_b_03","tbMo_slamB_b_04","tbMo_slamB_b_05","tbMo_slamF_01","tbMo_slamF_02","tbMo_slamF_03","tbMo_slamF_04","tbMo_slamF_05","tbMo_slamF_b_01","tbMo_slamF_b_02","tbMo_slamF_b_03","tbMo_slamF_b_04","tbMo_slamF_b_05","tbMo_stuckB_01","tbMo_stuckB_02","tbMo_stuckB_03","tbMo_stuckB_04","tbMo_stuckB_05","tbMo_stuckB_06","tbMo_stuckB_07","tbMo_stuckB_08","tbMo_stuckB_b_01","tbMo_stuckB_b_02","tbMo_stuckB_b_03","tbMo_stuckB_b_04","tbMo_stuckB_b_05","tbMo_stuckB_b_06","tbMo_stuckB_b_07","tbMo_stuckB_b_08","tbMo_stuckF_01","tbMo_stuckF_02","tbMo_stuckF_03","tbMo_stuckF_04","tbMo_stuckF_05","tbMo_stuckF_06","tbMo_stuckF_07","tbMo_stuckF_08","tbMo_stuckF_b_01","tbMo_stuckF_b_02","tbMo_stuckF_b_03","tbMo_stuckF_b_04","tbMo_stuckF_b_05","tbMo_stuckF_b_06","tbMo_stuckF_b_07","tbMo_stuckF_b_08","tbU_beam_00","tbU_beam_01","tbU_beam_02","tbU_beam_03","tbU_beam_04","tbU_beam_05","tbU_beam_06","tbU_beam_07","tbU_hatch_00","tbU_hatch_01","tbU_hatch_02","tbU_hatch_03","tbU_hatch_04","tbU_hatch_05","tbU_hurt_00","tbU_hurt_01","tbU_idle_00","tbU_idle_01","tbU_idle_02","tbU_idle_03","tbU_idle_b_00","tbU_idle_b_01","tbU_idle_b_02","tbU_idle_b_03","tbU_missile_00","tbU_missile_01","tbU_missile_02","tbU_missile_03","tbU_missile_04","tbU_missile_05","tbU_msl_0_00","tbU_msl_0_01","tbU_msl_1_00","tbU_msl_1_01","tbU_msl_2_00","tbU_msl_2_01","tbU_msl_3_00","tbU_msl_3_01","tbU_msl_4_00","tbU_msl_4_01","tbU_overheat_00","tbU_overheat_01","tbU_overheat_02","tbU_overheat_03","tbU_rage_b_00","tbU_rage_b_01","tbU_rage_b_02","tbU_rage_b_03","tbU_rage_b_04","tbU_rage_b_05","tbU_stagger_b_00","tbU_stagger_b_01","tbU_stagger_b_02","tbU_stagger_b_03","tb_fx_burst_00","tb_fx_burst_01","tb_fx_burst_02","tb_fx_burst_03","tb_fx_burst_04","tb_fx_chip_00","tb_fx_chip_01","tb_fx_chip_02","tb_fx_chip_03","tb_fx_chip_04","tb_fx_chip_05","tb_fx_crack_00","tb_fx_crack_01","tb_fx_crack_02"];
+function preloadLowArt(){const n=['tb_orb_00','tbLp_hip','tbLp_cutlegs','tbLp_seamfix','tbLp_glyph0','tbLp_glyph1','tbLp_chip0','tbLp_chip1','tbLp_chip2','tbLp_chip3','tbLp_chip4'];
   for(const sd of ['B','F'])for(const p of LRG[sd].parts)n.push(p.n);
   if(LRG.cuts)for(const k of Object.keys(LRG.cuts))n.push(LRG.cuts[k].n);
   if(typeof LOFF==='object')for(const fr of Object.keys(LOFF))for(const sd of ['L','R']){const o=LOFF[fr]&&LOFF[fr][sd];if(!o)continue;n.push(o.cut);if(o.fix)n.push(o.fix)}
@@ -1360,25 +1448,38 @@ function preloadLowArt(){const n=['tbLp_hip','tbLp_cutlegs','tbLp_seamfix','tbLp
 function legSquash(b){const a=b.atk,T=S0.t;if(!a)return 0;
   let t0=null;if(a.k==='l_stomp'&&T>=a.hitT)t0=a.hitT;else if(a.k==='l_kick'&&T>=a.hitT)t0=a.hitT;else if(a.k==='l_step'){if(T>=(a.h2||0))t0=a.h2;else if(T>=(a.h1||0))t0=a.h1}
   if(t0==null)return 0;const e=T-t0;if(e>0.22)return 0;return e<0.07?e/0.07:Math.max(0,1-(e-0.07)/0.15)}
+const KR=560;// 巨人煞車：前腳滑出去的最遠距離
+function kickReach(a,T){if(!a||a.k!=='l_kick'||T<a.hitT)return 0;const out=a.hitU-a.hitT;if(T<a.hitU){const u=clamp((T-a.hitT)/out,0,1);return KR*(1-(1-u)*(1-u)*(1-u))}
+  const v=clamp((T-a.hitU)/0.55,0,1);return KR*(1-v*v)}
+function kickFront(a,T){return lsx(LFT.F.x1+12)+kickReach(a,T)}
+const ZPAL=[[[110,50,20],0,12],[[214,120,40],2,9],[[255,196,96],4,6],[[255,248,220],5,3]];
+function zCres(sx,sy,age,flip,sc){const a=0.95,Hn=68,Wn=54,cy=(Hn+4)/2;X.save();X.translate(sx,sy);X.scale(sc,sc);X.translate(-sx,-sy);
+  nat(Wn,Hn+4,x=>{for(const [col,off,th] of ZPAL){x.globalCompositeOperation='source-over';ell(x,Wn-34-off,cy-Hn/2,Wn-2-off+4,cy+Hn/2);x.fillStyle=rgb(col,235*a/255);x.fill();
+      x.globalCompositeOperation='destination-out';ell(x,Wn-34-off-th,cy-Hn/2+2,Wn-2-off+4-th,cy+Hn/2-2);x.fillStyle='#000';x.fill()}
+    x.globalCompositeOperation='source-over';let sd=Math.floor(age*30)*9301+49297;const r=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
+    for(let i=0;i<10;i++){const y=cy-Hn/2+6+r()*(Hn-12),x0=r()*16,l=8+r()*14;x.fillStyle=rgb([255,230,170],200*a/255);x.fillRect(Math.floor(x0),Math.floor(y),Math.floor(l),1)}},sx,sy-Hn/2,flip);X.restore()}
 function drawLegRig(b,ox,oy,FM){if(window.__tbOldLegs)return;const T=S0.t,a=b.atk,L=b.L,sq=legSquash(b),kn=L.kn?96:0;
   X.save();X.imageSmoothingEnabled=false;
   const order=['top','mid','low','foot','band'];
   for(const sd of ['B','F']){let lift=FM.lift[sd]||0,kx=0;
-    if(a&&a.k==='l_kick'&&sd==='F'){if(T>=a.hitT){const u=clamp((T-a.hitT)/Math.max(0.05,(a.hitU||a.hitT+0.35)-a.hitT),0,1);kx=240*Math.sin(Math.PI*Math.min(1,u));lift=Math.max(lift,50*(1-u*0.5))}}
+    if(a&&a.k==='l_kick'&&sd==='F'){kx=kickReach(a,T);if(T>=a.hitT)lift=Math.max(0,18-kx*0.02)}
     const parts=LRG[sd].parts;
     for(const key of order){const p=parts.find(q=>q.n.endsWith('_'+key));if(!p)continue;
       const I=im(p.n);if(!ok(I))continue;
       const lag=lift*(key==='foot'||key==='band'?1:key==='low'?0.88:key==='mid'?0.72:0.55);
       const hover=Math.sin(T*2.4+(p.lean||0)*3+(sd==='F'?1.2:0))*(2.2-sq*2);
       const sqy=(sq&&key!=='foot'&&key!=='band')?sq*10*(1-(p.lean||0)):0;
-      const x=Math.round(ox+p.x+kx),y=Math.round(oy+p.y-lag-hover+sqy-kn);
-      X.drawImage(I,x,y);
+      const kf=key==='foot'||key==='band'?1:key==='low'?0.86:key==='mid'?0.62:0.36;
+      const x=Math.round(ox+p.x+kx*kf),y=Math.round(oy+p.y-lag-hover+sqy-kn);
+      // 1218：腳掌不再左右鏡射——原本鏡射後左腳趾朝右、右腳趾朝左（內八），改回素材原本朝外的方向
+      dImg(X,I,x,y);
+      if(key==='foot'&&kx>40&&Math.random()<0.6)puff(x+I.width-20,lsy(980)+U2(-6,6),1,[214,170,128],30,0.35,3);
       if(key==='low'||key==='mid')glowDots(ox+p.x+p.w/2,oy+p.y+p.h*0.55-lag-kn,16,6,40+(sd==='F'?3:0));
     }
   }
   const hip=im(LRG.hip.n);if(ok(hip)){const liftM=Math.min(FM.lift.F||0,FM.lift.B||0)*0.35;
     const hy=LRG.hip.y-kn-liftM+Math.sin(T*1.6)*1.5;
-    X.drawImage(hip,Math.round(ox+LRG.hip.x),Math.round(oy+hy))}
+    dImg(X,hip,Math.round(ox+LRG.hip.x),Math.round(oy+hy))}
   X.restore()}
 // 金徽碎 → 踉蹌（breakPart 給 1.2 秒）→ 核心往下降 → 最後・核心
 function stepCoreLow(b){const T=S0.t,L=b.L,e=T-L.cl.t0;b.atk=null;
@@ -1418,16 +1519,16 @@ function drawLowBG(b,shy){const T=S0.t,L=b.L,big=im('tbhall_big');
   for(const c of L.cracks){const C=im('tbL_crack_00');if(ok(C)){X.save();X.imageSmoothingEnabled=false;X.globalAlpha=1;X.drawImage(C,Math.round(c.x-400),Math.round(c.y-125+shy));X.restore()}}
   const FM=lowFoot(b),I2=FM.base?im(FM.base):null,II=I2&&ok(I2)?I2:I,ox=LDC.OX+Math.round(FM.dx),oy=LDC.OY+shy+FM.dy;
   // 抬起的腳下：影子（越高越小、越淡）
-  for(const sd of ['F','B'])if(FM.lift[sd]>0){const f=LFT[sd],k=1-Math.min(0.6,FM.lift[sd]/300);X.save();X.globalAlpha=0.35*k;X.fillStyle='#1A1016';X.beginPath();X.ellipse(lsx((f.x0+f.x1)/2)+FM.dx,lsy(986)+shy,110*k,18*k,0,0,7);X.fill();X.restore()}
+  for(const sd of ['F','B'])if(FM.lift[sd]>0){const f=LFT[sd],k=1-Math.min(0.6,FM.lift[sd]/300);X.save();X.globalAlpha=0.35*k;gFill(lsx((f.x0+f.x1)/2)+FM.dx,lsy(986)+shy,110*k,18*k);X.restore()}
   const gone=skyGone(b);
-  if(ok(II)){const body=lowOffBody(II,fr,gone);X.save();if(flash)X.filter='brightness(1.25)';drawFeet(body,ox,oy,window.__tbOldLegs?FM.lift:{F:0,B:0});X.restore();if(!window.__tbOldLegs)drawLegRig(b,ox,oy,FM)}   // 腳踩在地上：整張不上下移；rec21 層疊新腿，抬腳改由骨架負責
+  if(ok(II)){const noRig=!!(L.kn||/kneel|_b_|corelow/.test(fr));const body=lowOffBody(II,II===I?fr:FM.base,gone,noRig);X.save();if(flash)X.filter='brightness(1.25)';drawFeet(body,ox,oy,window.__tbOldLegs?FM.lift:{F:0,B:0});X.restore();if(!window.__tbOldLegs&&!noRig)drawLegRig(b,ox,oy,FM)}   // 腳踩在地上：整張不上下移；rec21 層疊新腿，抬腳改由骨架負責
   if(brGlow(b)&&fr.indexOf('_idle')>0&&!gone.R&&!gone.L)brDraw('tbLg_'+fr.slice(4),LDC.OX,LDC.OY+shy,flash);
   const e=LM()[fr];if(e){(e.ws||[]).forEach((p,i)=>glowDots(lsx(p[0]),lsy(p[1])+shy,40,9,20+i));(e.fw||[]).forEach((p,i)=>{const sd=i===0?'R':'L';if(p&&p[1]>120&&!gone[sd])glowDots(lsx(p[0]),lsy(p[1])+shy+40,90,12,22+i)});
     for(const r of (L.ret||[])){const p=(e.ws||[])[r.sd==='R'?0:1];if(p)reformDots(lsx(p[0]),lsy(p[1])+shy,(T-r.t0)/Math.max(0.01,r.until-r.t0))}}}
 function lowEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),L=b.L,T=s.t;if(!L)return;const a=b.atk;
   // 重踏：前腳影子
   if(a&&a.k==='l_stomp'&&T<a.hitT){const u=clamp((T-a.t0)/(a.hitT-a.t0),0,1),bl=Math.floor(T*(u>0.6?12:6))%2,f=LFT.F,x0=lsx(f.lx)-LDK.STL,x1=lsx(f.lx1)+LDK.STR;
-    ents.push([YMIN-1,()=>{const cx=(x0+x1)/2,cy=YMIN+40+shy,rx=(x1-x0)/2;X.save();X.globalAlpha=0.3+0.4*u;X.fillStyle='#1A1016';X.beginPath();X.ellipse(cx,cy,rx*(0.5+0.5*u),50*(0.5+0.5*u),0,0,7);X.fill();X.globalAlpha=1;X.strokeStyle=bl?'rgb(255,240,200)':'rgb(255,70,50)';X.lineWidth=5;X.beginPath();X.ellipse(cx,cy,rx,52,0,0,7);X.stroke();X.restore();T2('！',cx,cy-80,44,[255,90,70],bl)}])}
+    ents.push([YMIN-1,()=>{const cx=(x0+x1)/2,cy=YMIN+40+shy,rx=(x1-x0)/2;X.save();X.globalAlpha=0.3+0.4*u;gFill(cx,cy,rx*(0.5+0.5*u),50*(0.5+0.5*u));X.globalAlpha=1;gRing(cx,cy,rx,52,bl?[255,240,200]:[255,70,50]);X.restore();T2('！',cx,cy-80,44,[255,90,70],bl)}])}
   // 腳踝露出：箭頭＋血條
   for(const sd of ['F','B']){const A=L.ank[sd],x=lsx(LFT[sd].ax),y=lsy(LFT[sd].ay)+shy;
     if(ankOpen(b,sd))ents.push([999,()=>{T2('打腳踝！',x,y-110,26,[255,236,150],Math.floor(T*4)%2);const I=im('tb_arrow_0'+(Math.floor(T*4)%2));if(ok(I)){X.save();X.imageSmoothingEnabled=false;X.drawImage(I,Math.round(x-24),Math.round(y-96+Math.round(Math.sin(T*6)*6)));X.restore()}}]);
@@ -1442,19 +1543,20 @@ function lowEnts(ents,SX,shy){const s=S0,P=s.P,b=tbB(),L=b.L,T=s.t;if(!L)return;
       if(ok(G)){const sc=0.55+1.7*e;X.globalAlpha=1-e;const w=G.width*sc,h=G.height*sc;X.drawImage(G,r.x-w/2,r.y-h/2+shy,w,h);X.globalAlpha=1}
       else{const rx=60+260*e,ry=14+40*e,n=22,z=e<0.5?4:2;for(let i=0;i<n;i++){const t=i/n*6.283,x=r.x+Math.cos(t)*rx,y=r.y+Math.sin(t)*ry;X.fillStyle=i%3?'#CFC9C4':'#8A848A';X.fillRect(Math.round(x),Math.round(y+shy),z,z)}}}X.restore()}]);
   // 震波：地上一圈往外擴的光環
-  for(const w of L.waves){const r=(T-w.t0)*LDK.WAVE;ents.push([YMIN,()=>{for(const sgn of [-1,1]){const x=w.x+sgn*r;if(x<-40||x>1320)continue;X.save();X.fillStyle='#1A1016';X.fillRect(Math.round(x-10),YMIN+shy-34,20,96);X.fillStyle='#9AD8FA';X.fillRect(Math.round(x-6),YMIN+shy-30,12,88);X.fillStyle='#E4F8FF';X.fillRect(Math.round(x-2),YMIN+shy-26,4,80);X.restore();
-      if(Math.random()<0.4)puff(x,YMIN+U2(0,60),1,[154,216,250],12,0.3,3)}}])}
+  for(const w of L.waves){const r=(T-w.t0)*LDK.WAVE;ents.push([YMIN+30,()=>{for(const sgn of [-1,1]){const x=w.x+sgn*r;if(x<-60||x>1340)continue;zCres(x,(w.gy??YMIN+30)+shy+44,(T-w.t0)%0.5,sgn<0,1/3);
+      if(Math.random()<0.4)puff(x,YMIN+U2(0,60),1,[255,200,120],12,0.3,3)}}])}
   // 邊緣踢：紅帶
-  if(a&&a.k==='l_kick'&&T>=a.hitT&&T<a.hitU){const fx=Math.max(a.x0,a.x1-(T-a.hitT)*LDK.KV);ents.push([YMIN-1,()=>{X.save();X.globalAlpha=0.35;X.fillStyle='rgb(255,60,40)';X.fillRect(fx,YMIN+shy,a.x1-fx,YMAX-YMIN);X.fillStyle='rgb(255,240,200)';X.globalAlpha=0.8;X.fillRect(Math.round(fx)-4,YMIN+shy,8,YMAX-YMIN);X.restore()}])}
+  if(a&&a.k==='l_kick'&&T>=a.hitT&&T<a.hitU){const x0=lsx(LFT.F.x0),fx=kickFront(a,T);ents.push([YMIN-1,()=>{X.save();X.globalAlpha=0.22;X.fillStyle='rgb(255,60,40)';X.fillRect(x0,YMIN+shy,fx-x0,YMAX-YMIN);X.restore()}])}
   if(a&&a.k==='l_kick'&&T<a.hitT){const u=clamp((T-a.t0)/(a.hitT-a.t0),0,1),bl=Math.floor(T*(u>0.6?12:6))%2;
-    ents.push([YMIN-1,()=>{X.save();X.globalAlpha=0.18+0.3*u;X.fillStyle='rgb(255,60,40)';X.fillRect(a.x0,YMIN+shy,a.x1-a.x0,YMAX-YMIN);X.restore();T2('跳！',(a.x0+a.x1)/2,YMIN-60+shy,36,[255,236,150],bl)}])}
+    ents.push([YMIN-1,()=>{X.save();X.globalAlpha=0.18+0.3*u;X.fillStyle='rgb(255,60,40)';X.fillRect(lsx(LFT.F.x0),YMIN+shy,lsx(LFT.F.x1+12)+KR-lsx(LFT.F.x0),YMAX-YMIN);X.restore();T2('跳！',(lsx(LFT.F.x0)+lsx(LFT.F.x1+12)+KR)/2,YMIN-60+shy,36,[255,236,150],bl)}])}
   // 天降拳：影子 → 拳從上面砸下來
   for(const f of L.sky){const u=clamp((T-(f.hitT-1.0))/1.0,0,1),bl=Math.floor(T*(u>0.6?12:6))%2;
-    ents.push([f.y-1,()=>{X.save();X.globalAlpha=0.25+0.45*u;X.fillStyle='#1A1016';X.beginPath();X.ellipse(f.x,f.y+shy,40+70*u,14+22*u,0,0,7);X.fill();X.globalAlpha=1;X.strokeStyle=bl?'rgb(255,240,200)':'rgb(255,70,50)';X.lineWidth=4;X.beginPath();X.ellipse(f.x,f.y+shy,LDK.SKR,42,0,0,7);X.stroke();X.restore()}]);
+    ents.push([f.y-1,()=>{X.save();X.globalAlpha=0.25+0.45*u;gFill(f.x,f.y+shy,40+70*u,14+22*u);X.globalAlpha=1;gRing(f.x,f.y+shy,LDK.SKR,42,bl?[255,240,200]:[255,70,50]);X.restore()}]);
     if(T>=f.hitT-0.35){const v=clamp((T-(f.hitT-0.35))/0.35,0,1),y0=Math.max(f.y-700,320),yb=y0+(f.y-y0)*v*v,sd=f.sd||'R',n=T<f.hitT?'tbF_v_'+sd+'_00':('tbF_v_'+sd+'_0'+(T<f.hitT+0.12?1:(2+(Math.floor((T-f.hitT)*6)%2))));
-      ents.push([f.y+0.5,()=>{const I=im(n);if(ok(I)){X.save();X.imageSmoothingEnabled=false;X.drawImage(I,Math.round(f.x-256),Math.round(Math.min(yb,f.y)-500+shy));X.restore();glowDots(f.x-60,Math.min(yb,f.y)-360+shy,70,10,40+(sd==='L'?1:3))}}])}}
+      ents.push([f.y+0.5,()=>{const I=im(n);if(ok(I)){X.save();X.imageSmoothingEnabled=false;dImg(X,I,Math.round(f.x-256),Math.round(Math.min(yb,f.y)-500+shy));X.restore();glowDots(f.x-60,Math.min(yb,f.y)-360+shy,70,10,40+(sd==='L'?1:3))}}])}}
   // 跪下：金徽位置提示
-  if(L.kn&&L.kn.st==='ready'&&!b.parts.chest.br&&!lowPart(b)){const [x,y]=lowKey(b,'chest');ents.push([999,()=>T2('到金徽下面打！',x,YMIN-80+shy,26,[255,236,150],Math.floor(T*4)%2)])}}
+  if(L.kn){const st=orbSt(b);if(st)ents.push([YMIN+ORB.GY,()=>drawOrb(b,shy)])}
+  if(L.kn&&L.kn.st==='ready'&&!b.parts.chest.br&&!lowPart(b)){const st=orbSt(b);if(st&&!st.air)ents.push([999,()=>T2('到球旁邊打！',st.x,st.y-150+shy,26,[255,236,150],Math.floor(T*4)%2)])}}
 
 // ---------- 下段：AUTO ----------
 function aiLow(){const s=S0,P=s.P,b=tbB(),L=b.L,T=s.t;
@@ -1480,7 +1582,7 @@ function aiLow(){const s=S0,P=s.P,b=tbB(),L=b.L,T=s.t;
   // 重踏影子：走出去
   if(a&&a.k==='l_stomp'&&T<a.hitT+0.05){const f=LFT.F,x0=lsx(f.lx)-LDK.STL-40,x1=lsx(f.lx1)+LDK.STR+40;if(T>=a.t0+a.rt&&P.x>x0&&P.x<x1&&P.y<YMIN+130){quiet();AI.mx=P.x<(x0+x1)/2?-1:1;AI.my=0;s.tbAI='stompevade';return}}
   // 邊緣踢：快踢到就跳（站在紅帶裡）
-  if(a&&a.k==='l_kick'&&!a.done&&P.x>=a.x0-30&&T>=a.hitT+Math.max(0,a.x1-P.x)/LDK.KV-0.12+a.jit&&T<a.hitU){quiet();if(P.h<=0)AI.jump=1;s.tbAI='kickjump';return}
+  if(a&&a.k==='l_kick'&&!a.done&&P.x>=lsx(LFT.F.x0)-30&&P.x<=kickFront(a,a.hitU)+30&&T>=a.hitT-0.18+a.jit&&T<a.hitU){quiet();if(P.h<=0)AI.jump=1;s.tbAI='kickjump';return}
   // 腳踝露出：走過去打
   const sd=['F','B'].find(k=>ankOpen(b,k));
   if(sd){const tx=lsx(LFT[sd].ax)+(sd==='F'?-60:60);quiet();AI.my=P.y>YMIN+40?-1:0;if(Math.abs(P.x-tx)>20){AI.mx=Math.sign(tx-P.x);s.tbAI='toank';return}AI.mx=0;if(!P.act)P.face=Math.sign(lsx(LFT[sd].ax)-P.x)||1;hit();s.tbAI='ankle';return}
@@ -1504,17 +1606,29 @@ function wrapHooks(){
     const k=activePart(b);m.part=k||null;const n0=S0.dmg.length;let r;try{r=hm(m,mv,ctx)}finally{m.part=null}
     if(lifeOn(m)){m.life.t1=S0.t;b.nextAtk=Math.min(b.nextAtk,S0.t+0.8)}
     m.hurtUntil=S0.t+0.16;m.hurtT0=S0.t;m.state='walk';m.h=0;m.vx=0;m.stun=0;
-    const yy=b.sc==='up'?(k?upKey(b,'horn')[1]-30:400):b.sc==='mid'&&b.M||b.sc==='low'&&b.L?(S0.P.y-PA()-150):k?partXY(b,k)[1]-30:GY(b)-b.lift-300;for(let i=n0;i<S0.dmg.length;i++){const d=S0.dmg[i];d.y=yy;if(k&&!d.label)d.label=k==='core'?'核心':k==='chest'?'金徽':k==='horn'?'獨角':'肩刺';else if(!k&&!d.label&&b.sc==='low'&&PL()==='ground'){d.label='腿';d.y=GY(b)-120}}
+    const yy=b.sc==='up'?(k?upKey(b,'horn')[1]-30:400):b.sc==='mid'&&b.M||b.sc==='low'&&b.L?(S0.P.y-PA()-150):k?partXY(b,k)[1]-30:GY(b)-b.lift-300;for(let i=n0;i<S0.dmg.length;i++){const d=S0.dmg[i];d.y=yy;if(k&&!d.label)d.label=k==='core'?'核心':k==='chest'?(b.sc==='low'?'機械球':'金徽'):k==='horn'?'獨角':'肩刺';else if(!k&&!d.label&&b.sc==='low'&&PL()==='ground'){d.label='腿';d.y=GY(b)-120}}
     settle();return r};
   const oa=window.aiThink;if(typeof oa==='function')window.aiThink=function(){const r=oa.apply(this,arguments);try{const b=on()&&tbB();if(b){if(b.sc==='up')aiUp();else if(b.sc==='mid'&&b.M)aiMid();else if(b.sc==='low'&&b.L)aiLow();else aiLayer()}}catch(e){console.warn('[tabar ai]',e)}return r};
-  const os=window.shadowE;if(typeof os==='function')window.shadowE=function(x,y,r){const s=S0,E=s.tbE||0;if(on()&&E>0&&tbB()&&s.P&&r===40&&arguments.length>=4){return os.call(this,x,y-E,r,arguments[3])}return os.apply(this,arguments)};
+
+  // t2：寵物也會掉下去（腳下沒地板就掉；掉完出現在玩家旁邊）；走路不會自己走出邊緣
+  const sp0=window.stepPet;if(typeof sp0==='function')window.stepPet=function(dt){const s=S0,b=on()&&tbB();if(!b||!(b.sc==='up'||b.sc==='mid')){if(s.tbPF&&b){s.tbPF=null;const p=s.pet,P=s.P;p.x=clamp(P.x-90*P.face,40,1240);p.y=P.y+24;p.v=0}else s.tbPF=null;return sp0(dt)}
+    try{const p=s.pet,P=s.P,T=s.t;
+      if(s.tbPF){const F=s.tbPF;p.x=F.x;p.v=0;p.spit=-9;if(T-F.t0>=0.8&&!plFalling(b)){s.tbPF=null;petLand(b)}return}
+      const x0=p.x;sp0(dt);
+      if(plScript(b)){s.tbPF={t0:T,x:p.x,y:p.y,sc:1};return}
+      if(!petFloor(b,p.x)){if(petFloor(b,x0)&&Math.abs(p.x-x0)<40){p.x=x0;p.v=0}else{s.tbPF={t0:T,x:p.x,y:p.y};sfx&&sfx('clank',0.2)}}
+      if(!s.tbPF&&Math.abs(p.x-(P.x-118*P.face))>380&&!plFalling(b)){p.tbFar=(p.tbFar||0)+dt;if(p.tbFar>1.2){p.tbFar=0;s.tbPF={t0:T-0.5,x:p.x,y:p.y}}}else p.tbFar=0
+    }catch(e){console.warn('[tabar pet]',e);s.tbPF=null;return sp0(dt)}};
+  const os=window.shadowE;if(typeof os==='function')window.shadowE=function(x,y,r){const s=S0,E=s.tbE||0;if(s.tbPF&&r===26&&on()&&tbB()&&arguments.length<4)return;if(on()&&E>0&&tbB()&&s.P&&r===40&&arguments.length>=4){return os.call(this,x,y-E,r,arguments[3])}return os.apply(this,arguments)};
   const bb=window.drawBossBar;window.drawBossBar=function(b){if(b&&b.tb)return;return bb(b)};
   const ps=window.peacaStep;window.peacaStep=function(m,dt){if(m&&m.tbBug){try{stepBug(m,dt)}catch(e){console.warn('[tabar bug]',e);m.gone=true}return true}if(m&&m.tbBoss){if(m.hp<=0&&!m.dying)bossDie(m);return true}return ps?ps(m,dt):false};
   const pd=window.peacaDraw;window.peacaDraw=function(m,ents,SX,shy,t){const b=tbB();if(m&&m.tbBug){if(!m.gone){ents.push([m.y,()=>drawBug(m,SX(m.x),m.y+shy)]);if((m.h||0)<=4&&m.bs!=='fall'&&m.bs!=='die')shadowE(SX(m.x),m.y+shy,26)}return true}if(m&&m.tbBoss&&b&&!m.gone){const gy=GY(b);ents.push([gy,()=>drawTB(b,SX(m.x),gy+shy)]);if(!b.fin&&b.sc!=='up'&&!(b.sc==='mid'&&b.M)&&!(b.sc==='low'&&b.L))shadowE(SX(m.x),gy+shy,150);return true}return pd?pd(m,ents,SX,shy,t):false};
   const oh=window.m2Hurt;window.m2Hurt=function(v,x){if(on()&&tbB())v=v*K9.DMG;const r=oh(Math.round(v),x);return r};
+  const dm=window.drawManual;if(dm)window.drawManual=function(){const r=dm.apply(this,arguments);try{T('配樂授權：第 9 關魔王戰〈Colossal Boss Battle Theme〉(Blackmoor Colossus Loop) by Matthew Pablo (OpenGameArt, CC-BY 3.0)',640,702,FN(12),[195,188,172],2,[0,0,0],'mm')}catch(e){}return r};
   const dr=window.drawResult;window.drawResult=function(){const r=dr.apply(this,arguments);try{if(mode==='result'&&RES&&RES.tbTO!=null){rrect(300,118,980,214,10,'rgba(28,18,22,0.97)','rgb(200,120,80)',2);
     T('時間到・破壞結算',640,150,FS(40),[255,190,150],4,[60,20,10],'mm');T(`破壞 ${RES.tbTO} 個部位　依破壞數給獎勵`,640,196,FS(20),[230,220,200],2,[0,0,0],'mm')}}catch(e){}return r};
 }
+window.__tbDbg={breakPlat:i=>breakPlat(tbB(),i),kneel:()=>startKneel(tbB()),b:()=>tbB()};
 window.tabarStart=function(d){const i=STG.findIndex(g=>g&&g.id===SID);if(i<1)return false;m2Begin(i,d|0);return true};
 let inst=false;
 function install(){if(inst)return;if(typeof STAGES==='undefined'||typeof m2Assets!=='function'||typeof drawWorld!=='function'||typeof m2Hurt!=='function'||typeof SPW==='undefined'||!window.peacaDraw)return;
