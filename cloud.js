@@ -88,6 +88,7 @@ async function reconcile(){const u=st.user;if(!u||st.busy)return;st.busy=true;st
   try{const local=curSave();const cloud=await readCloud();if(st.user!==u)return;const lh=local?hashSave(local):null,rec=syncRec(u.uid);
     if(!cloud){if(local)await writeCloud(local,undefined);ok('已建立雲端存檔')}
     else if(cloud.h===lh){setSyncRec(u.uid,lh);ok('已同步')}
+    else if(pristine(local)&&!pristine(cloud.save)){applyCloud(cloud.save,cloud.h,u.uid);return}// 防呆：這台是空白新檔、雲端有進度 → 一律用雲端，空白檔絕不反蓋雲端
     else if(rec&&rec.h===cloud.h){await writeCloud(local,cloud.h);ok('已同步')}// 只有這台改過
     else if((rec&&rec.h===lh)||pristine(local)){applyCloud(cloud.save,cloud.h,u.uid);return}// 只有雲端改過，或這台還沒有進度
     else{const k=await chooser(local,cloud.save,'這台裝置和你的 Google 帳號各有一份不同的進度。');
@@ -102,7 +103,9 @@ function schedule(ms){if(!st.user)return;lsSet('m2cloud_dirty',st.user.uid);clea
 async function flush(){const u=st.user;if(!u||lsGet('m2cloud_dirty')!==u.uid)return;if(!st.ready){return reconcile()}
   if(!navigator.onLine){st.status='離線：已排隊，連線後同步';chipKey='';return}
   if(st.busy){clearTimeout(st.timer);st.timer=setTimeout(flush,1500);return}st.busy=true;
-  try{const local=curSave();const rec=syncRec(u.uid);const okW=await writeCloud(local,rec?rec.h:undefined);
+  try{const local=curSave();const rec=syncRec(u.uid);
+    if(pristine(local)){const cloud=await readCloud();if(cloud&&!pristine(cloud.save)){localStorage.removeItem('m2cloud_dirty');applyCloud(cloud.save,cloud.h,u.uid);return}}// 防呆：空白新檔不自動上傳蓋掉雲端進度
+    const okW=await writeCloud(local,rec?rec.h:undefined);
     if(okW){ok('已同步');if(hashSave(curSave())===syncRec(u.uid).h)localStorage.removeItem('m2cloud_dirty');else{st.busy=false;schedule()}}
     else{st.busy=false;st.ready=false;const cloud=await readCloud();const k=await chooser(curSave(),cloud.save,'雲端存檔在別台裝置更新過，和這台的進度不同。');
       if(k==='local'){lsSet('m2save_bak_cloud',cloud.save);await writeCloud(curSave(),cloud.h);localStorage.removeItem('m2cloud_dirty');ok('已同步（用這台的存檔）');st.ready=true}
