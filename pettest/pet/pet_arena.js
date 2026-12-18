@@ -458,7 +458,7 @@
       else if (p.harrow) { const x0 = p.x; p.x += p.vx * dt; const lo = Math.min(x0, p.x) - 30, hi = Math.max(x0, p.x) + 30;
         const tg = A.en.filter(e => !e.dead && e.x >= lo && e.x <= hi && Math.abs(e.y - p.gy) < 45 * (isBoss(e) ? 1.3 : 1)).sort((a, b) => (a.x - b.x) * Math.sign(p.vx))[0];
         if (tg) { p.life = 0; heroDmg(tg, p.hs); continue }
-        const cg = A.cages.find(c => c.hp > 0 && c.x >= lo && c.x <= hi && Math.abs(c.y - p.gy) < 50); if (cg) { p.life = 0; hitCage(cg) } }
+        const cg = A.cages.find(c => c.hp > 0 && c.x >= lo && c.x <= hi && Math.abs(c.y - p.gy) < 96); if (cg) { p.life = 0; hitCage(cg) } }
       else if (p.arrow) { p.x += p.vx * dt; const t = p.tgt; if (Math.abs(t.x - p.x) < 30 && Math.abs(t.y - 50 - p.y) < 50) { p.life = 0; if (t === h) { if (heroHurt(p.dmg, p.src) && p.net) heroSlow(h) } else petHurt() } }
     }
     A.pr = A.pr.filter(p => p.life > 0);
@@ -514,7 +514,7 @@
     if (H.ranged) { A.pr.push({ harrow: 1, x: h.x + 60 * h.face, gy: h.y, y: h.y - 92, vx: H.ranged.v * h.face, life: H.ranged.rng / H.ranged.v, hs }); return }   // 三杯兔子：普通射擊（主遊戲 AR.shot：速度 1500、射程 760）
     const R = H.reach;
     for (const e of A.en) { if (e.dead) continue; const dx = (e.x - h.x) * h.face; if (dx > -20 && dx < R * (isBoss(e) ? 1.3 : 1) && Math.abs(e.y - h.y) < 45) heroDmg(e, hs) }
-    for (const c of A.cages) { if (c.hp <= 0) continue; const dx = (c.x - h.x) * h.face; if (dx > -20 && dx < R && Math.abs(c.y - h.y) < 50) hitCage(c) }
+    for (const c of A.cages) { if (c.hp <= 0) continue; const dx = (c.x - h.x) * h.face; if (dx > -20 && dx < R && Math.abs(c.y - h.y) < 96) hitCage(c) }
   }
   function enemyStrike(e, tgt) {
     let dmg = e.K.atk * (e.elite ? 1.5 : 1) * (e.atkName === 'slam' ? 1.9 : 1);
@@ -693,6 +693,7 @@
       if (f.k === 'poof') { X.fillStyle = '#eee'; X.globalAlpha = 1 - k; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const r = 10 + k * 40; X.fillRect(x + Math.cos(a) * r - 6, f.y + Math.sin(a) * r * .6 - 6, 12, 12) } X.globalAlpha = 1 }
       if (f.k === 'pan') P.art.px(X, P.art.PAN, x - 15, f.y - (1 - k) * 60, 3) }
     if (P.drawRescueStageFg) P.drawRescueStageFg(X, A);
+    if (P.drawCageLabels) P.drawCageLabels(X, A);
     const slowed = heroSlowed(h) && !h.down, stunned = heroStunned(h) && !h.down; if (slowed || stunned) drawHeroStatus(X, h, slowed, stunned);
   }
   const hexRGB = c => { c = String(c || '#fff').replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c.slice(0, 6), 16) || 0xffffff; return [n >> 16 & 255, n >> 8 & 255, n & 255] };

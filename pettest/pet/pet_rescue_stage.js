@@ -28,8 +28,9 @@
   // 錯落腳點（行走帶 y430–680）。r1 收在 1280 試裝畫面內，避開前景角落柵欄；不排成整齊兩排。
   const SLOTS = {
     r1: [
-      [348, 588], [455, 518], [518, 655], [612, 548], [698, 628],
-      [778, 512], [848, 658], [918, 555], [1010, 638], [1088, 525],
+      // 2026-12-18：下方幾籠原本腳點 y 655/658，落在右下技能鈕後面；改到 y600 以上、右側不進 x>1060 的按鈕區
+      [348, 588], [455, 518], [540, 604], [612, 548], [700, 612],
+      [778, 512], [850, 600], [930, 546], [1012, 604], [1058, 500],
     ],
     // r2 山谷舊路（預設世界寬 2600）：三籠沿路錯開深淺
     r2: [
@@ -100,10 +101,22 @@
     ctx.restore();
     ctx.font = 'bold 14px sans-serif';
     ctx.fillStyle = '#fff';
-    if (c.hp > 0 && P.SP[c.sp]) ctx.fillText(P.SP[c.sp].name, x - 20, c.y + 24);
+    if (c.hp > 0 && P.SP[c.sp] && !A.mc) ctx.fillText(P.SP[c.sp].name, x - 20, c.y + 24);
     return true;
   }
 
+  // 主遊戲戰鬥模組模式：名字改在所有人物畫完後再畫（mcAfter），不會被站在前面的籠兵擋住（兔子被擋成「兔了」）
+  P.drawCageLabels = function (ctx, A) {
+    if (!A || !A.cages) return;
+    ctx.save(); ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+    for (const c of A.cages) {
+      if (!(c.hp > 0) || !P.SP[c.sp]) continue;
+      const x = c.x - (A.cam || 0) - 20, y = c.y + 24, n = P.SP[c.sp].name;
+      ctx.lineWidth = 3; ctx.strokeStyle = '#1A1016'; ctx.lineJoin = 'round'; ctx.strokeText(n, x, y);
+      ctx.fillStyle = '#fff'; ctx.fillText(n, x, y);
+    }
+    ctx.restore();
+  };
   P.drawR1RescueCage = function (ctx, c, A) {
     if (!isR1(A)) return false;
     return drawLayeredCage(ctx, c, A);

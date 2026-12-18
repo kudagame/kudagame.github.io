@@ -108,6 +108,9 @@
       if (!m || m.gone) { m = mob(kind, e.x, e.y); m.__px = e.id; m.__k = e.kind; m.enter = false; m.state = 'walk'; m.face = e.face || -1; s.mobs.push(m); MCH.PX.set(e.id, m) }
       const react = kind === 'sword' && m.state !== 'walk';
       if (!react) { m.x = e.x; m.y = e.y; m.face = e.face || m.face }
+      // 2026-12-18 鐵籠：主遊戲各招式對柱子的縱向判定只有約 42px，玩家站在籠子上方一點點（看起來仍對著籠子）就打不到。
+      // 代理柱不畫出來，所以判定時把它的縱向位置拉近英雄：英雄與籠子腳點縱向差在 96px 內就視為同一條線。
+      if (kind === 'pillar') { const hy = s.P.y; m.y = Math.abs(hy - e.y) <= 96 ? hy : e.y }
       else m.y = e.y;
       m.__head = e.head || 0; m.__name = e.name || ''; m.str = !!e.elite;
       if (kind === 'pillar') { m.hp = m.hpmax = 60000; m.rise = -9 }

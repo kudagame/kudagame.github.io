@@ -81,8 +81,18 @@
     for (let x = x0; x < x1; x += w) ctx.drawImage(im, Math.round(x - cam), y);
   }
 
+  const GROUND_DECAL = new Set(['order', 'bowl', 'cloth', 'rag', 'feather']);
+  const prevDecals = P.drawRescueStageDecals;
+  function drawGroundProps(ctx, A) {
+    const list = (PROPS[qid(A)] || []).filter(p => GROUND_DECAL.has(p[0])); if (!list.length) return;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    for (const [k, x, y, ax, ay] of list) if (ok(IM[k])) ctx.drawImage(IM[k], Math.round(x - ax - (A.cam || 0)), Math.round(y - ay));
+    ctx.restore();
+  }
   // 地面貼條（在背景之後、人物排序之前畫，永遠在腳下）
   P.drawRescueStageDecals = function (ctx, A) {
+    drawGroundProps(ctx, A);
+    if (prevDecals) prevDecals(ctx, A);
     const s = STRIPS[qid(A)]; if (!s || !ok(IM[s.k])) return false;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     drawStrip(ctx, IM[s.k], s.y, A.cam || 0, A.stageW || 2600);
@@ -95,7 +105,9 @@
   P.rescueStageProps = function (ctx, A) {
     const out = prevProps ? prevProps(ctx, A) : [];
     const id = qid(A);
+    // 2026-12-18：小道具（收購訂單等）改成貼在地面的貼花，永遠在人物腳下，不再依腳點排到英雄前面蓋住劍／腳（使用者：「苦達腳邊的任務卷軸」怪東西）
     for (const [k, x, y, ax, ay] of (PROPS[id] || [])) {
+      if (GROUND_DECAL.has(k)) continue;
       out.push({ y, k, x, draw: () => { if (!ok(IM[k])) return; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(IM[k], Math.round(x - ax - (A.cam || 0)), Math.round(y - ay)); ctx.restore() } });
     }
     const df = P.DRAG_FRAME_AT[id];
