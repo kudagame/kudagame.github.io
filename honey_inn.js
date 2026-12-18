@@ -11,8 +11,30 @@
     try { sfx('coin', 0.35) } catch (e) { }
     try { m2Save() } catch (e) { }
     try { sessionStorage.setItem('erinn_from_inn', '1') } catch (e) { }
-    location.href = 'pettest/?from=inn';
+    openHoney();
   }
+  // 蜜糖之家用框內頁蓋在旅店上：旅店不離開，回來時直接看到旅店，不必重新載入整個遊戲
+  function openHoney() {
+    if (document.getElementById('honeyFrame')) return;
+    try { if (typeof AC !== 'undefined' && AC.state === 'running') AC.suspend().catch(() => { }) } catch (e) { }
+    const f = document.createElement('iframe');
+    f.id = 'honeyFrame'; f.title = '蜜糖之家'; f.setAttribute('allow', 'autoplay');
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:900;background:#0d0906';
+    f.src = 'pettest/?from=inn&embed=inn';
+    f.addEventListener('load', () => { try { f.contentWindow.focus() } catch (e) { } });
+    document.body.appendChild(f);
+    try { history.pushState({ erinnHoney: 1 }, '') } catch (e) { }
+  }
+  function closeHoney(fromPop) {
+    const f = document.getElementById('honeyFrame');
+    if (!f) return;
+    f.remove();
+    try { if (typeof AC !== 'undefined' && AC.state === 'suspended') AC.resume().catch(() => { }) } catch (e) { }
+    try { window.focus() } catch (e) { }
+    if (!fromPop && history.state && history.state.erinnHoney) { try { history.back() } catch (e) { } }
+  }
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.erinnHoney === 'close') closeHoney(false) });
+  addEventListener('popstate', () => { if (document.getElementById('honeyFrame')) closeHoney(true) });
   window.innGo = (o => function (i) { const h = doorIdx(); if (h >= 0 && i === h) { goHoney(); return } return o.apply(this, arguments) })(window.innGo);
   const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'];
   window.mapInput = (o => function () {

@@ -38,6 +38,7 @@
   function bg(ctx) {
     const nt = night(), y = IMG[nt ? 'yard_night_bg' : 'yard_day_bg'];
     if (!ok(y)) return bgOld(ctx);
+    P.yardBgDrawn = 1;   // 背景美術已畫出：載入畫面可以收起
     ctx.imageSmoothingEnabled = false; ctx.drawImage(y, 0, 0, 1280, 720);
     const a = ANX() ? IMG[nt ? 'annex_night_bg' : 'annex_day_bg'] : BLD() ? IMG[nt ? 'annex_build_night_bg' : 'annex_build_day_bg'] : null;
     if (a && ok(a)) ctx.drawImage(a, 1280, 0, 1280, 720);

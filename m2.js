@@ -246,8 +246,8 @@ const BLADE=[null,[[60,52,40],[110,96,70],[170,150,110],[215,200,160],[245,238,2
 const STEEL=[[50,55,66],[100,109,136],[135,141,164],[167,161,167],[212,198,190]];
 const TINT={};
 function buildTints(){for(const n of META.names){if(!n.startsWith('kudas'))continue;const src=IMG['s_'+n],mk_=IMG['m_'+n];if(!src||!mk_||!src.width||!mk_.width)continue;
-  const [c0,x0]=mk(src.width,src.height);x0.drawImage(mk_,0,0);const md=x0.getImageData(0,0,src.width,src.height).data;
-  for(let k=1;k<9;k++){const [c,x]=mk(src.width,src.height);x.drawImage(src,0,0);const id=x.getImageData(0,0,c.width,c.height),d=id.data;const R=BLADE[k];
+  const mkR=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;return [c,x]};const [c0,x0]=mkR(src.width,src.height);x0.drawImage(mk_,0,0);const md=x0.getImageData(0,0,src.width,src.height).data;
+  for(let k=1;k<9;k++){const [c,x]=mkR(src.width,src.height);x.drawImage(src,0,0);const id=x.getImageData(0,0,c.width,c.height),d=id.data;const R=BLADE[k];
     for(let i=0;i<d.length;i+=4){if(md[i]<128||d[i+3]===0)continue;const l=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11);const j=clamp(Math.round((l-45)/(205-45)*4),0,4);d[i]=R[j][0];d[i+1]=R[j][1];d[i+2]=R[j][2]}
     x.putImageData(id,0,0);TINT[n+'|'+k]=c}}}
 // W2.8：濾鏡圖快取：同一張圖＋同一組濾鏡只算一次（殘影每 frame 套 CSS 濾鏡很貴：1 張約 5 ms）。濾鏡只改顏色、不改形狀，先套好再縮放貼上，畫面一樣

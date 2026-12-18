@@ -27,7 +27,9 @@
     const ld=(s,t)=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=s+(t?'?r='+t:'');e.onload=res;e.onerror=()=>{e.remove();t<2?setTimeout(()=>ld(s,t+1).then(res,rej),400):rej(new Error('載入 '+s+' 失敗'))};document.body.appendChild(e)});
     for(const s of idx.scripts)await ld(s,0);
     if(document.readyState==='complete')window.dispatchEvent(new Event('load'));
-    const hide=()=>{if(typeof SAVE!=='undefined'&&SAVE){$('boot').remove();return}setTimeout(hide,150)};hide();
+    // 存檔準備好後，遊戲還要載入美術才畫出第一個畫面；這段期間載入畫面留著，不讓黑色空白畫面露出來
+    const painted=()=>{try{const c=document.getElementById('c');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*97){if(d[i]>0&&++n>20)return true}return false}catch(e){return true}};
+    const t1=Date.now();const hide=()=>{if(typeof SAVE!=='undefined'&&SAVE&&(painted()||Date.now()-t1>30000)){$('boot').remove();return}setTimeout(hide,80)};hide();
     reg.update&&setTimeout(()=>reg.update().catch(()=>{}),5000);
   }catch(e){fail('啟動失敗：'+(e&&e.message||e)+'　請重新整理再試一次。')}
 })();
