@@ -1,0 +1,56 @@
+// 任務旅店・夜路亭：蜜糖之家入口（附屬系統）。地板上放蜜糖之家的蜂蜜小門，走近選取後 Enter／點一下進入 pettest/?from=inn。
+'use strict';
+(function () {
+  if (typeof SPOTS === 'undefined' || typeof drawMap !== 'function') return;
+  const DOOR = new Image(); DOOR.src = 'intro/honey_door.png';
+  const SP = { n: '蜜糖之家', d: '照顧寵物・救援委託（附屬系統）', x: 560, ax: 569, ay: 392, box: [502, 415, 636, 613] };
+  const doorIdx = () => SPOTS.indexOf(SP);
+  function ensure() { if (doorIdx() < 0) SPOTS.push(SP) }
+  ensure();
+  function goHoney() {
+    try { sfx('coin', 0.35) } catch (e) { }
+    try { m2Save() } catch (e) { }
+    try { sessionStorage.setItem('erinn_from_inn', '1') } catch (e) { }
+    location.href = 'pettest/?from=inn';
+  }
+  window.innGo = (o => function (i) { const h = doorIdx(); if (h >= 0 && i === h) { goHoney(); return } return o.apply(this, arguments) })(window.innGo);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'];
+  window.mapInput = (o => function () {
+    ensure();
+    const h = doorIdx();
+    if (h >= 0 && mode === 'map' && !UI.kind && !(typeof pk23 === 'function' && pk23().alert)) {
+      const left = press(L) || GPP.l, right = press(R) || GPP.r;
+      let to = -1;
+      if (INN.spot === h) {
+        if (left) to = 0; else if (right) to = 1;
+        else if (IN.start() || press(['KeyJ', 'Space']) || GPP.jump) { goHoney(); for (const k of ['Enter', 'KeyJ', 'Space']) delete KP[k]; GPP.jump = 0; return }
+      } else if (INN.spot === 0 && right) to = h;
+      else if (INN.spot === 1 && left) to = h;
+      if (to >= 0) {
+        INN.spot = to;
+        for (const k of L.concat(R)) delete KP[k]; GPP.l = 0; GPP.r = 0;
+        try { sfx('coin', 0.2) } catch (e) { }
+        return;
+      }
+    }
+    return o.apply(this, arguments);
+  })(window.mapInput);
+  window.drawMap = (o => function () {
+    ensure();
+    const r = o.apply(this, arguments);
+    try {
+      if (mode !== 'map' || !DOOR.complete || !DOOR.naturalWidth) return r;
+      const h = doorIdx(), sel = h >= 0 && INN.spot === h && !UI.kind, t = performance.now() / 1000;
+      const s = 1.75, w = DOOR.naturalWidth * s, hh = DOOR.naturalHeight * s, b = SP.box;
+      if (sel) {
+        X.save(); X.globalAlpha = 0.22 + 0.08 * Math.sin(t * 5); X.fillStyle = 'rgb(255,226,140)'; X.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); X.restore();
+        for (const [lw, c] of [[6, 'rgba(120,70,20,0.8)'], [3, 'rgb(255,210,110)'], [1, 'rgb(255,250,220)']]) { X.strokeStyle = c; X.lineWidth = lw; X.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]) }
+      }
+      X.save(); X.fillStyle = 'rgba(30,14,6,0.35)'; X.beginPath(); X.ellipse(SP.x, b[3] - 4, w * 0.55, 9, 0, 0, Math.PI * 2); X.fill(); X.restore();
+      X.save(); X.imageSmoothingEnabled = false; X.drawImage(DOOR, Math.round(SP.x - w / 2), Math.round(b[3] - hh), Math.round(w), Math.round(hh)); X.restore();
+      // 角色站在門旁邊時，角色畫在門前面
+      if (Math.abs(INN.x - SP.x) < 150) spr(innHero(t), INN.x, 628, { flip: INN.face < 0 });
+    } catch (e) { }
+    return r;
+  })(window.drawMap);
+})();
