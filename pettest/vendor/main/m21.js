@@ -149,17 +149,17 @@ function m21DrawStatus(SX,shy){const s=S0,t=s.t;
 // ---------- 肩撞 / 踱地 / 千把劍 ----------
 function m21DrawMoveFx(SX,shy){const s=S0,t=s.t;
   for(const e of s.fx){const age=t-e.t0;
-    if(e.k==='chg0'&&age<0.42){const [c,x]=pxc(90,40);const k=age/0.42,d=e.dir;// 起步氣爆：層次風壓團
-      for(let i=0;i<5;i++){const u=i/4,rx=10+u*22*k+6,px=45-d*(8+u*26*(0.4+k)),py=26-u*6;bdisc(x,px,py,rx*(1-k*0.4),PAL.dust,0.42,(1-k)*(1-u*0.5))}
-      bdisc(x,45+d*6,22,9*(1-k)+2,[[180,200,230],[225,238,255],[255,255,255]],0.8,0.8*(1-k));pxOut(c,SX(e.x),e.y-40+shy)}
-    if(e.k==='chghit'&&age<0.3){const [c,x]=pxc(48,48);const k=age/0.3;bdisc(x,24,24,6+14*k,PAL.gold,1,1-k);bring(x,24,24,6+18*k,4*(1-k)+1,[[255,170,60],[255,240,190]],1,1-k);
-      for(let i=0;i<7;i++){const an=i*0.9+e.dir,r=6+20*k;pspark(x,24+Math.cos(an)*r,24+Math.sin(an)*r,[255,255,255],[255,200,90],i%2)}pxOut(c,SX(e.x),e.y+shy);bloom(SX(e.x),e.y+shy,60,[255,200,120],0.5*(1-k))}
-    if(e.k==='stomp'&&age<0.9){const k=Math.min(1,age/0.55),f=age<0.55?1:1-(age-0.55)/0.35;const [c,x]=pxc(180,60);
-      bring(x,90,34,10+80*k,10*(1-k)+3,PAL.dust,0.36,f);bring(x,90,34,6+62*k,6*(1-k)+2,[[180,140,100],[236,214,176],[255,248,226]],0.36,f*0.9);
-      bdisc(x,90,34,30*(1-k)+4,[[120,90,64],[200,160,110],[250,236,200]],0.4,f);
+    if(e.k==='chg0'&&age<0.42){const [c,x]=pxc(160,80);const k=age/0.42,d=e.dir;// 起步氣爆：層次風壓團（第五版加大畫布，後側不再切掉）
+      for(let i=0;i<5;i++){const u=i/4,rx=10+u*22*k+6,px=80-d*(8+u*26*(0.4+k)),py=48-u*6;bdisc(x,px,py,rx*(1-k*0.4),PAL.dust,0.42,(1-k)*(1-u*0.5))}
+      bdisc(x,80+d*6,44,9*(1-k)+2,[[180,200,230],[225,238,255],[255,255,255]],0.8,0.8*(1-k));pxOut(c,SX(e.x),e.y-40+shy)}
+    if(e.k==='chghit'&&age<0.3){const [c,x]=pxc(80,80);const k=age/0.3;bdisc(x,40,40,6+14*k,PAL.gold,1,1-k);bring(x,40,40,6+18*k,4*(1-k)+1,[[255,170,60],[255,240,190]],1,1-k);
+      for(let i=0;i<7;i++){const an=i*0.9+e.dir,r=6+20*k;pspark(x,40+Math.cos(an)*r,40+Math.sin(an)*r,[255,255,255],[255,200,90],i%2)}pxOut(c,SX(e.x),e.y+shy);bloom(SX(e.x),e.y+shy,60,[255,200,120],0.5*(1-k))}
+    if(e.k==='stomp'&&age<0.9){const k=Math.min(1,age/0.55),f=age<0.55?1:1-(age-0.55)/0.35;const [c,x]=pxc(280,140);
+      bring(x,140,80,10+80*k,10*(1-k)+3,PAL.dust,0.36,f);bring(x,140,80,6+62*k,6*(1-k)+2,[[180,140,100],[236,214,176],[255,248,226]],0.36,f*0.9);
+      bdisc(x,140,80,30*(1-k)+4,[[120,90,64],[200,160,110],[250,236,200]],0.4,f);
       for(let i=0;i<14;i++){const an=m21H(i,3)*Math.PI-Math.PI,r=8+70*k*(0.6+0.5*m21H(i,5)),hy=Math.sin(Math.min(1,age/0.5)*Math.PI)*(10+14*m21H(i,7));
-        pdiam(x,90+Math.cos(an)*r,34+Math.sin(an)*r*0.3-hy,1,[[98,74,54],[170,134,96]])}
-      for(let i=0;i<8;i++){const ox=(m21H(i,9)-0.5)*140*k,oy=-age*30-6*m21H(i,4);bdisc(x,90+ox,26+oy,5+8*k,PAL.dust,0.7,0.55*f)}
+        pdiam(x,140+Math.cos(an)*r,80+Math.sin(an)*r*0.3-hy,1,[[98,74,54],[170,134,96]])}
+      for(let i=0;i<8;i++){const ox=(m21H(i,9)-0.5)*140*k,oy=-age*30-6*m21H(i,4);bdisc(x,140+ox,72+oy,5+8*k,PAL.dust,0.7,0.55*f)}
       pxOut(c,SX(e.x),e.y-6+shy);if(age<0.2)bloom(SX(e.x),e.y+shy,170,[255,220,160],0.35*(1-age/0.2),0.35)}
     if(e.k==='rain2'&&age<1.0)m21Rain(e,age,SX,shy)}}
 // 劍：刀身三色（亮緣/中/暗緣）、護手、握柄、柄頭
@@ -260,7 +260,7 @@ function m21Bag(inp){const c=UI.conf;const modal=c&&!c[2];bagUI(inp&&!modal);if(
 function m21Tabs(npc){if(!npc)return [['設定','set']];const T0=[['強化','forge']];if(npc==='cat')T0.push(['抽裝備','draw']);T0.push(['重洗刻印','rr'],['賦魔繼承','inh'],['品階提升','up']);return T0}
 // 數字（Page 有寫）
 const INH={sh:8,g:12000,rate:70};
-const UPG={1:{to:2,sh:25,g:40000,rate:25,pity:4},2:{to:4,sh:70,g:150000,rate:10,pity:8},3:{to:4,sh:60,g:120000,rate:12,pity:7}};
+const UPG={1:{to:2,sh:25,g:40000,rate:33,pity:4},2:{to:4,sh:70,g:150000,rate:13,pity:8},3:{to:4,sh:60,g:120000,rate:16,pity:7}};   // 第五版：祭品＝同一品階或與提升後同一色，成功率 ×1.3（33／13／16／8）
 const colOf=r=>r===1?'g':r===2||r===3?'b':r===4?'p':'w';
 function m21Clone(it){return JSON.parse(JSON.stringify(it))}
 function m21Sum(it,x,y,w,title){if(title)T(title,x,y-16,FN(14),[214,172,84],2,[0,0,0],'lm');rrect(x-6,y-4,x+w,y+214,8,'rgba(20,14,10,0.6)','rgba(150,120,70,0.7)',1);
@@ -271,7 +271,7 @@ function m21Sum(it,x,y,w,title){if(title)T(title,x,y-16,FN(14),[214,172,84],2,[0
 function m21Cands(){const k=UI.kind,A=UI.A&&invItem(UI.A);const all=SAVE.inv;
   if(UI.foc!=='B'||!A){if(k==='inh')return all;if(k==='up')return all.filter(i=>UPG[i.r]);return all}
   if(k==='inh')return all.filter(i=>i.t===A.t&&i.id!==A.id&&i.rune&&!isEq(i));
-  if(k==='up'){const to=UPG[A.r].to;return all.filter(i=>i.t===A.t&&i.id!==A.id&&!isEq(i)&&colOf(i.r)===colOf(to))}return []}
+  if(k==='up'){const to=UPG[A.r].to;return all.filter(i=>i.t===A.t&&i.id!==A.id&&!isEq(i)&&i.r===A.r)}return []}
 function m21Grid(inp,L){const x0=400,y0=168,z=44,cols=16,rows=2;UI.gs=clamp(UI.gs||0,0,Math.max(0,L.length-1));const pg=Math.floor(UI.gs/(cols*rows))*cols*rows;
   for(let i=0;i<cols*rows;i++){const it=L[pg+i];const x=x0+(i%cols)*46,y=y0+Math.floor(i/cols)*46;rrect(x,y,x+z,y+z,5,'rgba(40,30,24,0.85)','rgba(150,120,70,0.6)',1);
     if(it){gearCard(it,x+1,y+1,z-2,pg+i===UI.gs);if(it.id===UI.A||it.id===UI.B)T(it.id===UI.A?'A':'B',x+4,y+z-8,FN(12),[255,255,120],2,[0,0,0],'lm')}
@@ -288,7 +288,7 @@ function m21SmithUI(inp){const k=UI.kind;const A=UI.A&&invItem(UI.A),B=UI.B&&inv
   T(`刻印碎片 ${SAVE.shards}　金幣 ${SAVE.gold.toLocaleString('en-US')}`,1140,148,FN(15),[255,226,120],2,[0,0,0],'rm');
   m21Grid(inp,m21Cands());
   if(k!=='rr'){const fx=[[400,'A 目標'],[560,'B 材料']];fx.forEach(([x,l],i)=>{const on=(UI.foc||'A')===(i?'B':'A');if(btn(x,268,x+150,296,(on?'▶ ':'')+l,true,on?[255,236,150]:null)&&inp){UI.foc=i?'B':'A';UI.gs=0}});
-    T(k==='inh'?'A＝要拿到符文的新裝備；B＝同部位、要被拆掉符文的舊裝備（會消耗）':'A＝要升級的裝備；B＝同部位、目標顏色的祭品（會消耗）',720,282,FN(13),[220,210,190],2,[0,0,0],'lm')}
+    T(k==='inh'?'A＝要拿到符文的新裝備；B＝同部位、要被拆掉符文的舊裝備（會消耗）':'A＝要升級的裝備；B＝同部位，同一品階或與提升後同一色的祭品（會消耗）',720,282,FN(13),[220,210,190],2,[0,0,0],'lm')}
   if(k==='rr')m21RR(inp,A);else if(k==='inh')m21Inh(inp,A,B);else m21Up(inp,A,B);
   if(UI.msg&&performance.now()-UI.msg[1]<2200)T(UI.msg[0],770,648,FS(17),UI.msg[2]||[150,255,150],2,[0,0,0],'mm');
   if(UI.res2){const age=(performance.now()-UI.res2.t0)/1000;if(age<1.6)m21Burst(UI.res2,age);else UI.res2=null}
@@ -300,10 +300,10 @@ function m21RR(inp,A){m21Sum(A,400,318,330,'目前');if(!A){T('先從上面選�
   rows.forEach((r,i)=>{const y=330+i*40;const on=i===UI.rsel;let txt;if(r[0]==='line'){const [id,v]=A.lines[r[1]];const L=LINES.find(l=>l[0]===id);txt=`詞條：${L[1]} +${v}%`}else txt=A.rune?`符文：${A.rune.n}`:'符文：（無）→ 加一顆';
     if(btn(760,y,1140,y+34,(on?'▶ ':'')+txt,true,on?[255,236,150]:null)&&inp)UI.rsel=i});
   const r=rows[UI.rsel];const cost=r[0]==='line'?RR_LINE:RR_RUNE;const pool=r[0]==='line'?LINES.filter(l=>!((A.t==='r')&&l[0]==='crit')&&!A.lines.some((x,j)=>x[0]===l[0]&&j!==r[1])).map(l=>l[1]):Object.keys(RUNES).filter(n=>RUNES[n][0].includes(A.t)&&RUNES[n][3]!=='j');
-  const y2=330+rows.length*40+6;T('之後：從這些隨機抽一個（數值也隨機）',760,y2,FN(13),[200,190,170],2,[0,0,0],'lm');wrapT(pool.join('、')+(r[0]==='rune'?'（另有 6% 是搞笑符文）':''),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
+  const y2=330+rows.length*40+6;T('之後：從這些隨機抽一個（數值也隨機）',760,y2,FN(13),[200,190,170],2,[0,0,0],'lm');wrapT(pool.join('、'),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
   if((btn(760,596,1140,636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
     if(r[0]==='line'){const pk=RCH(pool),L=LINES.find(l=>l[1]===pk);const ls=A.t==='w'?1:LSC;A.lines[r[1]]=[L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*ls*10)/10)];UI.msg=[`新詞條：${L[1]} +${A.lines[r[1]][1]}%`,performance.now()]}
-    else{const g=A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),RUNES[A.rune.n][3]==='j'?[255,150,200]:null]}
+    else{const g=A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),null]}
     sfx('crit',0.4);calcGS();m2Save()}}
 // 賦魔繼承：B 的符文 → A（同部位）。B 一定消耗；成功率 70%
 function m21Inh(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318,230,'B 材料（會消耗）');let P=null;if(A&&B&&B.rune){P=m21Clone(A);P.rune=m21Clone(B.rune)}m21Sum(P,880,318,260,'成功後的 A');
@@ -312,7 +312,7 @@ function m21Inh(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318,230,'
   const ok=A&&B&&B.rune&&A.t===B.t;if((btn(640,592,1140,636,`繼承（碎片 ${INH.sh}＋${INH.g.toLocaleString('en-US')} 金幣）`,!!ok,[200,150,255])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當材料',performance.now()];return}if(!m21Pay(INH.sh,INH.g))return;
     const win=Math.random()*100<INH.rate;SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;if(win){A.rune=m21Clone(B.rune);UI.msg=[`繼承成功！${A.rune.n} 移到 ${itName(A)}`,performance.now()];sfx('crit',0.5)}else{UI.msg=['繼承失敗……材料消失了',performance.now(),[255,160,140]];sfx('clank',0.5)}
     UI.res2={ok:win,t0:performance.now(),it:A,txt:win?'繼承成功':'繼承失敗'};calcGS();m2Save()}}
-// 品階提升：綠→藍(★2)、藍→紫；祭品＝同部位、目標顏色；失敗不毀裝（祭品消耗）、保底
+// 品階提升：綠→藍(★2)、藍→紫；祭品＝同部位，而且是同一品階或與提升後同一色（第五版）；失敗不毀裝（祭品消耗）、保底
 function m21UpPreview(A){const U=UPG[A.r];if(!U)return null;const P=m21Clone(A);const k=RAR[U.to].sc/RAR[A.r].sc;P.r=U.to;
   if(P.t==='w'){P.lo=Math.round(A.lo*k*(U.to===4?1.1:1));P.hi=Math.round(A.hi*k)}else{P.v=Math.round(A.v*k*10)/10;if(A.v2!=null)P.v2=Math.round(A.v2*k*10)/10}
   P.lines=A.lines.map(([id,v])=>[id,Math.round(v*1.25*10)/10]);if(P.rune&&RUNES[P.rune.n]&&RUNES[P.rune.n][3]!=='j')P.rune.g=Math.max(0,P.rune.g-1);return P}
@@ -320,7 +320,7 @@ function m21Up(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318,230,'B
   if(!A){return}const U=UPG[A.r];if(!U){T('只有 綠／藍 色裝備可以提升',640,560,FN(14),[255,190,140],2,[0,0,0],'lm');return}
   const p=(A.upP||0);const sure=p>=U.pity;T(`成功率 ${U.rate}%　保底 ${p}/${U.pity}${sure?'（下次必成功）':''}　失敗：A 不會壞、祭品消耗、保底 +1`,640,556,FN(14),sure?[255,210,90]:[255,190,140],2,[0,0,0],'lm');
   if(P&&RAR[U.to].ln>A.lines.length)T('成功時另外加 1 條隨機詞條',400,556,FN(13),[150,230,255],2,[0,0,0],'lm');
-  const ok=A&&B&&B.t===A.t&&colOf(B.r)===colOf(U.to);if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
+  const ok=A&&B&&B.t===A.t&&B!==A&&B.r===A.r;if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
     SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;const win=sure||Math.random()*100<U.rate;
     if(win){const Pv=m21UpPreview(A);Object.assign(A,Pv);A.upP=0;if(RAR[A.r].ln>A.lines.length){const pool=LINES.filter(l=>!(A.t==='r'&&l[0]==='crit')&&!A.lines.some(x=>x[0]===l[0]));if(pool.length){const L=RCH(pool);A.lines.push([L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*(A.t==='w'?1:LSC)*10)/10)])}}
       if(A.t==='w'&&!A.el)A.el=RCH(Object.keys(ELS));UI.msg=[`品階提升成功！${RAR[A.r].n} ${RAR[A.r].st}`,performance.now(),[255,220,120]];sfx('crit',0.6)}
@@ -401,7 +401,7 @@ function m21Step(dt){const s=S0,t=s.t,P=s.P;m21StepFx(dt);const D=DIF();
   if(press(['KeyT'])&&mode==='play'&&!paused){if(SAVE.tf)m21Transform(0);else m21Toast('在背包（I）使用變身藥水：U 搗蛋鬼／Y 惡魔貓')}
   if(SAVE.tf&&S0.P&&S0.P.dead)m21Transform(0,true);
   for(const m of s.mobs){if(m.gone)continue;
-    if(m.polyU){if(t<m.polyU&&!m.dying){if(m.state==='walk'){m.state='stun';m.stun=m.polyU;m.vx=0}m.wind=0}else{m.skin=m.skin0;m.skin0=null;m.polyU=0;puff(m.x,m.y-40,8,[240,240,240],40,0.4,3)}}
+    if(m.polyU){if(t<m.polyU&&!m.dying){if(m.state==='walk'){m.state='stun';m.stun=m.polyU;m.vx=0}else if(m.state==='stun'&&m.stun<m.polyU)m.stun=m.polyU;m.wind=0}else if(!m.dying&&t>=m.polyU){m.skin=m.skin0;m.skin0=null;m.polyU=0;puff(m.x,m.y-40,8,[240,240,240],40,0.4,3)}}   // 第五版：空中一直是羊；被這一下打死的也維持羊的樣子至消失（不再在計時結束時變回去）
     if(m.fearU){if(t<m.fearU&&!m.dying&&m.state==='stun'){if(t>(m.fearN||0)){m.fearN=t+0.35;m.fdir=-(m.fdir||1)}m.vx=m.fdir*150;m.y=clamp(m.y+Math.sin(t*9+m.id)*40*dt,YMIN,YMAX)}else if(t>=m.fearU)m.fearU=0}}
   for(const b of s.bans||[]){if(b.used)continue;for(const m of s.mobs){if(m.gone||m.dying||m.kind==='boss'||m.kind==='pillar')continue;if(Math.abs(m.x-b.x)<26&&Math.abs(m.y-b.y)<16&&m.state==='walk'){b.used=t;m.state='stun';m.stun=t+0.8;m.vx=m.face*-200;m.dizzy=t+0.8;proc('滑倒',[255,220,60],'蕉');sfx('jump',0.3);break}}}
   s.bans=(s.bans||[]).filter(b=>!b.used||t-b.used<0.4);if(s.bans.length>6)s.bans.shift();
@@ -437,7 +437,7 @@ window.m2OnHit=(o=>(m,mv,v,crit,hy)=>{o(m,mv,v,crit,hy);if(mv==='pet'||mv==='thu
   if(m.kind==='boss'||m.dying)return;
   if(GS.fear&&rnd()<GS.fear&&!m.polyU){m.fearU=t+1;m.state='stun';m.stun=t+1;m.fdir=Math.sign(m.x-s.P.x)||1;proc('嚇破膽',[200,160,255],'嚇')}
   const pk=GS.sheep&&rnd()<GS.sheep?['sheep',2]:GS.mouse&&rnd()<GS.mouse?['mouse',1.5]:null;
-  if(pk&&!m.polyU){m.skin0=m.skin||null;m.skin=pk[0];m.polyU=t+pk[1];m.state='stun';m.stun=m.polyU;m.vx=0;s.fx.push({k:'poof',x:m.x,y:m.y,t0:t});proc(pk[0]==='sheep'?'變羊術':'變鼠術',[255,200,230],pk[0]==='sheep'?'羊':'鼠')}})(window.m2OnHit);
+  if(pk&&!m.polyU){m.skin0=m.skin||null;m.skin=pk[0];m.polyU=t+pk[1];m.wind=0;if(m.state==='air'||m.h>0){m.state='air';m.vx*=0.5}else if(m.state!=='down'){m.state='stun';m.stun=m.polyU;m.vx=0}s.fx.push({k:'poof',x:m.x,y:m.y-m.h,t0:t});s.dmg.push({t,x:m.x,y:m.y-m.h-170,v:0,label:pk[0]==='sheep'?'咩～':'吱～',zero:true,lc:[255,200,230]});proc(pk[0]==='sheep'?'變羊術':'變鼠術',[255,200,230],pk[0]==='sheep'?'羊':'鼠')}})(window.m2OnHit);
 // 律動：放技能後機率返還 1 節奏
 window.m2Act=(o=>type=>{o(type);if(['wind','slam','stab'].includes(type)&&GS.rhret&&rnd()<GS.rhret)setTimeout0(0.35,()=>{const P=S0.P;if(P.rh<RHMAX){P.rh++;proc('律動',[230,80,60],'律')}})})(window.m2Act);
 // 臭襪子
@@ -454,10 +454,34 @@ const SHEEPPX=(()=>{const P={o:[40,34,40],w:[246,244,236],W:[214,210,200],s:[170
 const MOUSEPX=(()=>["..........oo","...oooo..oPPo",".oGGGGGo.oGo.","oGgggggGGGGoo","oGggggggGGGeo","oGGgggggGGGGo",".oGGGGGGGGoo.","rr.o.o..o.o..","r............"])();
 const PIXC={};
 function m21PixSpr(key,S,P){if(PIXC[key])return PIXC[key];const w=Math.max(...S.map(r=>r.length)),h=S.length;const [c,x]=mk(w,h);S.forEach((r,y)=>{for(let i=0;i<r.length;i++){const col=P[r[i]];if(col){x.fillStyle=rgb(col);x.fillRect(i,y,1,1)}}});return PIXC[key]=c}
+const SHEEPART={ready:0,img:{},foot:[48,84],roll:[48,56]};
+(function(){const acts={idle:4,walk:4,hurt:2,launch:2,roll:4,fall:2,down:4,rise:2};let n=0,ok=0;
+  for(const a in acts)for(let i=0;i<acts[a];i++){const k=a+'_'+(i<10?'0':'')+i,im=new Image();n++;
+    im.onload=()=>{SHEEPART.img[k]=im;ok++;if(ok===n)SHEEPART.ready=1};im.onerror=()=>{ok++;if(ok===n)SHEEPART.ready=1};
+    im.src='sheep/frames_96x96/'+k+'.png'}
+})();
+window.m21SheepPose=function(m,t){
+  if(m.state==='down'||(m.dying&&m.state!=='air')){
+    if(!m.dying&&m.getup&&(m.getup-t)<0.35&&(m.getup-t)>0)return 'sheep_rise'+((m.getup-t)<0.18?'01':'00');
+    return 'sheep_down'+['00','01','02','03'][Math.floor(t/0.35)%4]}
+  if(m.state==='air'){
+    if(!m.bounced&&m.vh>80)return 'sheep_launch'+(m.h>80?'01':'00');
+    if(m.h>30)return 'sheep_roll'+['00','01','02','03'][Math.floor(((m.rot||0)/90)%4+4)%4];
+    return 'sheep_fall'+(m.vh<0?'01':'00')}
+  if(t<(m.flash||0))return 'sheep_hurt'+(Math.floor(t*8)%2?'01':'00');
+  if(m.state==='walk'&&m.moving)return 'sheep_walk'+['00','01','02','03'][Math.floor(t/0.14)%4];
+  return 'sheep_idle'+['00','01','02','03'][Math.floor(t/0.22)%4]};
 window.spr=(o=>(n,sx,sy,op={})=>{if(n.startsWith('sheep_')||n.startsWith('mouse_')){const sh=n[0]==='s';
-    const c=sh?m21PixSpr('sheep',SHEEPPX,{o:[40,34,40],w:[246,244,236],W:[214,210,200],s:[170,164,156],f:[60,50,56],F:[110,96,100],p:[240,170,180]})
-      :m21PixSpr('mouse',MOUSEPX,{o:[36,30,34],G:[120,116,124],g:[170,166,172],P:[240,160,170],e:[20,16,20],r:[230,150,160]});
-    const z=sh?5:4,t=S0.t,hop=Math.floor(t/0.18)%2;X.save();X.imageSmoothingEnabled=false;X.translate(Math.round(sx),Math.round(sy+(op.dy||0)*SS));if(op.flip)X.scale(-1,1);
+    if(sh){const key=(n.match(/^sheep_([a-z]+_?\d*)$/)||[])[1]||n.slice(6);let im=SHEEPART.img[key];
+      if(!im){const m2=n.match(/^sheep_([a-z]+)(\d+)$/);if(m2)im=SHEEPART.img[m2[1]+'_'+String(+m2[2]).padStart(2,'0')]}
+      if(!im){const acts=['idle_00','walk_00','hurt_00','launch_00','roll_00','fall_00','down_00','rise_00'];
+        for(const a of acts)if(n.indexOf(a.split('_')[0])>=0){im=SHEEPART.img[a];break}im=im||SHEEPART.img.idle_00}
+      if(!im||!im.width)return;const sc=typeof SS==='number'?SS:2;const roll=n.indexOf('roll')>=0;const ax=roll?SHEEPART.roll[0]:SHEEPART.foot[0],ay=roll?SHEEPART.roll[1]:SHEEPART.foot[1];
+      X.save();X.imageSmoothingEnabled=false;X.translate(Math.round(sx),Math.round(sy+(op.dy||0)*sc));if(op.flip)X.scale(-1,1);
+      const dx=-ax*sc,dy=-ay*sc;X.drawImage(im,dx,dy,96*sc,96*sc);
+      if(op.flash){X.globalCompositeOperation='lighter';X.globalAlpha=0.5;X.drawImage(im,dx,dy,96*sc,96*sc)}X.restore();return}
+    const c=m21PixSpr('mouse',MOUSEPX,{o:[36,30,34],G:[120,116,124],g:[170,166,172],P:[240,160,170],e:[20,16,20],r:[230,150,160]});
+    const z=4,t=S0.t,hop=Math.floor(t/0.18)%2;X.save();X.imageSmoothingEnabled=false;X.translate(Math.round(sx),Math.round(sy+(op.dy||0)*SS));if(op.flip)X.scale(-1,1);
     X.drawImage(c,-c.width*z/2,-c.height*z-hop*3,c.width*z,c.height*z);if(op.flash){X.globalCompositeOperation='lighter';X.globalAlpha=0.5;X.drawImage(c,-c.width*z/2,-c.height*z-hop*3,c.width*z,c.height*z)}X.restore();return}
   return o(n,sx,sy,op)})(window.spr);
 // 怪物身上的 m.h 是空中高度；在 drawWorld 傳進來的 sy=m.y-m.h+shy（腳底），所以上面直接畫在腳底上方
@@ -476,7 +500,7 @@ function m21DrawJoke(SX,shy){const s=S0,t=s.t;
     if(e.k==='bolt'&&age<0.32){const k=age/0.32;const sx=SX(e.x),y0=e.top+shy,y1=e.y+shy;const [c,x]=pxc(24,Math.ceil((y1-y0)/PXS)+4);const h=c.height;let px=12;
       for(let y=0;y<h-2;y+=3){const nx=12+Math.round((m21H(y,Math.floor(age*30))-0.5)*10);const a=Math.min(px,nx),b=Math.max(px,nx);x.fillStyle=rgb([90,80,220]);x.fillRect(a-2,y,b-a+5,4);x.fillStyle=rgb([170,190,255]);x.fillRect(a-1,y,b-a+3,3);x.fillStyle=rgb([255,255,255]);x.fillRect(a,y+1,b-a+1,1);px=nx}
       bdisc(x,12,h-3,6,[[90,80,220],[170,190,255],[255,255,255]],0.5,1);X.save();X.imageSmoothingEnabled=false;X.globalAlpha=1-k;X.drawImage(c,sx-c.width*PXS/2,y0,c.width*PXS,h*PXS);X.restore();bloom(sx,y1,80,[160,170,255],0.5*(1-k),0.5)}
-    if(e.k==='ctr'&&age<0.45){const k=age/0.45;const [c,x]=pxc(130,50);bring(x,65,30,10+50*k,8*(1-k)+2,PAL.ember.concat([[255,236,190]]),0.4,1-k);for(let i=0;i<10;i++){const an=i/10*Math.PI*2;pspark(x,65+Math.cos(an)*(14+50*k),30+Math.sin(an)*(5+20*k),[255,255,255],[255,170,70],i%3===0)}pxOut(c,SX(e.x),e.y+shy-10)}}}
+    if(e.k==='ctr'&&age<0.45){const k=age/0.45;const [c,x]=pxc(200,100);bring(x,100,55,10+50*k,8*(1-k)+2,PAL.ember.concat([[255,236,190]]),0.4,1-k);for(let i=0;i<10;i++){const an=i/10*Math.PI*2;pspark(x,100+Math.cos(an)*(14+50*k),55+Math.sin(an)*(5+20*k),[255,255,255],[255,170,70],i%3===0)}pxOut(c,SX(e.x),e.y+shy-10)}}}
 window.drawM2Fx=(o=>(SX,shy)=>{o(SX,shy);m21DrawJoke(SX,shy)})(window.drawM2Fx);
 // ---------- 新部位圖示（褲子／鞋子／項鍊），衣服沿用舊盔甲、戒指沿用舊飾品 ----------
 window.gearIconC=(o=>it=>{if(it.t==='b')return o(Object.assign({},it,{t:'a',id:'b'}));if(it.t==='r')return o(Object.assign({},it,{t:'c'}));if(it.t==='w'||it.t==='a'||it.t==='c')return o(it);

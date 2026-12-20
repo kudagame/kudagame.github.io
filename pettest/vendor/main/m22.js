@@ -37,6 +37,17 @@ window.m21Pot=(o=>kind=>{if(HEROK==='kudas')return o(kind);const k=kind==='tfpot
   if(s){s.log.push([s.t,'tfpot'+(k===2?'2':''),`獲得 ${TFS[k].pot}（已送到苦達斯的背包）`]);proc('稀有掉落',k===2?[170,40,60]:[150,70,200],'變');sfx('crit',0.4)}m2Save()})(window.m21Pot);
 window.m21Transform=(o=>(k,q)=>{if(HEROK!=='kudas'&&k){m21Toast('變身藥水只有苦達斯能用');return}return o(k,q)})(window.m21Transform);
 window.m2Assets=(o=>()=>[...o(),'inn','bardpor','kudash','kudasg','archerpor','archerh','archerg','healpor','healh','healg'])(window.m2Assets);
+// ==== bd4 詩人頭像隨機 START
+// 頭像 A–D 四組（a/bardh_X、bardg_X、bardpor_X）：每次載入（開頁／重新整理）隨機挑一組，整個遊玩過程固定不換（同一畫面不會閃）。
+// 任一張沒載到 → 保留原本的 bardh/bardg/bardpor。window.__bardPor 可看這次挑到哪組（'A'..'D' 或 'old'）。
+{const V=['A','B','C','D'];
+window.m2Assets=(o=>()=>[...o(),...V.flatMap(v=>['bardh_'+v,'bardg_'+v,'bardpor_'+v])])(window.m2Assets);
+window.m2Load=(o=>async function(){const r=await o.apply(this,arguments);
+  try{const v=V[Math.floor(Math.random()*V.length)],ok=n=>IMG[n]&&IMG[n].naturalWidth>0;
+    if(['bardh_','bardg_','bardpor_'].every(p=>ok(p+v))){IMG.bardh_old=IMG.bardh;IMG.bardg_old=IMG.bardg;IMG.bardpor_old=IMG.bardpor;
+      IMG.bardh=IMG['bardh_'+v];IMG.bardg=IMG['bardg_'+v];IMG.bardpor=IMG['bardpor_'+v];window.__bardPor=v}else window.__bardPor='old'}catch(e){window.__bardPor='old'}
+  return r})(window.m2Load);}
+// ==== bd4 詩人頭像隨機 END
 window.__m22={save:()=>SAVE,sw:k=>m22Switch(k),hero:()=>HEROK,char:k=>m22Char(k)};
 // ==== b_sel.js
 // ---------- 角色選擇（封面 → 選角 → 任務旅店） ----------
@@ -107,8 +118,8 @@ window.mapInput=function(){if(press(['ArrowLeft','KeyA'])||GPP.l)INN.spot=Math.m
 function questUI(inp){const t=performance.now()/1000;woodPanel(60,40,1220,680);T('任務板',640,82,FS(34),[255,236,200],3,[60,20,10],'mm');
   // 軟木板底
   rrect(90,110,1190,560,8,'rgb(150,104,58)','rgb(70,44,22)',3);for(let i=0;i<60;i++){const x=100+m21H(i,1)*1080,y=120+m21H(i,2)*430;X.fillStyle=i%2?'rgba(110,72,36,0.6)':'rgba(186,140,84,0.5)';X.fillRect(Math.round(x),Math.round(y),3,3)}
-  for(let i=1;i<=NST;i++){const st=STG[i],un=stUnlocked(i),sel=MAPT.sel===i,cl=CL(i);const cx=170+(i-1)*235,cy=330+((i%2)?-12:14),rot=(m21H(i,7)-0.5)*0.08;
-    X.save();X.translate(cx,cy);X.rotate(rot);const w=200,h=sel?316:300;X.fillStyle='rgba(40,20,8,0.4)';X.fillRect(-w/2+6,-h/2+8,w,h);
+  for(let i=1;i<=NST;i++){const st=STG[i],un=stUnlocked(i),sel=MAPT.sel===i,cl=CL(i);const q0=130,q1=1150,cx=q0+(NST<=1?0:(q1-q0)*(i-1)/Math.max(1,NST-1)),cy=330+((i%2)?-12:14),rot=(m21H(i,7)-0.5)*0.08;
+    X.save();X.translate(cx,cy);X.rotate(rot);const w=NST>=6?176:200,h=sel?316:300;X.fillStyle='rgba(40,20,8,0.4)';X.fillRect(-w/2+6,-h/2+8,w,h);
     X.fillStyle=un?(sel?'rgb(250,236,196)':'rgb(232,214,170)'):'rgb(150,140,120)';X.fillRect(-w/2,-h/2,w,h);X.fillStyle='rgba(180,150,100,0.35)';X.fillRect(-w/2,h/2-12,w,12);X.fillRect(-w/2,-h/2,6,h);
     if(IMG[st.bg]&&IMG[st.bg].width){X.save();X.globalAlpha=un?1:0.35;X.drawImage(IMG[st.bg],-w/2+14,-h/2+44,w-28,96);X.restore();X.strokeStyle='rgb(90,60,30)';X.lineWidth=2;X.strokeRect(-w/2+14,-h/2+44,w-28,96)}
     T(st.n,0,-h/2+24,FS(22),un?[90,40,20]:[90,80,70],0,[0,0,0],'mm');

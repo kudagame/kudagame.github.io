@@ -105,6 +105,10 @@
     for (const e of list) {
       seen.add(e.id); let m = MCH.PX.get(e.id);
       const kind = e.kind === 'boss' ? 'boss' : e.kind === 'cage' ? 'pillar' : 'sword';
+      // 2026-12-20 籠子打不破的真正原因：鐵籠代理柱被大招（例如跺地）一下打掉超過 60000 HP 時，主遊戲 hitMob 會呼叫 mobDie → 代理柱被標成 dying；
+      // 主遊戲只在 stepWaves 把 dying 的柱子移除，而救援關不跑 stepWaves，所以這根代理柱永遠是 dying，之後所有招式都跳過它 → 籠子永遠打不破（玩家看到的打擊火花其實是招式本身的特效）。
+      // 籠子還在清單上＝還沒打開，代理柱就必須一直可以被打：每次同步都清掉 dying，已被移除的就重建。
+      if (kind === 'pillar' && m && m.gone && MCH.PX.get(e.id) === m) { MCH.PX.delete(e.id); m = null }
       if (!m || m.gone) { m = mob(kind, e.x, e.y); m.__px = e.id; m.__k = e.kind; m.enter = false; m.state = 'walk'; m.face = e.face || -1; s.mobs.push(m); MCH.PX.set(e.id, m) }
       const react = kind === 'sword' && m.state !== 'walk';
       if (!react) { m.x = e.x; m.y = e.y; m.face = e.face || m.face }
@@ -113,7 +117,7 @@
       if (kind === 'pillar') { const hy = s.P.y; m.y = Math.abs(hy - e.y) <= 96 ? hy : e.y }
       else m.y = e.y;
       m.__head = e.head || 0; m.__name = e.name || ''; m.str = !!e.elite;
-      if (kind === 'pillar') { m.hp = m.hpmax = 60000; m.rise = -9 }
+      if (kind === 'pillar') { m.dying = false; m.hp = m.hpmax = 60000; m.rise = -9 }
       else { m.hpmax = Math.max(1, e.max); if (!m.dying) m.hp = e.hp }
       m.__hp0 = m.hp;
     }

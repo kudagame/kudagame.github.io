@@ -52,7 +52,8 @@ function w3Step(dt){const s=S0,b=s.boss,m=b.m,t=s.t,P=s.P;w3Tele(dt);if(m.gone||
   const dh=Math.max(0,b.lastHp-m.hp);b.lastHp=m.hp;
   if(dh>0&&!b.atk&&t-b.hurtT>1.1&&t>=b.stagU&&t-b.enterT>2){b.hurtT=t}
   if(sc&&b.stagU>0&&t>=b.stagU&&b.brk<=0){b.brk=1;b.nextAtk=t+0.8}   // W3：先補滿破防條再扣（原本順序會在暈完的同一格又破防＝連續暈）
-  if(sc&&t>=b.stagU){const pun=b.atk&&b.atk.pun&&t>=b.atk.pun;b.brk-=dh/(m.hpmax*(b.brkK||W3B.sc.brkK))*(pun?2:1);
+  if(sc&&t>=b.stagU){const pun=b.atk&&b.atk.pun&&t>=b.atk.pun;b.brk-=dh/(m.hpmax*(b.brkK||W3B.sc.brkK))*(pun?2:1)*(window.BRKDW!=null?window.BRKDW:1);   // 第四版：傷害只算一部分，主要靠招式破防值（_break.js）
+   
     if(b.brk<=0){b.brk=0;b.brkK=Math.min(W3B.sc.brkMax,(b.brkK||W3B.sc.brkK)*W3B.sc.brkUp);b.stagU=t+W3B.sc.stag;b.atk=null;b.lane=null;b.dash=null;s.tele=s.tele.filter(c=>!c.w3);card('破防！','BREAK　'+W3B.sc.stag+' 秒',1.4);proc('破防',[255,210,90],'破');shake(12,0.5);sfx('crit',0.6);puff(m.x,m.y-80,24,[255,170,80],120,0.7,3)}}
   if(sc&&t<b.stagU){m.moving=false;return}
   // 出場
@@ -162,6 +163,14 @@ function w3Die(m){const s=S0,t=s.t,b=s.boss,sc=b.w3==='sc';m.dieT0=t;m.dieT=t+2.
     if(S0.stage==='canyon'){S0.caveOn=true;setTimeout0(2.2,()=>sub('','峽谷盡頭的礦坑入口……走到坑口按 E（或 ↑）進入。',3.8))}
     else{S0.mineDone=true;setTimeout0(2.2,()=>sub('','坑道深處透出微光……往右走 →',3.0))}});
   setTimeout0(0.5,()=>sub(b.name,sc?'嘶……嘶嘶……':'怎麼可能……輸給……',2.2))}
+// 線下第四版修正：被王打死 → 按 Enter「從本區重來」時，m2Retry 只記得「波次都打完了」，於是把出口直接打開（第一關開礦坑口、第二關 mineDone），
+// 王也不會再出來（stepWaves 只在「最後一波剛打完」那一格叫王），玩家往右走就 m2Clear 過關、拿過關獎勵、解鎖下一關。
+// 現在：死的時候王還沒倒（w3b 沒 done）→ 重來時回到王戰（鎖鏡頭、重新叫王、出口關著）；只有王真的倒下才開出口。出口那一步也再擋一次。
+function w3Rearm(st){const n=S0;if(!n||n.stage!==st||!w3St())return;n.wave=WAVES.length;n.waveState='pre';n.toSpawn=[];n.extra=0;n.caveOn=false;n.mineDone=false;n.goT=null;
+  n.w3b={st,t:n.t,retry:1};n.lock=[CAMMAX,CAMMAX];n.cam=CAMMAX;n.P.x=CAMMAX+360;n.pet.x=n.P.x-118;setTimeout0(1.4,()=>w3Spawn())}
+window.m2Retry=(o=>function(){const s=S0;const st=s&&s.stage,pend=!!(s&&!RUN.bonus&&w3St()&&s.wave>=WAVES.length&&!(s.w3b&&s.w3b.done));
+  const r=o.apply(this,arguments);if(pend)try{w3Rearm(st)}catch(e){(window.__err=window.__err||[]).push('w3retry: '+e)}return r})(window.m2Retry);
+window.m2Goto=(o=>function(to){const s=S0;try{if(s&&!RUN.bonus&&w3St()&&(to==='clear'||STGD().endOn===to)&&!(s.w3b&&s.w3b.done)){if(!s.boss)w3Rearm(s.stage);return}}catch(e){}return o.apply(this,arguments)})(window.m2Goto);
 window.__w3={boss:()=>{const s=S0;if(!s||!w3St())return false;s.mobs.forEach(m=>{if(m.kind!=='boss'){m.gone=true}});s.wave=WAVES.length;s.toSpawn=[];s.extra=0;s.waveState='pre';s.w3b={st:s.stage,t:s.t};s.lock=[CAMMAX,CAMMAX];s.cam=CAMMAX;s.P.x=CAMMAX+360;w3Spawn();return true},skill:k=>w3Skill(k),cfg:W3B};
 
 // W2.3→W3：C 平衡（刺蠍 破防 brkK 0.08→0.18、破防 4.5→3.0 秒、每次破防後門檻 ×1.25（最多 0.30）；泥魔像 出招間隔 2.0–3.0→1.3–2.0 秒）

@@ -13,7 +13,7 @@
     if (bootP) return bootP;
     bootP = new Promise((res, rej) => {
       const fr = document.createElement('iframe'); MC.fr = fr; fr.id = 'mcFrame'; fr.title = '主遊戲戰鬥';
-      const mob = QS.get('mob'); fr.src = 'vendor/main/host.html' + (mob != null ? '?mob=' + encodeURIComponent(mob) : '');
+      const mob = QS.get('mob'); fr.src = 'vendor/main/host.html?v=20261220-honeysync' + (mob != null ? '&mob=' + encodeURIComponent(mob) : '');
       fr.setAttribute('allow', 'autoplay; fullscreen'); fr.className = 'mcHide'; document.body.appendChild(fr);
       const to = setTimeout(() => rej(new Error('主遊戲戰鬥模組載入逾時')), 45000);
       fr.addEventListener('load', async () => {

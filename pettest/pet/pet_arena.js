@@ -689,7 +689,7 @@
     } else if (p.arrow) { X.fillStyle = '#1A1016'; X.fillRect(x - 14, p.y - 2, 28, 4) } else { X.fillStyle = '#1A1016'; X.fillRect(x - 7, p.y - 7, 14, 14); X.fillStyle = p.c; X.fillRect(x - 5, p.y - 5, 10, 10) } }
     const W2 = P.MC.H;
     for (const f of A.fx) { const x = f.x - cam, k = f.t / f.life;
-      if (f.k === 'txt') { W2.T(f.s, x, f.y - k * 40, W2.FN(f.big ? 22 : 16), hexRGB(c), 3, [26, 16, 22], 'mm', 1 - k * k) }
+      if (f.k === 'txt') { W2.T(f.s, x, f.y - k * 40, W2.FN(f.big ? 22 : 16), hexRGB(f.c), 3, [26, 16, 22], 'mm', 1 - k * k) }
       if (f.k === 'poof') { X.fillStyle = '#eee'; X.globalAlpha = 1 - k; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const r = 10 + k * 40; X.fillRect(x + Math.cos(a) * r - 6, f.y + Math.sin(a) * r * .6 - 6, 12, 12) } X.globalAlpha = 1 }
       if (f.k === 'pan') P.art.px(X, P.art.PAN, x - 15, f.y - (1 - k) * 60, 3) }
     if (P.drawRescueStageFg) P.drawRescueStageFg(X, A);

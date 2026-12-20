@@ -1138,7 +1138,7 @@ window.__m29={park:m29Park,unpark:m29Unpark};
 // ---------- 旅店 ----------
 window.innHero=(o=>t=>{if(!hlOn())return o(t);const mv=Math.abs(INN.tx-INN.x)>3;return mv?'hl_run'+Math.floor(t/0.08)%8:'hl_idle'+Math.floor(t/0.12)%12})(window.innHero);
 // ---------- 選角：4 張卡 ----------
-CHS.ks.push('heal');
+/* W4：夾夾退出選角 */
 CHINFO.heal={col:[230,190,90],tag:['治癒師：用生命連結纏住敵人，持續傷害＋回血','打中就回血（慈悲之觸）；信仰越高治療越強','J 普攻 4 段・K 生命連結・L 幻痛・↓K 生命脈動','↓L 防護・K+L 召喚輝光・J+K 天使之翼'],
   poses:['hl_idle0','hl_idle4','hl_atk1_1','hl_atk1_3','hl_atk2_2','hl_atk2_4','hl_atk3_3','hl_link2','hl_link4','hl_link5','hl_link7','hl_idle8']};
 window.drawPor=(o=>(k,x,y,z,on,dim)=>{if(k!=='heal')return o(k,x,y,z,on,dim);const im=IMG.healpor;X.save();X.imageSmoothingEnabled=false;if(dim)X.globalAlpha=0.45;
@@ -1147,7 +1147,7 @@ const m29AstOpts=k=>CHS.ks.filter(q=>q!==k&&q!=='heal');
 window.drawChsel3=function(){const t=performance.now()/1000,age=(performance.now()-CHS.t0)/1000;X.fillStyle='#000';X.fillRect(0,0,W,H);X.save();X.globalAlpha=0.5;X.drawImage(IMG.titlebg,0,0,W,H);X.restore();
   X.fillStyle='rgba(10,6,4,0.5)';X.fillRect(0,0,W,H);
   T('選擇角色',640,44,FS(40),[255,236,200],4,[60,20,10],'mm');T('裝備、背包、強化、關卡進度、等級各自獨立；金幣與旅店倉庫共用',640,84,FN(15),[230,214,180],2,[0,0,0],'mm');
-  const n=CHS.ks.length;if(CHS.sel>=n)CHS.sel=0;CHS.ks.forEach((k,i)=>{const cx=160+i*320,x0=cx-150,x1=cx+150,y0=108,y1=624,sel=CHS.sel===i,I=CHINFO[k],H_=HERO[k];const hov=MOUSE&&inBox(MOUSE,[x0,y0,x1,y1]);
+  const n=CHS.ks.length;if(CHS.sel>=n)CHS.sel=0;CHS.ks.forEach((k,i)=>{const cx=Math.round(640+(i-(n-1)/2)*320),x0=cx-150,x1=cx+150,y0=108,y1=634,sel=CHS.sel===i,I=CHINFO[k],H_=HERO[k];const hov=MOUSE&&inBox(MOUSE,[x0,y0,x1,y1]);
     rrect(x0,y0,x1,y1,16,sel?'rgba(40,24,16,0.95)':'rgba(20,14,12,0.86)',sel?'rgb(255,226,140)':hov?'rgb(214,172,84)':'rgba(150,120,70,0.7)',sel?4:2);
     if(sel){X.save();X.globalAlpha=0.18+0.08*Math.sin(t*4);X.fillStyle=rgb(I.col);X.fillRect(x0+8,y0+8,x1-x0-16,232);X.restore()}
     X.save();X.fillStyle='rgba(0,0,0,0.35)';X.beginPath();X.ellipse(cx,y0+222,84,12,0,0,Math.PI*2);X.fill();X.restore();
@@ -1157,11 +1157,11 @@ window.drawChsel3=function(){const t=performance.now()/1000,age=(performance.now
     T(H_.n,cx,y0+256,FS(28),sel?[255,244,214]:[210,200,190],3,[0,0,0],'mm');T(H_.job+`　HP ${H_.hp.toLocaleString('en-US')}`,cx,y0+286,FN(15),[255,214,140],2,[0,0,0],'mm');
     let yy=y0+312;I.tag.forEach((l,j)=>{for(const w of wrapT(l,FN(12),278)){T(w,cx,yy,FN(12),j?[220,212,200]:[255,236,190],2,[0,0,0],'mm');yy+=17}});
     const p=m22Prog(k);const wn=p.w?itName(p.w)+(p.c.slot&&p.c.slot.e?' +'+p.c.slot.e:''):'（沒有武器）';
-    rrect(x0+10,y0+404,x1-10,y0+430,8,'rgba(0,0,0,0.45)','rgba(214,172,84,0.5)',1);T(`Lv.${p.c.lv||1}　通關 ${p.n}/${NST}　${wn}`,cx,y0+417,FN(12),[255,255,255],2,[0,0,0],'mm');
-    const a=astOf(k),opts=m29AstOpts(k);T('援助（V）',x0+14,y0+452,FS(14),[170,240,150],2,[0,0,0],'lm');
-    const gap=opts.length>=3?88:120;opts.forEach((q,j)=>{const px=x0+14+j*gap,py=y0+466,on=a===q;drawPor(q,px,py,28,on,!on);T(AST_N[q],px+34,py+14,FN(12),on?[255,244,214]:[160,150,140],2,[0,0,0],'lm');
+    rrect(x0+10,y0+386,x1-10,y0+412,8,'rgba(0,0,0,0.45)','rgba(214,172,84,0.5)',1);T(`Lv.${p.c.lv||1}　通關 ${p.n}/${NST}　${wn}`,cx,y0+399,FN(12),[255,255,255],2,[0,0,0],'mm');
+    const a=astOf(k),opts=m29AstOpts(k);T('援助（V）',x0+14,y0+434,FS(14),[170,240,150],2,[0,0,0],'lm');
+    const gap=opts.length>=3?88:120;opts.forEach((q,j)=>{const px=x0+14+j*gap,py=y0+448,on=a===q;drawPor(q,px,py,28,on,!on);T(AST_N[q],px+34,py+14,FN(12),on?[255,244,214]:[160,150,140],2,[0,0,0],'lm');
       if(CLICK&&inBox(CLICK,[px-4,py-4,px+gap-6,py+32])){astSet(k,q);CLICK=null;sfx('coin',0.3);m2Save()}});
-    for(const [j,l] of wrapT(AST_FX[a]||'',FN(11),276).slice(0,2).entries())T(l,cx,y0+514+j*15,FN(11),[200,230,190],2,[0,0,0],'mm');
+    for(const [j,l] of wrapT(AST_FX[a]||'',FN(11),276).slice(0,2).entries())T(l,cx,y0+494+j*15,FN(11),[200,230,190],2,[0,0,0],'mm');
     if(CLICK&&inBox(CLICK,[x0,y0,x1,y1])){if(CHS.sel===i)m22Pick(k);else{CHS.sel=i;sfx('coin',0.3)}}});
   T(`金幣（共用）${SAVE.gold.toLocaleString('en-US')}　倉庫 ${SAVE.wh.length}/${WH_MAX}`,640,650,FN(17),[255,226,120],2,[0,0,0],'mm');
   T('←→ 選角色　↑↓ 換援助角色　Enter 進入任務旅店　Esc 回封面',640,688,FN(16),[200,190,170],2,[0,0,0],'mm');
@@ -1205,7 +1205,7 @@ window.drawHUD=(o=>(cx0,shy)=>{const s=S0,P=s&&s.P;if(!P||!hlOn())return o(cx0,s
   for(const [g,col,u] of bf){rrect(bx,116,bx+24,140,5,rgb(col),'rgb(255,240,220)',2);T(g,bx+12,128,FS(15),[255,255,255],2,[10,20,50],'mm');T(Math.ceil(u-t)+'',bx+23,142,FN(10),[255,255,255],2,[0,0,0],'rb');bx+=30}})(window.drawHUD);
 window.drawDead=(o=>(...a)=>{HL_TXT=hlOn();try{return o(...a)}finally{HL_TXT=false}})(window.drawDead);
 // ---------- 說明頁：4 個角色 ----------
-window.drawManual=(o=>()=>{const ks=['Tab','ArrowRight','ArrowLeft'];if(MAN.q==null)MAN.q=0;
+window.__w3HlManual=(o=>()=>{const ks=['Tab','ArrowRight','ArrowLeft'];if(MAN.q==null)MAN.q=0;
   const go=KP.Tab||KP.ArrowRight,back=KP.ArrowLeft&&!go;
   if(MAN.q===3){if(go||back){MAN.q=go?0:2;for(const k of ks)KP[k]=false}else{drawHlManual();return}}
   if(MAN.q===2&&go){MAN.q=3;for(const k of ks)KP[k]=false;drawHlManual();return}

@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>主遊戲戰鬥模組（寵物救援關用）</title>
-<!-- 2026-11-12 救援關「主遊戲戰鬥模組」宿主頁：同網域 iframe，讓主遊戲 W3.3 原檔（game.js、m2*.js、mob.js…，逐位元組複製、未修改）
+<!-- 2026-11-12 救援關「主遊戲戰鬥模組」宿主頁：同網域 iframe，讓正式小遊戲目前版本的原檔（game.js、m2*.js、mob.js、W4 追加模組…，逐位元組複製、未修改）
      在自己的 window 裡執行，全域 P／S0／IMG 與寵物頁的 PET 完全隔離。mc_pre.js／mc_post.js 是唯一的轉接層。 -->
 <style>
 @font-face{font-family:'NSerif';src:url(a/serif.otf);font-weight:bold}
@@ -14,23 +14,36 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}body{position:f
    左上系統鈕照主遊戲原樣顯示：暫停／靜音／錄影可用；背包、角色由 mc_post.js 擋下並在寵物頁提示。 */
 #mob .b[data-id=pause],#mob .b[data-id=bagO],#mob .b[data-id=charO],#mob .b[data-id=rec],#mob .b[data-id=use]{display:none!important}
 </style></head><body><div id="wrap"><canvas id="c" width="1280" height="720"></canvas></div>
-<script src="mc_pre.js"></script>
-<script src="game.js"></script>
-<script src="m2.js"></script>
-<script src="ms.js"></script>
-<script src="sp.js"></script>
-<script src="mon.js"></script>
-<script src="m21.js"></script>
-<script src="m22.js"></script>
-<script src="m23.js"></script>
-<script src="m24.js"></script>
-<script src="m25.js"></script>
-<script src="m25b.js"></script>
-<script src="w1.js"></script>
-<script src="m27.js"></script>
-<script src="m28.js"></script>
-<script src="w3cover.js"></script>
-<script src="m29.js"></script>
-<script src="mob.js"></script>
-<script src="mc_post.js?v=6cbbbe6222eb"></script>
+<script src="mc_pre.js?v=20261220-honeysync"></script>
+<script src="game.js?v=20261220-honeysync"></script>
+<script src="m2.js?v=20261220-honeysync"></script>
+<script src="ms.js?v=20261220-honeysync"></script>
+<script src="sp.js?v=20261220-honeysync"></script>
+<script src="mon.js?v=20261220-honeysync"></script>
+<script src="m21.js?v=20261220-honeysync"></script>
+<script src="m22.js?v=20261220-honeysync"></script>
+<script src="m23.js?v=20261220-honeysync"></script>
+<script src="m24.js?v=20261220-honeysync"></script>
+<script src="m25.js?v=20261220-honeysync"></script>
+<script src="m25b.js?v=20261220-honeysync"></script>
+<script src="w1.js?v=20261220-honeysync"></script>
+<script src="m27.js?v=20261220-honeysync"></script>
+<script src="m28.js?v=20261220-honeysync"></script>
+<script src="w3cover.js?v=20261220-honeysync"></script>
+<script src="m29.js?v=20261220-honeysync"></script>
+<script src="mob.js?v=20261220-honeysync"></script>
+<script src="_stand.js?v=20261220-honeysync"></script>
+<script src="_break.js?v=20261220-honeysync"></script>
+<script src="_item_icons_48.js?v=20261220-honeysync"></script>
+<script src="_first_disc.js?v=20261220-honeysync"></script>
+<script src="_peaca.js?v=20261220-honeysync"></script>
+<script src="_peacaf2.js?v=20261220-honeysync"></script>
+<script src="_bal1.js?v=20261220-honeysync"></script>
+<script src="_gaps6.js?v=20261220-honeysync"></script>
+<script src="_peacaf3.js?v=20261220-honeysync"></script>
+<script src="_lmj.js?v=20261220-honeysync"></script>
+<script src="_tabar.js?v=20261220-honeysync"></script>
+<script src="_sp23.js?v=20261220-honeysync"></script>
+<script src="_w4.js?v=20261220-honeysync"></script>
+<script src="mc_post.js?v=20261220-honeysync"></script>
 </body></html>

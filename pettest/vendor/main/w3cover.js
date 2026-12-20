@@ -6,12 +6,16 @@
 // ---- 角色清單（由左到右）。frames：web/a/ 底下的圖（不含 .png），fps：換格速度；sc：大小（HD 主角一律 1＝原尺寸，粗線才不會變細或糊掉）
 // dx/dy：在自動排好的位置上再微調（像素）；x：直接指定中心點（不用自動排）；pet:true＝寵物，主角超過 5 位時自動拿掉
 // W3：行軍隊形——苦達斯打頭陣往右前進，大家跟在後面（全部面向右、步伐錯開、腳下揚塵）
+// 封面修正（2026-12-18）：① 夾夾拿掉後，小狗從 x=300 補到夾夾的位置 x=450，但三人沒動，左邊空一大塊 → 整隊重新平均排開、左右置中
+//   ② 小狗原本 sc:1（高約 41px，只有主角的 1/3 不到）→ 放大 2 倍（整數倍，保持銳利）
+//   ③ 尋歡作樂原本用「站著演奏」兩格＋上下 5px 彈跳 → 改用遊戲裡的 8 格跑步循環（run0, run0b … run3b）
+//   ④ 每一格依頭部對齊補正水平位移（ofx），腳底以第 0 格的底部為準，避免換格時整個人左右抖動
+//   ⑤ 三杯兔子外框只有約 1px，比苦達斯細 → 只把外圈輪廓往內加厚 1px（不動內部細節），和苦達斯的外框粗細一致
 const COVER_CAST=window.COVER_CAST||[
-  {id:'xishi', name:'西施',     frames:['s_pet_run0','s_pet_run1'],           fps:7,  sc:1, x:300, dy:10, pet:true, ph:0.5},
-  {id:'heal',  name:'夾夾',     frames:['s_hl_walk0','s_hl_walk1','s_hl_walk2','s_hl_walk3','s_hl_walk4','s_hl_walk5','s_hl_walk6','s_hl_walk7'],fps:9,sc:1,x:450,dy:-14,ph:0.3},
-  {id:'archer',name:'三杯兔子', frames:['s_ar_walk0','s_ar_walk1','s_ar_walk2','s_ar_walk3','s_ar_walk4','s_ar_walk5','s_ar_walk6','s_ar_walk7'],fps:9,sc:1,x:590,dy:8,ph:0.6},
-  {id:'bard',  name:'尋歡作樂', frames:['s_bh_play0','s_bh_play1'],fps:4,sc:1,x:730,dy:-10,ph:0.2,step:3,bob:5,notes:true},   // 邊走邊彈奏（奏樂格＋跟隊伍同步的步伐起伏＋音符）
-  {id:'kudas', name:'苦達斯',   frames:['s_kudas_run0','s_kudas_run1','s_kudas_run2','s_kudas_run3'],fps:6,sc:1,x:890,dy:6,lead:true,ph:0},
+  {id:'xishi', name:'西施',     frames:['s_pet_run0','s_pet_run1'], fps:8, sc:2, x:360, dy:8, pet:true, ph:0.5, ofx:[0,-3]},
+  {id:'archer',name:'三杯兔子', frames:['s_ar_walk0','s_ar_walk1','s_ar_walk2','s_ar_walk3','s_ar_walk4','s_ar_walk5','s_ar_walk6','s_ar_walk7'],fps:10,sc:1,x:533,dy:8,ph:0.6, thick:true},
+  {id:'bard',  name:'尋歡作樂', frames:['s_bh_run0','s_bh_run0b','s_bh_run1','s_bh_run1b','s_bh_run2','s_bh_run2b','s_bh_run3','s_bh_run3b'],fps:10,sc:1,x:714,dy:8,ph:0.2,notes:true, ofx:[0,0,-1,-4,-5,0,1,1]},
+  {id:'kudas', name:'苦達斯',   frames:['s_kudas_run0','s_kudas_run1','s_kudas_run2','s_kudas_run3'],fps:9,sc:1,x:909,dy:8,lead:true,ph:0, ofx:[0,11,6,6]},
 ];
 window.COVER_CAST=COVER_CAST;
 const COVER={
@@ -30,6 +34,18 @@ function bbox(n,im){if(BB[n])return BB[n];const c=document.createElement('canvas
   const d=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,x1=-1,y0=c.height,y1=-1;
   for(let y=0;y<c.height;y++)for(let xx=0;xx<c.width;xx++)if(d[(y*c.width+xx)*4+3]>8){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}
   return BB[n]=x1<0?[0,0,c.width,c.height]:[x0,y0,x1+1,y1+1]}
+// ---- 外框加厚：只處理剪影最外圈往內 1px（原本不是深色外框色的才改），內部線條與色階完全不動
+const PC={};window.__PC=PC;
+function thickImg(n,im){if(PC[n])return PC[n];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
+  const I=x.getImageData(0,0,c.width,c.height),d=I.data,W=c.width,H=c.height;const op=(xx,yy)=>xx>=0&&yy>=0&&xx<W&&yy<H&&d[(yy*W+xx)*4+3]>8;
+  const out=[];for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){if(!op(xx,yy))continue;
+    const i=(yy*W+xx)*4;const isOut=Math.abs(d[i]-26)+Math.abs(d[i+1]-16)+Math.abs(d[i+2]-22)<=30;if(isOut)continue;
+    let edge=false;for(let oy=-1;oy<=1&&!edge;oy++)for(let ox=-1;ox<=1;ox++){if((ox||oy)&&!op(xx+ox,yy+oy)){edge=true;break}}
+    if(edge)continue; // 最外圈本來就是外框
+    let near=false;for(let oy=-2;oy<=2&&!near;oy++)for(let ox=-2;ox<=2;ox++){if(Math.abs(ox)+Math.abs(oy)>2)continue;if(!op(xx+ox,yy+oy)){near=true;break}}
+    if(near)out.push(i)}
+  for(const i of out){d[i]=26;d[i+1]=16;d[i+2]=22;d[i+3]=255}
+  x.putImageData(I,0,0);return PC[n]=c}
 // ---- 排位：主角平均排開置中；寵物貼在最左邊主角的外側
 function layout(){let cast=COVER_CAST.slice();if(cast.length>COVER.maxHeroesWithPet)cast=cast.filter(c=>!c.pet);
   const heroes=cast.filter(c=>!c.pet),n=heroes.length,pets=cast.filter(c=>c.pet);
@@ -38,14 +54,14 @@ function layout(){let cast=COVER_CAST.slice();if(cast.length>COVER.maxHeroesWith
   const pos=new Map();heroes.forEach((c,i)=>pos.set(c,x0+i*g));pets.forEach((c,i)=>pos.set(c,x0-(i+1)*COVER.gapPet));
   return cast.map(c=>({c,x:(c.x!=null?c.x:pos.get(c))+(c.dx||0),y:COVER.baseY+(c.dy||0)}))}
 window.coverLayout=layout;
-function drawFig(f,t,i){const c=f.c,fr=c.frames,k=c.fps?Math.floor(t*c.fps)%fr.length:0;const n=fr[k],im=img(n)||img(fr[0]);if(!im)return;
+function drawFig(f,t,i){const c=f.c,fr=c.frames,k=c.fps?Math.floor(t*c.fps)%fr.length:0;const n=fr[k];let im=img(n)||img(fr[0]);if(!im)return;if(c.thick){const t=thickImg(img(n)?n:fr[0],im);if(t)im=t}
   const b=bbox(fr[0],img(fr[0])||im),sc=c.sc||1,bob=c.bob?-Math.round(Math.abs(Math.sin((t*c.step+(c.ph||0))*Math.PI))*c.bob):c.fps?0:((Math.floor(t/0.4)+i)%2)*2;
-  const w=im.naturalWidth*sc,h=im.naturalHeight*sc,fx=(b[0]+b[2])/2*sc,fy=b[3]*sc;
+  const w=(im.naturalWidth||im.width)*sc,h=(im.naturalHeight||im.height)*sc,fx=(b[0]+b[2])/2*sc,fy=b[3]*sc,ox=(c.ofx?c.ofx[k]||0:0)*sc;
   // 影子：每個角色同一種（同一個光源，正上方偏左）
   X.save();X.fillStyle='rgba(22,10,4,0.42)';X.beginPath();X.ellipse(Math.round(f.x+4),Math.round(f.y-2),Math.round((b[2]-b[0])*sc*0.42),Math.round(9*sc),0,0,Math.PI*2);X.fill();X.restore();
   X.save();X.imageSmoothingEnabled=false;
-  if(c.flip){X.translate(Math.round(f.x),0);X.scale(-1,1);X.drawImage(im,Math.round(-fx),Math.round(f.y-fy+bob),Math.round(w),Math.round(h))}
-  else X.drawImage(im,Math.round(f.x-fx),Math.round(f.y-fy+bob),Math.round(w),Math.round(h));
+  if(c.flip){X.translate(Math.round(f.x),0);X.scale(-1,1);X.drawImage(im,Math.round(-fx-ox),Math.round(f.y-fy+bob),Math.round(w),Math.round(h))}
+  else X.drawImage(im,Math.round(f.x-fx+ox),Math.round(f.y-fy+bob),Math.round(w),Math.round(h));
   X.restore();
   if(c.notes)notes(f,t,b,sc,c.ph||0);
   // 腳下揚塵：往後飄（左），每個角色錯開

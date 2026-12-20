@@ -34,4 +34,18 @@
   W.__mcLoadFns = [];
   const ael = W.addEventListener.bind(W);
   W.addEventListener = function (t, f, o) { if (t === 'load') { W.__mcLoadFns.push(f); return } return ael(t, f, o) };
+  // 4) 2026-12-20 素材同步：正式小遊戲的圖在資源包 pk/*.bin，由根目錄 service worker 以「/a/…」提供；vendor/main/a 只是舊版拷貝。
+  //    這裡把 iframe 內所有 a/… 請求改到網站根目錄的 /a/…，讓救援關永遠拿到正式小遊戲目前的角色／素材；service worker 沒接手時才退回本資料夾的 a/。
+  try {
+    const ROOT = new URL('../../../a/', location.href).href, OLD = new URL('a/', location.href).href;
+    const toRoot = u => { if (typeof u !== 'string') return u; try { const x = new URL(u, location.href); if (x.href.startsWith(OLD)) return ROOT + x.href.slice(OLD.length) } catch (e) { } return u };
+    const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: desc.enumerable, get() { return desc.get.call(this) }, set(v) { desc.set.call(this, toRoot(v)) } });
+    W.fetch = (o => function (u, opt) { return o(typeof u === 'string' ? toRoot(u) : u, opt) })(W.fetch);
+    W.Audio = (o => function (src) { return src === undefined ? new o() : new o(toRoot(String(src))) })(W.Audio);
+    // 根目錄 /a/ 拿不到（沒有 service worker，例如本機測試伺服器）→ 退回本資料夾的舊拷貝 a/，至少有圖
+    W.addEventListener('error', e => { const i = e.target; if (!(i instanceof HTMLImageElement)) return; const s = i.src || '';
+      if (s.startsWith(ROOT) && !i.__mcOldA) { i.__mcOldA = 1; i.__mcOldSet = 1; desc.set.call(i, OLD + s.slice(ROOT.length)) } }, true);
+    W.fetch = (o => async function (u, opt) { const u0 = u; u = typeof u === 'string' ? toRoot(u) : u; const r = await o(u, opt); if (typeof u === 'string' && u.startsWith(ROOT) && (!r || !r.ok)) { try { return await of(OLD + u.slice(ROOT.length), opt) } catch (e) { } } return r })(W.fetch);
+  } catch (e) { }
 })();
