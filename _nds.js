@@ -1535,6 +1535,57 @@
     '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-hist{overflow-x:hidden}',
     '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row{flex-wrap:wrap;row-gap:1px}',
     '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row .ann-txt{flex:1 1 100%;min-width:0;word-break:break-all;line-height:1.35}',
+    '/* T-120 修正 13：摺疊機（768 寬）下螢幕字反而太大 → 只在較窄寬度把字體與內距縮到約 78%，桌機 1280 不變 */',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-hinge{padding:3px 8px;gap:4px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-title{font-size:13px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-tabs{gap:4px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) .nds-tab{font-size:13px;padding:4px 8px;border-radius:7px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-off-btn{font-size:12px;padding:4px 7px;margin-left:2px;white-space:nowrap;flex-shrink:0}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd{padding:6px 8px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar{width:50px;height:50px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar canvas{width:44px;height:44px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top{column-gap:9px;row-gap:5px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{font-size:13px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{gap:6px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{font-size:17px;line-height:1.32;padding:4px 9px;border-radius:9px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{font-size:13px;padding:4px 11px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-hist-h{font-size:12px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row{font-size:13px;padding:3px 7px;gap:6px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-time{font-size:11px;margin-top:2px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-tag{font-size:11px;padding:0 5px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-empty{font-size:12px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpis{gap:6px;margin-bottom:4px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi{gap:5px;padding:1px 5px;border-radius:6px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi .kpi-l{font-size:12px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi .kpi-v{font-size:20px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-pill{font-size:12px;padding:2px 10px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-row{font-size:13px;padding:2px 7px;gap:7px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-rt{font-size:11px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-list>div[style]{font-size:13px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-big{font-size:28px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-big small{font-size:13px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head{gap:9px;margin-bottom:4px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head>span[style]{font-size:13px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head .nds-btn{font-size:12px!important;padding:3px 10px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-stone-ico{width:32px;height:32px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-meta{font-size:13px;gap:14px;margin-bottom:5px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-meta b{font-size:14px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-bars{gap:5px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-row{font-size:13px;gap:8px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-name{width:104px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-bar{height:14px;border-radius:5px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-val{width:112px;font-size:13px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-bars>div[style]{font-size:13px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{gap:4px 6px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:2px 7px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card b{font-size:13px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card span{font-size:11px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:last-child{font-size:11px!important}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sw{height:7px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-ico{font-size:27px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-t{font-size:16px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-d{font-size:13px}',
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{grid-template-columns:repeat(2,minmax(0,1fr))}',
   ].join('\n');
   document.head.appendChild(stEl);
 
@@ -3113,9 +3164,9 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261222-nds3';
+  const APP_VER = 'w4-20261223-nds4';
   window.__APP_VER = APP_VER;
-  const APP_VER_LABEL = 'v1222-nds3';
+  const APP_VER_LABEL = 'v1223-nds4';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
