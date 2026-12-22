@@ -6,7 +6,7 @@ const COARSE=matchMedia('(pointer:coarse)').matches;
 const ON=QM.get('mob')!=='0'&&(!!BR||QM.get('mob')==='1'||navigator.maxTouchPoints>0||COARSE);
 if(!ON)return;
 let IM=(BR||QM.get('mob')==='1'||COARSE)?'touch':'kb';// touch：觸控按鍵；kb：鍵盤滑鼠
-window.__mob={on:true,android:!!BR,get im(){return IM}};
+window.__mob={on:true,android:!!BR,get im(){return IM},relayout:()=>{try{layout()}catch(e){}}};
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const CANREC=!!BR||!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream);
 // ---------- Android 平台橋接：存檔、錄影、離開 ----------
@@ -124,7 +124,7 @@ const BT={
  ok:{t:'確定',s:'Enter',k:['Enter'],big:1},j:{t:'J',s:'選擇',k:['KeyJ']},back:{t:'返回',s:'Esc',k:['Escape']},tab:{t:'切換',s:'Tab',k:['Tab']},
  toMap:{t:'回地圖',s:'Q',k:['KeyQ'],hot:1},musD:{t:'音樂－',s:'[',k:['BracketLeft']},musU:{t:'音樂＋',s:']',k:['BracketRight']},sfxD:{t:'音效－',s:';',k:['Semicolon']},sfxU:{t:'音效＋',s:"'",k:['Quote']},
  sell:{t:'賣掉',s:'X',k:['KeyX']},dis:{t:'分解',s:'C',k:['KeyC']},sellG:{t:'賣綠色',s:'G',k:['KeyG']},sellW:{t:'清白裝',s:'H',k:['KeyH']},tfU:{t:'搗蛋鬼',s:'U',k:['KeyU']},tfY:{t:'惡魔貓',s:'Y',k:['KeyY']},bagC:{t:'關閉',s:'I',k:['KeyI']},
- clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},
+ clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},ndsMode:{t:'NDS模式',s:'開/關',fn:()=>{if(window.__nds)window.__nds.toggle()}},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},
 };
 const EL={};
 function mkBtn(id){const d=BT[id];const e=document.createElement('div');e.className='b'+(d.big?' big':'')+(d.sys?' sys':'')+(d.hot?' hot':'');e.dataset.id=id;
@@ -247,7 +247,7 @@ function bState(id){const s=G('S0'),P=s&&s.P;const o={cd:0,ring:-1,ok:true,ready
     }}catch(e){}
   return o}
 // T-105：寬螢幕（上下分割，下方是觸控按鍵區）且正在遊戲中
-function splitPad(){return IM==='touch'&&L.mode==='panel'&&root.classList.contains('play')&&ctx()==='play'}
+function splitPad(){return ((window.__nds&&window.__nds.isOn())||(IM==='touch'&&L.mode==='panel'&&root.classList.contains('play')))&&ctx()==='play'}
 const q=v=>Math.round(v*24);
 function pkey(){const S=G('SAVE');return L.vw+'x'+L.vh+'|'+hero()+'|'+(S&&S.tf?1:0)+'|'+UIO.sz+'|'+POSV+'|'+(ED?1:0)}
 function hudRefresh(force){const key=pkey();if(!PL||PL.key!==key||force){hudReleaseAll();playLayout()}
@@ -413,7 +413,7 @@ addEventListener('contextmenu',ev=>ev.preventDefault(),opt);
 // ---------- 版面 ----------
 const SETS={
  play:{kudas:['atkK','jump','stabK','swordK','chgK','stpK','sumK'],bard:['atkB','jump','triB','melB','dodgeB','ultB','slideB','kneelB','sumB','emoteB'],archer:['atkA','jump','wingA','fireA','rainA','flipA','rollA','snipeA','ultA','sumA'],heal:['atkH','jump','linkH','phH','puH','prH','dashH','glH','ultH','sumH'],sys:['pause','bagO','charO','use','untf','rec','mute']},
- pause:{a:['ok','back','j','tab'],x:['toMap','musD','musU','sfxD','sfxU','mute','uiSz','uiOp','mpos'],sys:['rec']},
+ pause:{a:['ok','back','j','tab'],x:['toMap','musD','musU','sfxD','sfxU','mute','uiSz','uiOp','mpos','ndsMode'],sys:['rec']},
  bag:{a:['ok','bagC','j','tab'],x:['sell','dis','sellG','sellW','tfU','tfY'],sys:['rec','mute']},
  char:{a:['ok','back','j','tab'],x:[],sys:['rec','mute']},
  smith:{a:['ok','back','j','tab'],x:['clr'],sys:['rec','mute']},
@@ -427,11 +427,11 @@ const GRID={atkK:[0,0,2],jump:[2,0],stabK:[2,1],swordK:[3,0],chgK:[3,1],stpK:[1,
   ok:[0,0,2],back:[2,0],bagC:[2,0],j:[2,1],tab:[3,1]};
 let L={},curKey='';
 function layout(){const vw=innerWidth,vh0=innerHeight;if(!vw||!vh0)return;readSA();
-  const portraitPhone=vh0>vw&&Math.min(vw,vh0)<600;document.documentElement.classList.toggle('rot',IM==='touch'&&portraitPhone);
+  const ndsOn=!!(window.__nds&&window.__nds.isOn());const portraitPhone=vh0>vw&&Math.min(vw,vh0)<600;document.documentElement.classList.toggle('rot',IM==='touch'&&portraitPhone&&!ndsOn);
   if(IM!=='touch'){Object.assign(cv.style,{left:'',top:''});try{G('fit')()}catch(e){}L={vw,vh:vh0,mode:'kb'};return}
   const top0=SA.t,vh=vh0-top0;
   let gw=vw,gh=vw*9/16,mode2;const need=Math.max(150,Math.min(260,vh*0.3));
-  if(vh-gh>=need*0.85){mode2='panel';if(vh-gh<need){gh=vh-need;gw=gh*16/9}}else{mode2='side';gh=vh;gw=vh*16/9;if(gw>vw){gw=vw;gh=vw*9/16}}
+  if(ndsOn||vh-gh>=need*0.85){mode2='panel';if(vh-gh<need){gh=vh-need;gw=gh*16/9}}else{mode2='side';gh=vh;gw=vh*16/9;if(gw>vw){gw=vw;gh=vw*9/16}}
   // 手機橫向：左右黑邊太窄放不下小圖示時，把畫面縮一點（最多 7.5%）讓出左黑邊一欄，小圖示不再蓋住右上角的經驗值／撿到物品文字
   if(mode2==='side'){const uE=Math.min(62,Math.max(34,Math.min(vh0*0.125,vw*0.07)))*SZK[UIO.sz],isE=Math.max(30,uE*0.6),igE=Math.max(6,uE*0.16),needG=SA.l+isE+2*igE+1;
     if((vw-gw)/2<needG&&vw-2*needG>=gw*0.925){gw=vw-2*needG;gh=gw*9/16}}
@@ -443,7 +443,7 @@ function layout(){const vw=innerWidth,vh0=innerHeight;if(!vw||!vh0)return;readSA
   if(mode2==='panel'){const py=Math.round(gh)+top0,ph=vh0-py;Object.assign(panel.style,{display:'block',left:'0px',top:py+'px',width:vw+'px',height:ph+'px'});
     const u=Math.max(44,Math.min(74,ph/3.35,vw/12));L.u=u;L.pad=Math.min(ph*0.92,u*3.4,vw*0.3);L.ax=vw-10;L.ay=vh-8;L.px=10+L.pad/2;L.py=py+ph/2+2;L.sysY=py+8;L.sysX0=L.px+L.pad/2+12;L.sysX1=vw-4*u-24}
   else{panel.style.display='none';const gut=gx;const u=Math.max(42,Math.min(58,vh/8));L.u=u;L.pad=Math.min(vh*0.44,190);L.px=Math.max(L.pad/2+8,gut*0.5);L.py=vh-L.pad/2-10;L.ax=vw-6;L.ay=vh-6;L.gut=gut}
-  curKey='';refresh(true)}
+  curKey='';refresh(true);if(window.__nds&&window.__nds.syncLayout)window.__nds.syncLayout(L)}
 function place(e,x,y,w,h,fs){Object.assign(e.style,{display:'flex',left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.round(w)+'px',height:Math.round(h)+'px',fontSize:Math.round(fs)+'px'})}
 function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE'),R=G('REC');let set=SETS[c]||SETS.menu;
   if((c==='play'||ED)&&L.vw){if(!root.classList.contains('play')||force){root.classList.add('play');for(const id in EL)EL[id].style.display='none';PAD.el.style.display='none';curKey='HUD'}
