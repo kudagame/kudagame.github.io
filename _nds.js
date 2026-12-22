@@ -787,6 +787,39 @@
     annSay(trivia ? 'trivia' : 'stage', trivia ? annPick('trivia') : annStageTip(), 3, true);
     try { if (typeof sfx === 'function') sfx('coin', 0.25); } catch (e) { }
   }
+  // 點寵物才說話：每次點一下從文案庫抽下一句（洗牌不重複）。王戰中混入助威與該關攻略，平常是攻略、小知識與不帶數字的戰況／掉寶句子
+  function annTapLine() {
+    if (!isModUnlocked('pet')) {
+      try { if (typeof m21Toast === 'function') m21Toast('夥伴播報尚未解鎖：' + modUnlockHint('pet')); } catch (e) { }
+      return false;
+    }
+    const plain = e => !/[{]/.test(typeof e === 'string' ? e : e.t);
+    let cat, text;
+    if (annBossAlive()) {
+      const r = Math.random();
+      if (r < 0.45) { cat = 'cheer'; text = annPick('cheer'); }
+      else if (r < 0.85) { cat = 'stage'; text = annStageTip(); }
+      else { cat = 'trivia'; text = annPick('trivia'); }
+    } else {
+      const r = Math.random();
+      if (r < 0.38) { cat = 'stage'; text = annStageTip(); }
+      else if (r < 0.76) { cat = 'trivia'; text = annPick('trivia'); }
+      else if (r < 0.88) { cat = 'react'; plain.key = 'plain'; text = annPick('react', plain); }
+      else if (r < 0.95) { cat = 'cheer'; text = annPick('cheer'); }
+      else { cat = 'loot'; plain.key = 'plain'; text = annPick('loot', plain); }
+    }
+    const now = performance.now();
+    const entry = { cat, tag: ANN_TAG[cat] || cat, text: annFlavor(text, cat), pri: 3, tap: true };
+    ANN.queue = []; ANN.nextLow = null;
+    annShow(entry, now);
+    ANN.bubbleText = entry.text; ANN.bubbleUntil = now + 7000;
+    ANN.bubbleHtml = '<span class="ann-tag t-' + entry.cat + '">' + annEsc(entry.tag) + '</span>' + annEsc(entry.text);
+    PET_UI.hopUntil = now + 480;
+    try { if (typeof sfx === 'function') sfx('coin', 0.25); } catch (e) { }
+    if (isPortraitDeck()) { closeUpperModal(); showTapBubble(); }
+    annRender(true);
+    return true;
+  }
   function annToggleMute() {
     syncFromSave();
     ST.annMute = !ST.annMute;
@@ -797,6 +830,7 @@
 
   // ---------- 事件偵測 ----------
   function annScanEvents(now) {
+    return; // 點寵物才說話：不再隨場景／計時自動播報
     if (typeof S0 === 'undefined' || !S0) return;
     if (ANN.seenS0 !== S0) {
       ANN.seenS0 = S0; ANN.seenDmg = Array.isArray(S0.dmg) ? S0.dmg.length : 0; ANN.seenLog = Array.isArray(S0.log) ? S0.log.length : 0;
@@ -892,9 +926,10 @@
     annScanEvents(now);
     annAdvance(now);
     if (miniBub) {
-      const show = !ST.on && !annMuted() && ANN.bubbleText && now < ANN.bubbleUntil && typeof mode !== 'undefined' && mode === 'play' && !(typeof UI !== 'undefined' && UI && UI.kind) && !PET_UI.popOpen;
+      const show = (!ST.on || isPortraitDeck()) && ANN.bubbleText && now < ANN.bubbleUntil && typeof mode !== 'undefined' && mode === 'play' && !(typeof UI !== 'undefined' && UI && UI.kind) && !PET_UI.popOpen;
       if (show) {
-        if (miniBub.textContent !== ANN.bubbleText) miniBub.textContent = ANN.bubbleText;
+        const bt = ANN.bubbleHtml || annEsc(ANN.bubbleText);
+        if (miniBub.__html !== bt) { miniBub.innerHTML = bt; miniBub.__html = bt; }
         const cv = document.getElementById('c');
         const r = cv && cv.getBoundingClientRect();
         if (r && r.width) {
@@ -913,30 +948,28 @@
   function annTime(ts) { const d = new Date(ts || Date.now()), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
   function renderPetHtml() {
     const cur = ANN.cur;
-    const muted = annMuted();
     const hist = ANN.hist.slice(cur ? 1 : 0, 12);
     const histHtml = hist.length ? hist.map(h => '<div class="ann-row"><span class="ann-tag t-' + h.cat + '">' + annEsc(h.tag) + '</span><span class="ann-time">' + annTime(h.at) + '</span><span class="ann-txt">' + annEsc(h.text) + '</span></div>').join('')
-      : '<div class="ann-empty">還沒有其他播報，等等就會出現囉。</div>';
+      : '<div class="ann-empty">還沒有其他句子，點寵物就會說下一句。</div>';
     return '<div class="ann-wrap">' +
       '<div class="ann-top"><div class="ann-avatar"><canvas width="96" height="96"></canvas></div>' +
-      '<div class="ann-main"><div class="ann-name">🎙️ ' + annEsc(petNameText()) + '・實況播報' + (muted ? '<span class="ann-muted">安靜模式</span>' : '') + '</div>' +
-      '<div class="ann-bub">' + (cur ? '<span class="ann-tag t-' + cur.cat + '">' + annEsc(cur.tag) + '</span>' + annEsc(cur.text) : '嗨！我是你的實況播報員，戰鬥、掉寶和攻略都會在這裡播報～') + '</div>' +
-      '<div class="ann-acts"><button class="nds-btn" data-ann-tip="1">📖 聽一句攻略</button><button class="nds-btn' + (muted ? ' on' : '') + '" data-ann-mute="1">' + (muted ? '🔇 安靜模式：開' : '🔊 安靜模式：關') + '</button></div></div></div>' +
+      '<div class="ann-main"><div class="ann-name">🎙️ ' + annEsc(petNameText()) + '・夥伴聊天</div>' +
+      '<div class="ann-bub">' + (cur ? '<span class="ann-tag t-' + cur.cat + '">' + annEsc(cur.tag) + '</span>' + annEsc(cur.text) : '嗨！點一下我（寵物頭像）就會跟你說一句話～') + '</div>' +
+      '<div class="ann-acts"><button class="nds-btn" data-ann-tap="1">🐾 點寵物說話</button></div></div></div>' +
       '<div class="ann-hist-h">近期播報紀錄</div><div class="ann-hist">' + histHtml + '</div></div>';
   }
   function wirePetContainer(target) {
-    const tip = target.querySelector('[data-ann-tip]');
-    const mu = target.querySelector('[data-ann-mute]');
-    if (tip) tip.addEventListener('click', e => { e.stopPropagation(); annOnDemandTip(); });
-    if (mu) mu.addEventListener('click', e => { e.stopPropagation(); annToggleMute(); });
+    const tap = target.querySelector('[data-ann-tap]');
+    if (tap) tap.addEventListener('click', e => { e.stopPropagation(); annTapLine(); });
+    const av = target.querySelector('.ann-avatar');
+    if (av) { av.title = '點寵物說話'; av.style.cursor = 'pointer'; av.addEventListener('click', e => { e.stopPropagation(); annTapLine(); }); }
     const cv = target.querySelector('canvas');
     if (cv) drawPetMini(cv);
   }
-  let annLastSeq = -1, annLastMute = null;
+  let annLastSeq = -1;
   function annRender(force) {
-    const m = annMuted();
-    if (!force && annLastSeq === ANN.seq && annLastMute === m) return;
-    annLastSeq = ANN.seq; annLastMute = m;
+    if (!force && annLastSeq === ANN.seq) return;
+    annLastSeq = ANN.seq;
     const targets = [];
     if (ST.on && ST.tab === 'pet' && isModUnlocked('pet')) targets.push(lcdEl);
     if (!ST.on && PET_UI.popOpen) targets.push(petPopBody);
@@ -1122,7 +1155,8 @@
     '#nds-pet-pop.open{display:block}',
     '.nds-pop-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid rgba(214,172,84,.35)}',
     /* 真實像素外框圖：蓋在下螢幕最上層，中央開口透明，不攔截點擊 */
-    '#nds-frame-art{position:absolute;inset:0;display:none;pointer-events:none;z-index:6;background-size:100% 100%;background-repeat:no-repeat;image-rendering:auto}',
+    '#nds-frame-art{position:absolute;inset:0;display:none;pointer-events:none;z-index:6}',
+    '#nds-frame-art canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}',
     '#nds-console.art-frame{background:transparent!important;border-color:transparent!important;box-shadow:none!important;border-radius:0;overflow:visible}',
     '#nds-console.art-frame #nds-hinge{background:transparent!important;border-bottom-color:rgba(255,255,255,.14)}',
     '#nds-console.art-frame #nds-deco-strip{display:none!important}',
@@ -1176,6 +1210,174 @@
     '.ann-empty{font-size:11px;color:#b8ab92;padding:4px 6px}',
     '#nds-ann-bubble{position:fixed;z-index:27;display:none;pointer-events:none;max-width:min(300px,70vw);font:bold 12px/1.4 NSans,sans-serif;color:#3a2410;background:rgba(255,248,228,.95);border:2px solid #c9973f;border-radius:9px;padding:4px 9px;box-shadow:0 3px 10px rgba(0,0,0,.45)}',
     '#nds-ann-bubble::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-6px;border:6px solid transparent;border-bottom-color:#c9973f;border-top:0}',
+    /* 窄螢幕（直式手機）：安全開口很窄，分頁列與播報內容改為精簡排列，確保分頁、關閉、聽一句攻略、安靜模式都看得到、點得到 */
+    '#nds-console.art-narrow #nds-title{display:none}',
+    '#nds-console.art-narrow #nds-hinge{gap:3px;justify-content:center;padding-left:2px;padding-right:2px}',
+    '#nds-console.art-narrow #nds-tabs{gap:2px}',
+    '#nds-console.art-narrow .nds-tab{padding:3px 4px;font-size:10px;gap:2px;border-width:1px}',
+    '#nds-console.art-narrow #nds-off-btn{padding:3px 4px;font-size:10px;margin-left:1px}',
+    '#nds-console.art-narrow #nds-lcd{padding:4px 5px;overflow-y:auto;touch-action:pan-y}',
+    '#nds-console.art-narrow #nds-lcd .ann-top{gap:5px}',
+    '#nds-console.art-narrow #nds-lcd .ann-avatar{width:34px;height:34px}',
+    '#nds-console.art-narrow #nds-lcd .ann-avatar canvas{width:30px;height:30px}',
+    '#nds-console.art-narrow #nds-lcd .ann-name{font-size:10px}',
+    '#nds-console.art-narrow #nds-lcd .ann-bub{font-size:11px;line-height:1.3;padding:3px 6px;min-height:0}',
+    '#nds-console.art-narrow #nds-lcd .ann-acts{gap:4px}',
+    '#nds-console.art-narrow #nds-lcd .ann-acts .nds-btn{padding:3px 5px;font-size:10px}',
+    '#nds-console.art-narrow #nds-lcd .ann-hist-h{font-size:10px}',
+    '#nds-console.art-narrow #nds-off-btn{white-space:nowrap}',
+    '#nds-console.art-narrow #nds-lcd .ann-main{flex-direction:column;align-items:stretch;gap:3px}',
+    '#nds-console.art-narrow #nds-lcd .ann-bub{flex:0 0 auto}',
+    '#nds-console.art-narrow #nds-lcd .ann-acts{flex-wrap:nowrap;justify-content:flex-start}',
+    '#nds-console.art-narrow #nds-lcd .ann-acts .nds-btn{white-space:nowrap;padding:2px 4px}',
+    '#nds-console.art-narrow #nds-lcd .ann-hist-h,#nds-console.art-narrow #nds-lcd .ann-hist{display:none}',
+    '#nds-console.art-narrow #nds-lcd .ann-wrap{display:flex;flex-direction:column;gap:3px}',
+    '#nds-console.art-narrow #nds-lcd .ann-top{grid-column:auto;grid-row:auto;align-self:stretch}',
+    '#nds-console.art-narrow #nds-lcd .ann-acts .nds-btn{font-size:9px;padding:2px 3px}',
+    '#nds-console.art-narrow #nds-hinge{padding-right:0}',
+    /* 直式手機 NDS：下螢幕只留外框＋快捷鍵（掌機面板），功能改在整個直式畫面上以大字面板開啟 */
+    '#nds-deck{position:absolute;display:none;z-index:7;box-sizing:border-box;align-items:center;justify-content:center}',
+    '#nds-console.deck-mode #nds-deck{display:flex}',
+    '#nds-console.deck-mode #nds-hinge,#nds-console.deck-mode #nds-body-row{display:none!important}',
+    '#nds-deck-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 6px;width:100%}',
+    /* 兩段式 GB：快捷鍵改成開口頂端一小排（6 顆），下螢幕本體放搖桿與技能鍵 */
+    '#nds-console.deck-mode #nds-deck{align-items:stretch;pointer-events:none}',
+    '#nds-console.deck-mode #nds-deck-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;height:32px;align-items:stretch}',
+    '#nds-console.deck-mode #nds-deck .nds-deck-btn{pointer-events:auto;min-height:0;height:32px;padding:0 1px;font-size:12px;border-radius:7px;gap:2px;border-width:1.5px}',
+    '#nds-console.deck-mode #nds-deck .nds-deck-btn span:first-child{font-size:12px}',
+    '#nds-console.deck-mode{pointer-events:none}',
+    'html.nds-deck-on #mob{z-index:27!important}',
+    'html.nds-deck-on #mob .panel{background:transparent!important;border-top-color:transparent!important;box-shadow:none!important}',
+    '.nds-deck-btn{appearance:none;border:2px solid rgba(255,255,255,.25);border-radius:9px;padding:7px 2px;font:bold 14px NSans,sans-serif;color:#f4e6c8;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;text-shadow:0 1px 0 #000;box-shadow:0 2px 0 rgba(0,0,0,.45)}',
+    '.nds-deck-btn.on{color:#fff;border-color:#ffe08a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 8px rgba(255,230,140,.35)}',
+    '.nds-deck-btn.locked{opacity:.6;filter:saturate(.45)}',
+    '.nds-deck-btn:active{transform:translateY(1px)}',
+    '.nds-deck-btn.off{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.28)}',
+    '#nds-upper{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;box-sizing:border-box;background:linear-gradient(#1d130c,#0e0907);color:#f4e6c8;font-family:NSans,sans-serif;font-size:15px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}',
+    '#nds-upper.open{display:flex}',
+    '.nds-up-hdr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:2px solid rgba(214,172,84,.55);background:rgba(0,0,0,.35)}',
+    '.nds-up-title{font-size:20px;font-weight:bold;color:#ffe6a0;text-shadow:0 1px 0 #000}',
+    '.nds-up-x{appearance:none;border:2px solid #d6ac54;background:linear-gradient(180deg,#6e431c,#46280f);color:#fff4d6;border-radius:9px;padding:8px 14px;font:bold 16px NSans,sans-serif;cursor:pointer;min-height:42px}',
+    '#nds-upper-body{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}',
+    '#nds-upper-body .nds-log-list,#nds-upper-body .nds-dps-bars,#nds-upper-body .nds-th-grid{flex:1;min-height:0}',
+    '#nds-upper .nds-log-row{font-size:15px!important;padding:7px 8px!important}',
+    '#nds-upper .nds-log-row *{font-size:15px!important}',
+    '#nds-upper .nds-dps-big{font-size:40px!important}',
+    '#nds-upper .nds-dps-bars{font-size:15px}',
+    '#nds-upper .nds-sk-name{width:120px;font-size:15px}',
+    '#nds-upper .nds-th-grid{grid-template-columns:1fr;gap:10px;align-content:start}',
+    '#nds-upper .nds-th-card b{font-size:17px!important}',
+    '#nds-upper .nds-th-card div{font-size:14px!important}',
+    '#nds-upper .nds-th-card{padding:12px!important;cursor:pointer}',
+    '#nds-upper .nds-lockbox{font-size:16px;text-align:center;padding:30px 10px}',
+    '#nds-ann-bubble.tap{pointer-events:auto;cursor:pointer;max-width:min(340px,88vw);font-size:15px;padding:8px 12px;z-index:44}',
+    '#nds-pbag{position:fixed;inset:0;z-index:46;display:none;flex-direction:column;box-sizing:border-box;background:linear-gradient(#1d130c,#0e0907);color:#f4e6c8;font:15px NSans,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}',
+    '#nds-pbag.open{display:flex}',
+    '#nds-up-dock{position:fixed;left:0;right:0;bottom:0;z-index:47;display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(10,6,4,.92);border-top:2px solid rgba(214,172,84,.55)}',
+    '#nds-up-dock.show{display:grid}',
+    '#nds-up-dock .nds-deck-btn{min-height:46px;font-size:14px;padding:6px 1px}',
+    'html.nds-tallbag #nds-pbag{display:flex}',
+    'html.nds-tallbag #c{visibility:hidden}',
+    '#nds-upper.open,#nds-pbag.open{padding-bottom:calc(70px + env(safe-area-inset-bottom))}',
+    '.pb-top{flex:none;padding:8px 10px 6px;border-bottom:2px solid rgba(214,172,84,.5);background:rgba(0,0,0,.3)}',
+    '.pb-hdr{display:flex;align-items:center;gap:8px;font-size:14px;color:#ffe28a;margin-bottom:6px}',
+    '.pb-hdr b{font-size:20px;color:#ffe6a0;margin-right:auto}',
+    '.pb-card{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.35);border:2px solid rgba(214,172,84,.45);border-radius:10px;padding:8px;min-height:118px}',
+    '.pb-card canvas{width:64px;height:64px;image-rendering:pixelated;flex:none;border-radius:6px}',
+    '.pb-info{flex:1;min-width:0}',
+    '.pb-name{font-size:18px;font-weight:bold;line-height:1.25}',
+    '.pb-sub{font-size:14px;color:#dccfb2;margin:2px 0 4px}',
+    '.pb-line{display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:1.45}',
+    '.pb-line span:first-child{color:#d6ac54;flex:none}',
+    '.pb-line span:last-child{text-align:right}',
+    '.pb-cmp{margin-top:4px;font-size:14px;color:#cfc4ae;border-top:1px dashed rgba(214,172,84,.35);padding-top:3px}',
+    '.pb-cmp b.up{color:#86efac}.pb-cmp b.dn{color:#fca5a5}',
+    '.pb-acts{display:flex;gap:8px;margin-top:8px}',
+    '.pb-btn{appearance:none;flex:1;min-height:46px;border:2px solid #d6ac54;border-radius:9px;background:linear-gradient(180deg,#6e431c,#46280f);color:#fff4d6;font:bold 16px NSans,sans-serif;cursor:pointer;text-shadow:0 1px 0 #000}',
+    '.pb-btn:disabled{opacity:.45;filter:grayscale(.5)}',
+    '.pb-btn.sell{border-color:#e0b050;color:#ffd27a}.pb-btn.dis{border-color:#6aa8ff;color:#bcdcff}',
+    '.pb-btn.confirm{background:linear-gradient(180deg,#9a3030,#5a1818);border-color:#ff9b8a}',
+    '.pb-msg{min-height:20px;font-size:14px;color:#96ff96;text-align:center;margin-top:4px}',
+    '.pb-tabs{flex:none;display:flex;gap:6px;padding:8px 10px 4px}',
+    '.pb-tab{flex:1;min-height:40px;appearance:none;border:2px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(40,26,14,.8);color:#e7dcc4;font:bold 15px NSans,sans-serif;cursor:pointer}',
+    '.pb-tab.on{border-color:#ffe08a;color:#fff;background:rgba(120,82,36,.9)}',
+    '.pb-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:6px 10px;align-content:start;-webkit-overflow-scrolling:touch}',
+    '.pb-cell{position:relative;aspect-ratio:1/1;min-height:56px;border:2px solid rgba(150,120,70,.6);border-radius:8px;background:rgba(40,30,24,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
+    '.pb-cell canvas{width:48px;height:48px;image-rendering:pixelated}',
+    '.pb-cell img{width:44px;height:44px;image-rendering:pixelated}',
+    '.pb-cell.sel{border-color:#ffec96;box-shadow:0 0 0 2px rgba(255,236,150,.55)}',
+    '.pb-cell .pb-e{position:absolute;right:2px;top:2px;background:rgba(200,60,40,.95);color:#fff;font:bold 11px NSans,sans-serif;border-radius:4px;padding:0 4px}',
+    '.pb-cell .pb-n{position:absolute;right:3px;bottom:1px;color:#f0dcff;font:bold 12px NSans,sans-serif;text-shadow:0 1px 0 #000}',
+    '.pb-cell .pb-st{position:absolute;left:3px;top:1px;font:bold 12px NSans,sans-serif;text-shadow:0 1px 0 #000}',
+    '.pb-quick{flex:none;display:flex;gap:8px;padding:6px 10px 10px}',
+    '.pb-quick .pb-btn{min-height:42px;font-size:14px}',
+    /* 大字背包改版：上半 ~58% 大字說明卡＋操作鈕，下半 ~40% 分頁＋快速賣出＋小格子 */
+    '#nds-pbag.open,#nds-pbag.tall{display:flex}',
+    '.pb-top{flex:0 0 58%;min-height:0;display:flex;flex-direction:column;padding:6px 10px 6px;box-sizing:border-box}',
+    '.pb-hdr{margin-bottom:6px}',
+    '.pb-hdr b{font-size:21px}',
+    '.pb-hdr span{font-size:14px}',
+    '.pb-detail{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}',
+    '.pb-card{flex:1 0 auto;display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(40,26,14,.75),rgba(12,8,6,.8));border:2px solid rgba(214,172,84,.55);min-height:0}',
+    '.pb-head{display:flex;gap:12px;align-items:center;flex:none}',
+    '.pb-ico{width:60px;height:60px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid rgba(214,172,84,.6);border-radius:9px;background:rgba(0,0,0,.45)}',
+    '.pb-ico canvas,.pb-ico img{width:54px!important;height:54px!important;image-rendering:pixelated;border-radius:4px}',
+    '.pb-title{flex:1;min-width:0}',
+    '.pb-name{font-size:22px;font-weight:bold;line-height:1.2}',
+    '.pb-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}',
+    '.pb-pill{display:inline-block;font-size:13px;font-weight:bold;line-height:1;padding:4px 8px;border-radius:999px;border:1.5px solid currentColor;background:rgba(0,0,0,.35)}',
+    '.pb-pill.eq{color:#fff;background:rgba(200,60,40,.95);border-color:#ff9b8a}',
+    '.pb-meta{font-size:14px;color:#dccfb2}',
+    '.pb-stats{display:flex;flex-direction:column;gap:2px;flex:none}',
+    '.pb-line{font-size:17px;line-height:1.45;padding:2px 2px;border-bottom:1px solid rgba(214,172,84,.14)}',
+    '.pb-line.main span:last-child{font-size:20px;font-weight:bold}',
+    '.pb-line.main span:first-child{color:#ffe08a;font-weight:bold}',
+    '.pb-line span:first-child{color:#d6ac54}',
+    '.pb-line.aff span:first-child{color:#9fdcff}',
+    '.pb-cmp{margin-top:2px;font-size:16px;line-height:1.45;color:#e8dcc2;border:1.5px dashed rgba(214,172,84,.45);border-radius:8px;padding:6px 9px;background:rgba(0,0,0,.28);flex:none}',
+    '.pb-cmp b{font-size:18px}',
+    '.pb-cmp .pb-cmp-row{display:flex;justify-content:space-between;gap:8px}',
+    '.pb-cmp b.up{color:#86efac}.pb-cmp b.dn{color:#fca5a5}',
+    '.pb-cols{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:10px;align-items:start;flex:none}',
+    '.pb-cols .pb-cmp{margin-top:0;font-size:15px;padding:6px 8px}',
+    '.pb-cols .pb-cmp b{font-size:17px}',
+    '.pb-cols .pb-line{font-size:16px}',
+    '.pb-cols .pb-line span:first-child{flex:none;margin-right:6px}',
+    '.pb-cols .pb-line{flex-wrap:wrap}',
+    '.pb-cols .pb-line.main span:last-child{font-size:19px}',
+    '.pb-top{flex-basis:69%}',
+    '.pb-msg.empty{display:none}',
+    '.pb-top{padding-top:4px}',
+    '.pb-acts{margin-top:6px}',
+    '.pb-card{padding:10px 12px 8px;gap:6px}',
+    '.pb-line{line-height:1.38;padding:1px 2px}',
+    '.pb-cmp{padding:5px 9px;line-height:1.38}',
+    '.pb-cmp .pb-cmp-row{line-height:1.38}',
+    '.pb-cmp-rows.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}',
+    '.pb-cmp-rows.two .pb-cmp-row span{overflow-wrap:anywhere}',
+    '.pb-detail{scrollbar-width:thin;scrollbar-color:rgba(214,172,84,.6) transparent}',
+    '.pb-detail::-webkit-scrollbar{width:5px}.pb-detail::-webkit-scrollbar-thumb{background:rgba(214,172,84,.6);border-radius:3px}',
+    '.pb-detail>.pb-foot{flex:none;margin-top:0;padding:5px 12px 0;border-top:1px solid rgba(214,172,84,.3)}',
+    '.pb-detail>.pb-card{border-bottom-left-radius:8px;border-bottom-right-radius:8px}',
+    '.pb-foot{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:#cdbf9f;margin-top:auto;padding-top:6px;border-top:1px solid rgba(214,172,84,.3);flex:none}',
+    '.pb-acts{flex:none;margin-top:8px;gap:8px}',
+    '.pb-acts .pb-btn{min-height:44px;font-size:17px}',
+    '.pb-msg{min-height:18px;font-size:14px;margin-top:2px}',
+    '.pb-low{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-top:2px solid rgba(214,172,84,.4);background:rgba(0,0,0,.22)}',
+    '.pb-tabs{padding:6px 10px 4px;gap:6px}',
+    '.pb-tab{min-height:34px;font-size:15px}',
+    '.pb-quick{padding:2px 10px 5px;gap:8px}',
+    '.pb-quick .pb-btn{min-height:32px;font-size:14px;border-radius:8px}',
+    '.pb-grid{flex:1;min-height:0;grid-template-columns:repeat(auto-fill,50px);justify-content:start;gap:6px;padding:4px 10px 8px}',
+    '.pb-cell{width:50px;height:50px;min-height:0;aspect-ratio:auto;border-radius:7px;border-width:2px}',
+    '.pb-cell canvas{width:40px;height:40px}',
+    '.pb-cell img{width:38px;height:38px}',
+    '.pb-cell .pb-e{font-size:10px;padding:0 3px;right:1px;top:1px}',
+    '.pb-cell .pb-st{font-size:11px}',
+    '.pb-cell .pb-plus{position:absolute;right:2px;bottom:0;color:#ffec78;font:bold 11px NSans,sans-serif;text-shadow:0 1px 0 #000}',
+    '@media (min-width:600px){.pb-grid{grid-template-columns:repeat(auto-fill,62px);gap:8px 10px}.pb-cell{width:52px;height:52px}.pb-cell canvas{width:42px;height:42px}.pb-name{font-size:24px}.pb-line{font-size:18px}.pb-top{flex-basis:58%}.pb-ico,.pb-ico canvas{width:64px!important;height:64px!important}}',
+
+    '.pb-empty{grid-column:1/-1;text-align:center;color:#b8ab92;padding:20px;font-size:15px}',
     '.nds-pop-x{appearance:none;border:1px solid #d6ac54;background:rgba(60,34,18,.9);color:#ffe6a8;border-radius:5px;padding:2px 8px;font:bold 12px NSans,sans-serif;cursor:pointer}',
   ].join('\n');
   document.head.appendChild(stEl);
@@ -1198,17 +1400,25 @@
   // 每個主題一個固定檔名；圖檔存在才套用，缺少時自動退回原本的 CSS 外框。
   // inset＝中央開口（不含切角）相對整張圖的比例 [左, 上, 右, 下]，內容會排在開口內。
   const FRAME_ART = {
-    game: { src: 'assets/nds/frame_game.png', inset: [0.0879, 0.1416, 0.0879, 0.1357] },
-    jpunk: { src: 'assets/nds/frame_jpunk.png', inset: [0.0892, 0.1445, 0.0892, 0.1367] },
-    cyber: { src: 'assets/nds/frame_cyber.png', inset: [0.0840, 0.1367, 0.0827, 0.1387] },
-    petcute: { src: 'assets/nds/frame_pet.png', inset: [0.1016, 0.1416, 0.0983, 0.1377] },
+    // slice＝5 段式橫向切片（原圖 px）：[左翼寬 lw, 右翼寬 rw, 中央飾件 cx0, cx1, 內容安全左界, 內容安全右界]
+    // 左翼／右翼／中央飾件永遠以 1:1 比例繪製，只有中間的素面橫框會被拉長，任何螢幕比例都不會變形
+    game: { src: 'assets/nds/frame_game.png', inset: [0.0879, 0.1416, 0.0879, 0.1357], slice: [150, 150, 330, 696, 100, 924] },
+    jpunk: { src: 'assets/nds/frame_jpunk.png', inset: [0.0892, 0.1445, 0.0892, 0.1367], slice: [236, 226, 290, 738, 100, 924] },
+    cyber: { src: 'assets/nds/frame_cyber.png', inset: [0.0840, 0.1367, 0.0827, 0.1387], slice: [124, 128, 336, 692, 96, 930] },
+    petcute: { src: 'assets/nds/frame_pet.png', inset: [0.1016, 0.1416, 0.0983, 0.1377], slice: [172, 172, 318, 706, 112, 912] },
     // 苦達斯在左右兩側往內傾：安全區取整段高度都不碰到人物的範圍，再多留一點內距
-    kudas: { src: 'assets/nds/frame_kudas.png', inset: [0.1439, 0.1436, 0.2331, 0.1377], padX: 0.018 },
+    // 苦達斯：NDS 下螢幕用兩側有苦達斯的版本；背包視窗另用細邊框版本（bagSrc），背包維持原本大小
+    // 之後若有吟遊詩人／弓箭手等角色主題，只要加上 bagSrc（與選填 bagInset）就能用各自的背包外框
+    kudas: { src: 'assets/nds/frame_kudas.png', inset: [0.1439, 0.1436, 0.2331, 0.1377], padX: 0.018, slice: [252, 290, 292, 724, 160, 772], bagSrc: 'assets/nds/frame_kudas_bag.png', bagInset: [0.0862, 0.1503, 0.0862, 0.1254] },
   };
   const FRAME_STATE = {}; // id -> {ok, url, inset}
   const frameArtEl = document.createElement('div');
   frameArtEl.id = 'nds-frame-art';
   con.appendChild(frameArtEl);
+  const frameCv = document.createElement('canvas');
+  frameCv.id = 'nds-frame-canvas';
+  frameArtEl.appendChild(frameCv);
+  let FRAME_DRAW = null; // 最近一次繪製資訊（除錯／驗證用）
   function frameProbe(id) {
     const fa = FRAME_ART[id];
     if (!fa || FRAME_STATE[id]) return;
@@ -1249,28 +1459,219 @@
     im.src = fa.src;
   }
   let BAG_FRAME_DIRTY = false;
+  // 背包專用外框：主題有 bagSrc 時，背包視窗改用這張圖（NDS 下螢幕仍用 src）
+  const BAG_FRAME_STATE = {}; // id -> {ok, loading, inset, img}
+  function bagFrameProbe(id) {
+    const fa = FRAME_ART[id];
+    if (!fa || !fa.bagSrc || BAG_FRAME_STATE[id]) return;
+    const st = BAG_FRAME_STATE[id] = { ok: false, loading: true, inset: fa.bagInset || null, img: null };
+    const im = new Image();
+    im.onload = () => {
+      st.loading = false;
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+        const cx = cv.getContext('2d');
+        cx.drawImage(im, 0, 0);
+        const W = cv.width, H = cv.height;
+        const d = cx.getImageData(0, 0, W, H).data;
+        const A = (x, y) => d[(y * W + x) * 4 + 3];
+        let inset = st.inset;
+        if (!inset && A(W >> 1, H >> 1) < 40) {
+          let l = W >> 1, r = W >> 1, t = H >> 1, b = H >> 1;
+          while (l > 0 && A(l - 1, H >> 1) < 40) l--;
+          while (r < W - 1 && A(r + 1, H >> 1) < 40) r++;
+          while (t > 0 && A(W >> 1, t - 1) < 40) t--;
+          while (b < H - 1 && A(W >> 1, b + 1) < 40) b++;
+          inset = [l / W + 0.012, t / H + 0.02, (W - 1 - r) / W + 0.012, (H - 1 - b) / H + 0.02];
+        }
+        if (!inset || A(W >> 1, H >> 1) >= 40) { st.ok = false; return; }
+        st.inset = inset;
+        st.img = im;
+        st.ok = true;
+        BAG_FRAME_DIRTY = true;
+      } catch (e) { st.ok = false; }
+      if (ST.on) applyLayout();
+    };
+    im.onerror = () => { st.loading = false; st.ok = false; };
+    im.src = fa.bagSrc;
+  }
   function activeFrameArt() {
     const id = activeTheme().id;
     frameProbe(id);
     const st = FRAME_STATE[id];
     return st && st.ok ? st : null;
   }
+  // 5 段式外框繪製：
+  //  W/H 接近或大於原圖比例（3:2）→ 以高度決定比例 s = H/natH，左翼、右翼、中央飾件保持原比例，
+  //  左右中段（素面橫框）各自拉長補滿；W/H 比原圖窄（直式手機）→ 整張等比縮放（下螢幕高度會先調整成接近 3:2）。
+  // 直式 GB模式：下螢幕很高。外框依寬度等比縮放（不拉高、不變形）：整張貼在頂端，
+  // 把原本的底邊橫框移到最底端，中間用側邊框的一段上下鏡像重複補滿，看起來是一整片掌機下半部。
+  // 苦達斯左右是人物：整張貼頂，只移底部中央橫框，兩側用左側開口旁的紅邊（右側左右鏡像）延伸。
+  const TALL_P = {
+    game: { bandY: 584, inL: 80, inR: 944, rows: [225, 255], lw: 100, rw: 100 },
+    jpunk: { bandY: 584, inL: 80, inR: 944, rows: [160, 180], lw: 100, rw: 100 },
+    cyber: { bandY: 584, inL: 78, inR: 946, rows: [150, 170], lw: 96, rw: 96 },
+    petcute: { bandY: 584, inL: 84, inR: 940, rows: [505, 530], lw: 112, rw: 112 },
+    // 直式 GB 下螢幕的苦達斯主題：改用背包專用細邊框 frame_kudas_bag.png（兩側是乾淨的玫瑰邊條，沒有人物）
+    kudasBag: { bandY: 566, inL: 70, inR: 954, rows: [330, 420], lw: 80, rw: 80 },
+  };
+  function kudasBagTallArt() {
+    bagFrameProbe('kudas');
+    const st = BAG_FRAME_STATE.kudas;
+    return st && st.ok && st.img ? st : null;
+  }
+  function drawTallFrame(id, fa, g, W, H, imgOverride) {
+    const img = imgOverride || fa.img;
+    const natW = img.naturalWidth || 1024, natH = img.naturalHeight || 683;
+    const s = W / natW;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    const fullH = natH * s;
+    const put = (sx, sy, sw, sh, dx, dy, dw, dh) => { if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return; g.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); };
+    g.clearRect(0, 0, W, H);
+    const ins = fa.inset;
+    if (H <= fullH + 2) {
+      put(0, 0, natW, natH, 0, 0, W, fullH);
+      return { mode: 'tall-fit', s, safeL: ins[0] * W, safeR: ins[2] * W };
+    }
+    put(0, 0, natW, natH, 0, 0, W, fullH);
+    const tiles = (gapTop, gapBot, r0, r1, draw) => {
+      const th = (r1 - r0) * s;
+      let y = gapTop, flip = false, guard = 0;
+      while (y < gapBot - 0.5 && guard++ < 200) {
+        const h = Math.min(th, gapBot - y);
+        const srcH = h / s;
+        if (!flip) draw(r0, srcH, y, h, false);
+        else draw(r1 - srcH, srcH, y, h, true);
+        y += h; flip = !flip;
+      }
+    };
+    if (id === 'kudas' && !imgOverride) {
+      // 背包細邊框還沒載入時先整張等比貼頂，載入後會重畫成細邊框
+      put(0, 0, natW, natH, 0, 0, W, fullH);
+      return { mode: 'tall-fit', s, safeL: ins[0] * W, safeR: ins[2] * W };
+    }
+    const P = (id === 'kudas' && imgOverride) ? TALL_P.kudasBag : (TALL_P[id] || TALL_P.game);
+    const bandY = P.bandY, bandH = (natH - bandY) * s;
+    g.clearRect(P.inL * s, (bandY - 2) * s, (P.inR - P.inL) * s, H - (bandY - 2) * s + 1);
+    const gapTop = (bandY - 2) * s, gapBot = H - bandH + 2 * s;
+    tiles(gapTop, gapBot, P.rows[0], P.rows[1], (sy, srcH, y, h, flip) => {
+      const lw = P.lw * s, rw = P.rw * s;
+      if (!flip) {
+        put(0, sy, P.lw, srcH, 0, y, lw, h);
+        put(natW - P.rw, sy, P.rw, srcH, W - rw, y, rw, h);
+      } else {
+        g.save(); g.translate(0, y + h); g.scale(1, -1);
+        put(0, sy, P.lw, srcH, 0, 0, lw, h);
+        // 右側邊條：座標已平移到 (0, y+h)，所以本地 y 要用 0（原本誤用 y，鏡像片段被畫到別處 → 右側出現一條條橫向斷縫）
+        put(natW - P.rw, sy, P.rw, srcH, W - rw, 0, rw, h);
+        g.restore();
+      }
+    });
+    put(0, bandY, natW, natH - bandY, 0, H - bandH, W, bandH);
+    return { mode: 'tall', s, safeL: ins[0] * W, safeR: ins[2] * W };
+  }
+
+  function drawFrameArtCanvas(id, fa) {
+    const img = fa.img;
+    const W = con.clientWidth, H = con.clientHeight;
+    if (!W || !H || !img) return null;
+    const natW = img.naturalWidth || 1024, natH = img.naturalHeight || 683;
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (frameCv.width !== pw || frameCv.height !== ph) { frameCv.width = pw; frameCv.height = ph; }
+    const g = frameCv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, pw, ph);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    const art = FRAME_ART[id] || {};
+    const sl = art.slice;
+    const ratio = W / H, natRatio = natW / natH;
+    let info;
+    const put = (sx0, sx1, dx0, dx1) => {
+      if (sx1 - sx0 <= 0 || dx1 - dx0 <= 0) return;
+      g.drawImage(img, sx0, 0, sx1 - sx0, natH, dx0, 0, dx1 - dx0, H);
+    };
+    if (isPortraitDeck() && ratio < natRatio - 0.005) {
+      const kb = id === 'kudas' ? kudasBagTallArt() : null;
+      info = drawTallFrame(id, fa, g, W, H, kb ? kb.img : null);
+      if (kb) {
+        const bi = kb.inset || [0.0862, 0.1503, 0.0862, 0.1254];
+        info.safeL = bi[0] * W; info.safeR = bi[2] * W; info.topIn = bi[1]; info.botIn = bi[3]; info.kbag = true;
+      }
+      info.W = W; info.H = H; info.id = id; info.dpr = dpr;
+      FRAME_DRAW = info;
+      return info;
+    }
+    if (sl && ratio >= natRatio - 0.005) {
+      const [lw, rw, cx0, cx1] = sl;
+      let s = H / natH;
+      const need = lw + rw + (cx1 - cx0);
+      if (need * s > W) s = W / need; // 保險：固定段放不下時整體等比縮小
+      const lwD = lw * s, rwD = rw * s, cwD = (cx1 - cx0) * s;
+      const cL = W / 2 - cwD / 2, cR = W / 2 + cwD / 2;
+      const e = 0.5 / dpr; // 切片接縫稍微重疊，避免出現細縫
+      put(0, lw, 0, lwD + e);
+      put(lw, cx0, lwD - e, cL + e);
+      put(cx1, natW - rw, cR - e, W - rwD + e);
+      put(cx0, cx1, cL, cR);
+      put(natW - rw, natW, W - rwD, W);
+      const safeL = sl[4] != null ? sl[4] * s : lwD;
+      const safeR = sl[5] != null ? (natW - sl[5]) * s : rwD;
+      info = { mode: 'slice', s, lwD, rwD, cwD, cL, cR, safeL, safeR };
+    } else {
+      // 等比：寬度優先，置中（高度若不足由版面調整補齊）
+      const s = Math.min(W / natW, H / natH);
+      const dw = natW * s, dh = natH * s;
+      const dx = (W - dw) / 2, dy = (H - dh) / 2;
+      g.drawImage(img, 0, 0, natW, natH, dx, dy, dw, dh);
+      const ins = fa.inset;
+      info = { mode: 'uniform', s, dx, dy, safeL: dx + ins[0] * dw, safeR: W - (dx + dw - ins[2] * dw) };
+    }
+    info.W = W; info.H = H; info.id = id; info.dpr = dpr;
+    FRAME_DRAW = info;
+    return info;
+  }
+
+  // 直式／窄螢幕：下螢幕比外框原比例（3:2）更高時，把下螢幕高度縮到接近 3:2，外框就能整張等比顯示、不壓扁
+  function fitConsoleToFrameAspect() {
+    if (!ST.on) return;
+    if (isPortraitDeck()) return; // 直式 GB模式：下螢幕要一路延伸到底，不縮成 3:2
+    const fa = activeFrameArt();
+    if (!fa || !fa.img) return;
+    const W = con.clientWidth, H = con.clientHeight;
+    if (!W || !H) return;
+    const natRatio = (fa.img.naturalWidth || 1024) / (fa.img.naturalHeight || 683);
+    if (W / H < natRatio - 0.005) {
+      const nh = Math.max(160, Math.round(W / natRatio));
+      if (nh < H) con.style.height = nh + 'px';
+    }
+  }
+
   function applyFrameArt() {
     const fa = ST.on ? activeFrameArt() : null;
     con.classList.toggle('art-frame', !!fa);
     con.classList.toggle('art-kudas', !!(fa && activeTheme().id === 'kudas'));
+    con.classList.toggle('art-narrow', !!fa && con.clientWidth > 0 && con.clientWidth < 480);
     if (!fa) {
       frameArtEl.style.display = 'none';
       hingeEl.style.margin = ''; bodyRowReset();
+      FRAME_DRAW = null;
       return;
     }
     frameArtEl.style.display = 'block';
-    frameArtEl.style.backgroundImage = 'url("' + fa.url + '")';
+    fitConsoleToFrameAspect();
     const W = con.clientWidth, H = con.clientHeight;
     if (!W || !H) return;
-    const [l, t, r, b] = fa.inset;
-    const px = Math.round(W * (fa.padX || 0));
-    const pl = Math.round(W * l) + 4 + px, pt = Math.round(H * t) + 2, pr = Math.round(W * r) + 4 + px, pb = Math.round(H * b) + 2;
+    const info = drawFrameArtCanvas(activeTheme().id, fa);
+    if (!info) return;
+    const [, t, , b] = fa.inset;
+    const px = Math.round((fa.padX || 0) * (fa.img.naturalWidth || 1024) * info.s);
+    const pl = Math.round(info.safeL) + 4 + px, pr = Math.round(info.safeR) + 4 + px;
+    const pt = Math.round(H * t) + 2, pb = Math.round(H * b) + 2;
     hingeEl.style.margin = pt + 'px ' + pr + 'px 0 ' + pl + 'px';
     const row = con.querySelector('#nds-body-row');
     if (row) row.style.padding = '5px ' + pr + 'px ' + pb + 'px ' + pl + 'px';
@@ -1404,10 +1805,31 @@
     }
   }
 
+  // 桌機／摺疊 NDS：背包打開時暫時收起下螢幕，遊戲畫面（含背包）放大到整個視窗高度；關掉背包就回到上下雙螢幕
+  let BAGFULL_LAST = false;
+  function bagIsOpen() {
+    try { return typeof UI !== 'undefined' && !!UI && UI.kind === 'bag'; } catch (e) { return false; }
+  }
+  function bagFullActive() { return !!ST.on && !isPortraitDeck() && bagIsOpen(); }
+  let LAST_MOBL = null;
   function applyLayout(mobL) {
+    if (mobL) LAST_MOBL = mobL;
+    else if (window.__mob && window.__mob.im === 'touch') mobL = LAST_MOBL;
     const cvEl = document.getElementById('c');
     document.documentElement.classList.toggle('nds-on', !!ST.on);
     applyThemeStyles();
+    if (bagFullActive()) {
+      const vw = innerWidth, vh = innerHeight;
+      con.style.display = 'none';
+      document.documentElement.classList.add('nds-bagfull');
+      if (cvEl && vw && vh) {
+        let gh = vh - 8, gw = Math.round(gh * 16 / 9);
+        if (gw > vw - 8) { gw = vw - 8; gh = Math.round(gw * 9 / 16); }
+        Object.assign(cvEl.style, { width: gw + 'px', height: gh + 'px', left: Math.round((vw - gw) / 2) + 'px', top: Math.round((vh - gh) / 2) + 'px' });
+      }
+      return;
+    }
+    document.documentElement.classList.remove('nds-bagfull');
     if (!ST.on) {
       con.style.display = 'none';
       if (cvEl && !(window.__mob && window.__mob.im === 'touch')) {
@@ -1429,8 +1851,11 @@
       const wide = vw >= 740 && vh < vw;
       const cw = wide ? Math.max(360, Math.min(vw - 24, Math.round(vw * 0.56))) : Math.max(300, vw - 12);
       const cx = Math.round((vw - cw) / 2);
+      if (cvEl && mobL.gw && mobL.gh) Object.assign(cvEl.style, { width: Math.round(mobL.gw) + 'px', height: Math.round(mobL.gh) + 'px', left: Math.round(mobL.gx || 0) + 'px', top: Math.round(mobL.gy || 0) + 'px' });
       Object.assign(con.style, { left: cx + 'px', top: (py + 4) + 'px', width: cw + 'px', height: (ph - 8) + 'px' });
       applyFrameArt();
+      renderDeck(false);
+      layoutDeck();
       return;
     }
 
@@ -1450,10 +1875,13 @@
     const ch = Math.max(180, vh - cy - 6);
     Object.assign(con.style, { left: cx + 'px', top: cy + 'px', width: cw + 'px', height: ch + 'px' });
     applyFrameArt();
+    renderDeck(false);
+    layoutDeck();
   }
 
   function setNdsOn(v, silent) {
     ST.on = !!v;
+    if (!ST.on && UPPER.kind) closeUpperModal();
     if (ST.on) {
       PET_UI.popOpen = false;
       petPop.classList.remove('open');
@@ -1463,7 +1891,7 @@
     try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { }
     renderAll(true);
     if (!silent) {
-      try { if (typeof m21Toast === 'function') m21Toast(ST.on ? '已開啟 NDS模式（雙螢幕控制台）' : '已關閉 NDS模式（標準畫面）'); } catch (e) { }
+      try { if (typeof m21Toast === 'function') m21Toast(isPortraitPhone() ? (ST.on ? '已開啟 GB模式（掌機面板）' : '已關閉 GB模式') : (ST.on ? '已開啟 NDS模式（雙螢幕控制台）' : '已關閉 NDS模式（標準畫面）')); } catch (e) { }
     }
   }
 
@@ -1733,11 +2161,6 @@
         persist(false);
         pushLog('boss', '👑', '擊敗首領！戰利品掉落', '#fde047');
       } catch (e) { }
-      try {
-        const mini = !!(typeof S0 !== 'undefined' && S0 && S0.boss && (S0.boss.mini || S0.boss.pmini)) || !!(m && m.mini);
-        const f = mini ? (e => /中王/.test(e)) : (e => /首領/.test(e)); f.key = mini ? 'mini' : 'boss';
-        annSay('react', annPick('react', f), 3);
-      } catch (e) { }
       return o.apply(this, arguments);
     };
   }
@@ -1776,12 +2199,9 @@
           try { if (typeof m21Toast === 'function') m21Toast('夥伴播報尚未解鎖：' + modUnlockHint('pet')); } catch (e2) { }
           return;
         }
-        PET_UI.popOpen = !PET_UI.popOpen;
-        petPop.classList.toggle('open', PET_UI.popOpen);
-        if (PET_UI.popOpen) {
-          try { if (typeof sfx === 'function') sfx('coin', 0.25); } catch (e2) { }
-          renderAll(true);
-        }
+        PET_UI.popOpen = false;
+        petPop.classList.remove('open');
+        annTapLine();
       }
     };
     mainCv.addEventListener('pointerdown', e => handlePetHudTap(e.clientX, e.clientY, e), true);
@@ -1828,7 +2248,8 @@
           CLICK = null; if (typeof w29Open === 'function') w29Open(); hit = true;
         }
         const ndsCol = ST.on ? [140, 255, 175] : [235, 220, 185];
-        if (btn(x0 + 153, y, x0 + 300, y + 42, 'NDS模式：' + (ST.on ? '開' : '關'), true, ndsCol) && inp) {
+        const gbLbl = (innerWidth < 480 && innerHeight > innerWidth) ? 'GB模式' : 'NDS模式';
+        if (btn(x0 + 153, y, x0 + 300, y + 42, gbLbl + '：' + (ST.on ? '開' : '關'), true, ndsCol) && inp) {
           CLICK = null; setNdsOn(!ST.on); hit = true;
         }
       }
@@ -1846,39 +2267,35 @@
   // 背包視窗：用真實外框圖當邊框。把外框的中央開口對齊原本的背包面板範圍，外框往外延伸（必要時等比放大蓋住畫面邊緣）。
   function drawBagArtFrame(x0, y0, x1, y1) {
     const id = activeTheme().id;
-    frameProbe(id);
-    const st = FRAME_STATE[id];
+    const fa = FRAME_ART[id];
+    let st, px;
+    if (fa && fa.bagSrc) {
+      // 專用背包外框（例如苦達斯細邊框）：和其他主題一樣把開口對齊原本的背包面板，背包不縮小
+      bagFrameProbe(id);
+      st = BAG_FRAME_STATE[id];
+      px = 0;
+    } else {
+      frameProbe(id);
+      st = FRAME_STATE[id];
+      px = st ? (st.padX || 0) : 0;
+    }
     if (!st || !st.ok || !st.img) return false;
     const [l, t, r, b] = st.inset;
-    const px = st.padX || 0;
     const ow = 1 - l - r - 2 * px, oh = 1 - t - b;
     if (ow <= 0.2 || oh <= 0.2) return false;
     const CW = typeof W === 'number' ? W : 1280, CH = typeof H === 'number' ? H : 720;
     let fw = (x1 - x0) / ow, fh = (y1 - y0) / oh;
     let fx = x0 - fw * (l + px), fy = y0 - fh * t;
-    if (id === 'kudas') {
-      // 整張外框完整放進畫面（不裁掉兩側的苦達斯），等比縮放
-      const nat = st.img.naturalWidth / st.img.naturalHeight || 1.5;
-      fh = CH; fw = fh * nat;
-      if (fw > CW) { fw = CW; fh = fw / nat; }
-      fx = (CW - fw) / 2; fy = (CH - fh) / 2;
-    } else {
-      const k = Math.max(1, CW / fw, CH / fh);
-      if (k > 1) { // 外框比畫面小：以開口中心等比放大到蓋滿畫面
-        const cx = fx + fw / 2, cy = fy + fh / 2;
-        fw *= k; fh *= k; fx = cx - fw / 2; fy = cy - fh / 2;
-      }
+    const k = Math.max(1, CW / fw, CH / fh);
+    if (k > 1) { // 外框比畫面小：以開口中心等比放大到蓋滿畫面
+      const cx = fx + fw / 2, cy = fy + fh / 2;
+      fw *= k; fh *= k; fx = cx - fw / 2; fy = cy - fh / 2;
     }
     X.save();
     X.fillStyle = activeTheme().bagFill;
     X.fillRect(0, 0, typeof W === 'number' ? W : 1280, typeof H === 'number' ? H : 720);
     X.imageSmoothingEnabled = true;
     X.drawImage(st.img, Math.round(fx), Math.round(fy), Math.round(fw), Math.round(fh));
-    if (id === 'kudas') {
-      // 背包內容幾乎佔滿畫面，兩側苦達斯會在文字後面：墊一層半透明暗底，人物保留可見、文字仍清楚
-      X.fillStyle = 'rgba(12,4,8,0.42)';
-      X.fillRect(0, 0, CW, CH);
-    }
     X.restore();
     return true;
   }
@@ -1959,7 +2376,8 @@
     window.bagUI = function (inp) {
       syncFromSave();
       const origPanelBG = window.panelBG;
-      if (!ST.on) {
+      // 桌機 NDS：背包打開時下螢幕收起、背包滿高顯示，這時也要套主題背包外框（苦達斯＝frame_kudas_bag.png）
+      if (!ST.on || bagFullActive()) {
         window.panelBG = function (x0, y0, x1, y1) {
           if (x0 === 70 && y0 === 50 && x1 === 1210 && y1 === 670) { drawThemedBagFrame(x0, y0, x1, y1); return; }
           return origPanelBG.apply(this, arguments);
@@ -2098,6 +2516,347 @@
     })(window.drawMap);
   }
 
+
+  // ---------- 直式手機 NDS 掌機面板：下螢幕只有外框＋快捷鍵，功能在整個直式畫面以大字面板開啟 ----------
+  function isPortraitPhone() {
+    return innerWidth < 480 && innerHeight > innerWidth;
+  }
+  function isPortraitDeck() {
+    return !!ST.on && isPortraitPhone();
+  }
+  const deckEl = document.createElement('div');
+  deckEl.id = 'nds-deck';
+  deckEl.innerHTML = '<div id="nds-deck-grid"></div>';
+  con.appendChild(deckEl);
+  const deckGrid = deckEl.firstChild;
+  const upper = document.createElement('div');
+  upper.id = 'nds-upper';
+  upper.innerHTML = '<div class="nds-up-hdr"><span class="nds-up-title"></span><button class="nds-up-x" type="button">✕ 關閉</button></div><div id="nds-upper-body"></div>';
+  document.body.appendChild(upper);
+  const upperBody = upper.querySelector('#nds-upper-body');
+  const upperTitle = upper.querySelector('.nds-up-title');
+  const pbag = document.createElement('div');
+  pbag.id = 'nds-pbag';
+  document.body.appendChild(pbag);
+  const upDock = document.createElement('div');
+  upDock.id = 'nds-up-dock';
+  document.body.appendChild(upDock);
+  let DOCK_SIG = '';
+  function tallBagActive() { return bagFullActive() && innerHeight > innerWidth; }
+  function renderUpDock() {
+    const deckPanel = isPortraitDeck() && !!UPPER.kind;
+    const tall = tallBagActive();
+    const show = deckPanel;
+    upDock.classList.toggle('show', show);
+    document.documentElement.classList.toggle('nds-tallbag', tall);
+    if (tall && !pbag.classList.contains('tall')) { pbag.classList.add('tall'); PB.tab = 'bag'; PB.msg = ''; PB.confirm = null; renderPBag(); }
+    if (!tall && pbag.classList.contains('tall')) { pbag.classList.remove('tall'); if (!(isPortraitDeck() && UPPER.kind === 'bag')) pbag.classList.remove('open'); }
+    if (!show) { DOCK_SIG = ''; return; }
+    const cur = tall ? 'bag' : UPPER.kind;
+    const th = activeTheme();
+    const sig = [cur, th.id, isModUnlocked('log'), isModUnlocked('dps'), isModUnlocked('pet'), tall].join('|');
+    if (sig === DOCK_SIG) return;
+    DOCK_SIG = sig;
+    upDock.innerHTML = '';
+    for (const m of DECK_BTNS) {
+      const unl = (m.id === 'bag' || m.id === 'off') ? true : isModUnlocked(m.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nds-deck-btn' + (cur === m.id ? ' on' : '') + (unl ? '' : ' locked') + (m.id === 'off' ? ' off' : '');
+      b.dataset.dock = m.id;
+      if (m.id !== 'off') b.style.background = cur === m.id ? th.tabOn : th.tabBg;
+      b.innerHTML = (m.icon ? '<span>' + (unl ? m.icon : '🔒') + '</span>' : '') + '<span>' + m.name + '</span>';
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        if (tallBagActive()) {
+          if (m.id === 'bag') { try { m2CloseUI(); } catch (e2) { } return; }
+          try { m2CloseUI(); } catch (e2) { }
+          if (m.id === 'off') { setNdsOn(false); return; }
+          return;
+        }
+        deckTap(m.id);
+      });
+      upDock.appendChild(b);
+    }
+  }
+  const UPPER = { kind: null, pausedByUs: false };
+  function upperPause() {
+    try { if (typeof paused !== 'undefined' && !paused) { paused = true; UPPER.pausedByUs = true; } } catch (e) { }
+  }
+  function upperUnpause() {
+    try { if (UPPER.pausedByUs && typeof paused !== 'undefined') paused = false; } catch (e) { }
+    UPPER.pausedByUs = false;
+  }
+  function closeUpperModal() {
+    const was = UPPER.kind;
+    UPPER.kind = null;
+    upper.classList.remove('open');
+    pbag.classList.remove('open');
+    upperBody.innerHTML = '';
+    if (was) upperUnpause();
+    renderDeck(true);
+  }
+  upper.querySelector('.nds-up-x').addEventListener('click', e => { e.stopPropagation(); closeUpperModal(); });
+  function showTapBubble() { if (miniBub) miniBub.classList.add('tap'); }
+  miniBub.addEventListener('click', e => { e.stopPropagation(); ANN.bubbleUntil = 0; miniBub.style.display = 'none'; });
+  const DECK_BTNS = [
+    { id: 'bag', icon: '🎒', name: '背包' },
+    { id: 'log', icon: '📜', name: '戰報' },
+    { id: 'dps', icon: '⚔️', name: 'DPS' },
+    { id: 'theme', icon: '🎨', name: '外框' },
+    { id: 'pet', icon: '🐾', name: '寵物' },
+    { id: 'off', icon: '', name: '關閉' },
+  ];
+  const UPPER_TITLE = { log: '📜 GB 戰報', dps: '⚔️ GB DPS', theme: '🎨 GB 外框' };
+  function deckTap(id) {
+    try { if (typeof sfx === 'function') sfx('coin', 0.2); } catch (e) { }
+    if (id === 'off') { closeUpperModal(); setNdsOn(false); return; }
+    if (id === 'pet') { annTapLine(); return; }
+    if (UPPER.kind === id) { closeUpperModal(); return; }
+    openUpper(id);
+  }
+  function openUpper(id) {
+    const wasOpen = !!UPPER.kind;
+    UPPER.kind = id;
+    ANN.bubbleUntil = 0;
+    if (!wasOpen) upperPause();
+    if (id === 'bag') {
+      upper.classList.remove('open');
+      PB.tab = 'bag'; PB.msg = ''; PB.confirm = null;
+      pbag.classList.add('open');
+      renderPBag();
+    } else {
+      pbag.classList.remove('open');
+      upper.classList.add('open');
+      upperTitle.textContent = UPPER_TITLE[id] || '';
+      renderUpper(true);
+    }
+    renderDeck(true);
+  }
+  function renderUpper(force) {
+    if (!UPPER.kind || UPPER.kind === 'bag') return;
+    const id = UPPER.kind;
+    if (id === 'log') {
+      if (!isModUnlocked('log')) { upperBody.innerHTML = renderLockHtml('log'); return; }
+      renderLogModule(upperBody);
+    } else if (id === 'dps') {
+      if (!isModUnlocked('dps')) { upperBody.innerHTML = renderLockHtml('dps'); return; }
+      upperBody.innerHTML = renderDpsInner(false);
+      paintStoneIcons(upperBody);
+      const rb = upperBody.querySelector('[data-dps-rst]');
+      if (rb) rb.addEventListener('click', e => { e.stopPropagation(); resetDps(); renderUpper(true); });
+    } else if (id === 'theme') {
+      renderThemeModule(upperBody);
+    }
+  }
+  let deckSig = '';
+  let DECK_CLS = null;
+  function renderDeck(force) {
+    const on = isPortraitDeck();
+    con.classList.toggle('deck-mode', on);
+    document.documentElement.classList.toggle('nds-deck-on', on);
+    if (DECK_CLS !== on) { DECK_CLS = on; setTimeout(() => { try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { } }, 0); }
+    if (!on) {
+      if (UPPER.kind) closeUpperModal();
+      return;
+    }
+    const th = activeTheme();
+    const sig = [th.id, UPPER.kind, isModUnlocked('log'), isModUnlocked('dps'), isModUnlocked('pet')].join('|');
+    if (!force && sig === deckSig) return;
+    deckSig = sig;
+    deckGrid.innerHTML = '';
+    for (const m of DECK_BTNS) {
+      const unl = (m.id === 'bag' || m.id === 'off') ? true : isModUnlocked(m.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nds-deck-btn' + (UPPER.kind === m.id ? ' on' : '') + (unl ? '' : ' locked') + (m.id === 'off' ? ' off' : '');
+      b.dataset.deck = m.id;
+      if (m.id !== 'off') b.style.background = UPPER.kind === m.id ? th.tabOn : th.tabBg;
+      b.innerHTML = (m.icon ? '<span>' + (unl ? m.icon : '🔒') + '</span>' : '') + '<span>' + m.name + '</span>';
+      b.addEventListener('click', e => { e.stopPropagation(); deckTap(m.id); });
+      deckGrid.appendChild(b);
+    }
+  }
+  function layoutDeck() {
+    if (!isPortraitDeck()) return;
+    const fa = activeFrameArt();
+    const W = con.clientWidth;
+    if (!W) return;
+    // 兩段式 GB：下螢幕從遊戲畫面下方一路延伸到手機底端；快捷鍵只佔開口頂端一小排
+    const top0 = parseFloat(con.style.top) || 0;
+    const want = Math.max(160, Math.round(innerHeight - top0 - 4));
+    if (Math.abs((parseFloat(con.style.height) || con.clientHeight) - want) > 1) con.style.height = want + 'px';
+    const H = con.clientHeight;
+    const info = FRAME_DRAW;
+    let pl = 14, pr = 14, pt = Math.round(H * 0.15), pb = Math.round(H * 0.14);
+    let natH = 683;
+    if (fa && info) {
+      const kb = !!info.kbag;
+      natH = kb ? 683 : (fa.img.naturalHeight || 683);
+      const px = kb ? 0 : Math.round((fa.padX || 0) * (fa.img.naturalWidth || 1024) * info.s);
+      pl = Math.round(info.safeL) + 4 + px; pr = Math.round(info.safeR) + 4 + px;
+      // 外框依寬度等比縮放，所以上緣內框位置＝inset × 原圖高 × s；快捷鍵小排貼在上緣內框下方約 12px
+      const topIn = kb ? info.topIn : fa.inset[1], botIn = kb ? info.botIn : fa.inset[3];
+      pt = Math.round(topIn * natH * info.s) + 12;
+      pb = Math.round(botIn * natH * info.s) + 2;
+    }
+    deckEl.style.left = pl + 'px';
+    deckEl.style.right = pr + 'px';
+    deckEl.style.top = pt + 'px';
+    deckEl.style.bottom = 'auto';
+    deckEl.style.height = '32px';
+    // 告訴 mob.js 搖桿與技能鍵可以放的範圍（視窗座標）
+    const cr = con.getBoundingClientRect();
+    const ct = cr.top + pt + 32 + 10, cb = cr.bottom - pb - 4;
+    // 左右：搖桿與技能鍵必須整個落在外框內側開口內（再留 6px）
+    const cl = cr.left + (fa && info ? info.safeL : 36) + 6;
+    const crr = cr.right - (fa && info ? info.safeR : 36) - 6;
+    const rs = document.documentElement.style;
+    rs.setProperty('--gb-ctrl-top', ct.toFixed(1) + 'px');
+    rs.setProperty('--gb-ctrl-bot', cb.toFixed(1) + 'px');
+    rs.setProperty('--gb-ctrl-left', cl.toFixed(1) + 'px');
+    rs.setProperty('--gb-ctrl-right', crr.toFixed(1) + 'px');
+    const sig = [ct, cb, cl, crr].map(v => v.toFixed(1)).join('|');
+    if (sig !== GB_CTRL_SIG) { GB_CTRL_SIG = sig; setTimeout(() => { try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { } }, 0); }
+  }
+  let GB_CTRL_SIG = '';
+
+  // ---------- 直式全螢幕大字背包（讀寫真正的背包／裝備資料） ----------
+  const PB = { tab: 'bag', selId: null, selSlot: null, selPot: 0, confirm: null, msg: '', msgAt: 0 };
+  const pbEsc = annEsc;
+  function pbRgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+  function pbMsg(t) { PB.msg = t; PB.msgAt = performance.now(); }
+  function pbEquipped(sl) { try { return eqItem(sl); } catch (e) { return null; } }
+  function pbMainVal(it) {
+    try {
+      if (it.t === 'w') { const [a, b] = wRange(it); return ['攻擊力', (a + b) / 2]; }
+      const M = GMAIN[it.t] || ['數值', '+'];
+      return [M[0], it.v || 0];
+    } catch (e) { return null; }
+  }
+  function pbSellOne(it, how) {
+    if (!it || isEq(it)) return;
+    if (it.r >= 4 && !(PB.confirm && PB.confirm[0] === it.id && PB.confirm[1] === how)) { PB.confirm = [it.id, how]; pbMsg('英雄級裝備：再按一次確認' + (how === 'sell' ? '賣掉' : '分解')); renderPBag(); return; }
+    PB.confirm = null;
+    SAVE.inv = SAVE.inv.filter(i => i !== it);
+    if (how === 'sell') { const p = sellPrice(it); SAVE.gold += p; if (S0) S0.gold = SAVE.gold; pbMsg('賣出 ' + itName(it) + '　+' + p + ' 金幣'); try { sfx('coin', 0.4); } catch (e) { } }
+    else { SAVE.shards += RAR[it.r].sh; pbMsg('分解 ' + itName(it) + '　刻印碎片 +' + RAR[it.r].sh); try { sfx('clank', 0.4); } catch (e) { } }
+    PB.selId = null;
+    try { m2Save(); } catch (e) { }
+    renderPBag();
+  }
+  function pbBulk(r, label) {
+    const L = SAVE.inv.filter(i => i.r === r && !isEq(i));
+    if (!L.length) { pbMsg('沒有可賣的' + label + '裝備'); renderPBag(); return; }
+    let g = 0; for (const it of L) g += sellPrice(it);
+    SAVE.inv = SAVE.inv.filter(i => !L.includes(i));
+    SAVE.gold += g; if (S0) S0.gold = SAVE.gold;
+    pbMsg('賣掉 ' + L.length + ' 件' + label + '裝備　+' + g.toLocaleString('en-US') + ' 金幣');
+    if (PB.selId && !SAVE.inv.some(i => i.id === PB.selId)) PB.selId = null;
+    try { sfx('coin', 0.5); m2Save(); } catch (e) { }
+    renderPBag();
+  }
+  function pbFmtDiff(d, pct) { return (d > 0 ? '+' : '') + (Math.round(d * 10) / 10) + (pct ? '%' : ''); }
+  function pbDetailHtml(it) {
+    if (!it) return '<div class="pb-detail"><div class="pb-card"><div class="pb-info" style="text-align:center;color:#b8ab92;padding:30px 0;font-size:17px">點下面的格子選一件裝備</div></div></div>';
+    const R = RAR[it.r];
+    const eq = isEq(it);
+    let lines = [];
+    try { lines = itemLines(it); } catch (e) { }
+    const lh = lines.map(([a, b, c], idx) => '<div class="pb-line' + (idx < (it.t === 'w' ? 2 : 1) ? ' main' : ' aff') + '"><span>' + pbEsc(a) + '</span><span style="color:' + pbRgb(c || [255, 255, 255]) + '">' + pbEsc(b) + '</span></div>').join('');
+    let cmp = '';
+    const cur = pbEquipped(it.t);
+    const dcls = d => d > 0.0001 ? 'up' : d < -0.0001 ? 'dn' : '';
+    if (eq) cmp = '<div class="pb-cmp">✔ 這件目前裝備中</div>';
+    else if (cur) {
+      const rows = [];
+      const a = pbMainVal(it), b = pbMainVal(cur);
+      if (a && b) { const d = a[1] - b[1]; rows.push('<div class="pb-cmp-row"><span>' + pbEsc(a[0]) + '</span><b class="' + dcls(d) + '">' + pbFmtDiff(d, it.t !== 'w') + '</b></div>'); }
+      if (it.t !== 'w') {
+        try { if (GSUB[it.t]) { const d = (it.v2 || 0) - (cur.v2 || 0); rows.push('<div class="pb-cmp-row"><span>' + pbEsc(GSUB[it.t][0]) + '</span><b class="' + dcls(d) + '">' + pbFmtDiff(d, true) + '</b></div>'); } } catch (e) { }
+      } else {
+        try { const [a1, b1] = wRange(it), [a2, b2] = wRange(cur); const m1 = 0.6 + 0.4 * ((a1 + b1) / 2) / 30, m2 = 0.6 + 0.4 * ((a2 + b2) / 2) / 30; const d = m1 - m2; rows.push('<div class="pb-cmp-row"><span>傷害倍率</span><b class="' + dcls(d) + '">' + (d > 0 ? '+' : '') + d.toFixed(2) + '</b></div>'); } catch (e) { }
+      }
+      // 附加詞條：兩邊都有的比差值，只有一邊有的列出
+      try {
+        const map = L => { const m = {}; for (const [id, v] of (L || [])) m[id] = (m[id] || 0) + v; return m; };
+        const A = map(it.lines), B = map(cur.lines);
+        for (const id of new Set([...Object.keys(A), ...Object.keys(B)])) {
+          const Ln = LINES.find(l => l[0] === id); if (!Ln) continue;
+          const d = (A[id] || 0) - (B[id] || 0);
+          if (Math.abs(d) < 0.0001) continue;
+          rows.push('<div class="pb-cmp-row"><span>' + pbEsc(Ln[1]) + '</span><b class="' + dcls(d) + '">' + pbFmtDiff(d, true) + '</b></div>');
+        }
+      } catch (e) { }
+      cmp = '<div class="pb-cmp"><div>與目前裝備【' + pbEsc(itName(cur)) + '】對比：</div><div class="pb-cmp-rows' + (rows.length >= 3 ? ' two' : '') + '">' + rows.join('') + '</div></div>';
+    } else cmp = '<div class="pb-cmp">' + pbEsc(SLOTN[it.t] || '裝備') + '欄目前是空的，裝備後直接生效</div>';
+    let enh = 0; try { enh = effE(it) || 0; } catch (e) { }
+    const rc = pbRgb(R.col);
+    const cf = PB.confirm && PB.confirm[0] === it.id ? PB.confirm[1] : null;
+    const acts = '<div class="pb-acts">' +
+      '<button class="pb-btn" data-pb="eq"' + (eq ? ' disabled' : '') + '>' + (eq ? '已裝備' : '裝備') + '</button>' +
+      '<button class="pb-btn sell' + (cf === 'sell' ? ' confirm' : '') + '" data-pb="sell"' + (eq ? ' disabled' : '') + '>' + (cf === 'sell' ? '確認賣掉' : '賣掉') + '</button>' +
+      '<button class="pb-btn dis' + (cf === 'dis' ? ' confirm' : '') + '" data-pb="dis"' + (eq ? ' disabled' : '') + '>' + (cf === 'dis' ? '確認分解' : '分解') + '</button></div>';
+    return '<div class="pb-detail"><div class="pb-card" data-pb-card="' + it.id + '">' +
+      '<div class="pb-head"><div class="pb-ico" style="border-color:' + rc + '"><canvas width="64" height="64" data-pb-icon="' + it.id + '"></canvas></div>' +
+      '<div class="pb-title"><div class="pb-name" style="color:' + rc + '">' + pbEsc(R.st ? R.st + ' ' : '') + pbEsc(itName(it)) + (enh ? ' <span style="color:#ffec78">+' + enh + '</span>' : '') + '</div>' +
+      '<div class="pb-tags"><span class="pb-pill" style="color:' + rc + '">' + pbEsc(R.n) + '</span><span class="pb-meta">' + pbEsc(SLOTN[it.t] || '裝備') + '　' + (it.t === 'w' ? 'Lv' + (it.k + 1) : 'Lv' + (it.k * 2 + 1)) + '</span>' + (eq ? '<span class="pb-pill eq">裝備中</span>' : '') + '</div></div></div>' +
+      '<div class="pb-stats">' + lh + '</div>' + cmp +
+      '</div><div class="pb-foot"><span>賣出 ' + sellPrice(it) + ' 金幣</span><span>分解 刻印碎片 ×' + R.sh + '</span></div></div>' + acts;
+  }
+  function pbPotHtml(k) {
+    const F = TFS[k], key = k === 2 ? 'pots2' : 'pots', n = SAVE[key] || 0, on = SAVE.tf === k;
+    return '<div class="pb-detail"><div class="pb-card"><div class="pb-head"><div class="pb-ico" style="border-color:' + pbRgb(F.col) + '"><img data-pb-pot="' + k + '" alt=""></div>' +
+      '<div class="pb-title"><div class="pb-name" style="color:' + pbRgb(F.col) + '">' + pbEsc(F.pot) + '</div><div class="pb-tags"><span class="pb-pill" style="color:' + pbRgb(F.col) + '">消耗品</span><span class="pb-meta">持有 ×' + n + '</span>' + (on ? '<span class="pb-pill eq">使用中</span>' : '') + '</div></div></div>' +
+      '<div class="pb-stats"><div class="pb-line main"><span>效果</span><span>' + pbEsc(F.bonus) + '</span></div></div></div></div>' +
+      '<div class="pb-acts"><button class="pb-btn" data-pb="pot"' + (!on && n < 1 ? ' disabled' : '') + '>' + (on ? '解除變身' : '使用') + '</button></div>';
+  }
+  function renderPBag() {
+    if (UPPER.kind !== 'bag' && !tallBagActive()) return;
+    const L = SAVE.inv || [];
+    let sel = PB.selId != null ? L.find(i => i.id === PB.selId) : null;
+    if (!sel && PB.tab === 'bag' && L.length) { sel = L[0]; PB.selId = sel.id; }
+    const wn = L.filter(i => i.r === 0 && !isEq(i)).length, gn = L.filter(i => i.r === 1 && !isEq(i)).length;
+    let top;
+    if (PB.tab === 'pot') top = pbPotHtml(PB.selPot === 2 ? 2 : 1);
+    else if (PB.tab === 'eq') { const it = PB.selSlot ? pbEquipped(PB.selSlot) : null; top = it ? pbDetailHtml(it) : '<div class="pb-detail"><div class="pb-card"><div class="pb-info" style="text-align:center;color:#b8ab92;padding:30px 0;font-size:17px">點下面的裝備欄查看身上裝備</div></div></div>'; }
+    else top = pbDetailHtml(sel);
+    let grid = '';
+    if (PB.tab === 'bag') {
+      grid = L.length ? L.map((it, i) => { let en = 0; try { en = effE(it) || 0; } catch (e) { } return '<button class="pb-cell' + (sel && it.id === sel.id ? ' sel' : '') + '" style="border-color:' + pbRgb(RAR[it.r].fr || RAR[it.r].col) + '" data-pb-item="' + it.id + '" data-pb-idx="' + i + '"><canvas width="48" height="48" data-pb-icon="' + it.id + '"></canvas>' + (isEq(it) ? '<span class="pb-e">E</span>' : '') + (RAR[it.r].st ? '<span class="pb-st" style="color:' + pbRgb(RAR[it.r].col) + '">' + RAR[it.r].st + '</span>' : '') + (en ? '<span class="pb-plus">+' + en + '</span>' : '') + '</button>'; }).join('') : '<div class="pb-empty">背包是空的</div>';
+    } else if (PB.tab === 'eq') {
+      grid = SLOTS.map(([sl, nm]) => { const it = pbEquipped(sl); return '<button class="pb-cell' + (PB.selSlot === sl ? ' sel' : '') + '" data-pb-slot="' + sl + '">' + (it ? '<canvas width="48" height="48" data-pb-icon="' + it.id + '"></canvas>' : '') + '<span class="pb-n">' + nm + '</span></button>'; }).join('');
+    } else {
+      grid = [1, 2].map(k => '<button class="pb-cell' + ((PB.selPot === 2 ? 2 : 1) === k ? ' sel' : '') + '" data-pb-potcell="' + k + '"><img data-pb-pot="' + k + '" alt=""><span class="pb-n">×' + (SAVE[k === 2 ? 'pots2' : 'pots'] || 0) + '</span></button>').join('');
+    }
+    pbag.innerHTML = '<div class="pb-top"><div class="pb-hdr"><b>' + (isPortraitPhone() ? '🎒 GB 背包' : '🎒 背包') + '</b><span>金幣 ' + (SAVE.gold || 0).toLocaleString('en-US') + '　碎片 ' + (SAVE.shards || 0) + '　' + L.length + '/80</span><button class="nds-up-x" data-pb="close" type="button">✕ 關閉</button></div>' + top +
+      '<div class="pb-msg' + (performance.now() - PB.msgAt < 2600 && PB.msg ? '' : ' empty') + '">' + pbEsc(performance.now() - PB.msgAt < 2600 ? PB.msg : '') + '</div></div>' +
+      '<div class="pb-low"><div class="pb-tabs"><button class="pb-tab' + (PB.tab === 'bag' ? ' on' : '') + '" data-pb-tab="bag">背包</button><button class="pb-tab' + (PB.tab === 'eq' ? ' on' : '') + '" data-pb-tab="eq">身上裝備</button><button class="pb-tab' + (PB.tab === 'pot' ? ' on' : '') + '" data-pb-tab="pot">消耗品</button></div>' +
+      '<div class="pb-quick"><button class="pb-btn sell" data-pb="bulk0"' + (wn ? '' : ' disabled') + '>全部賣掉一般（' + wn + '）</button><button class="pb-btn" data-pb="bulk1" style="color:#9cf08a"' + (gn ? '' : ' disabled') + '>全部賣掉綠色（' + gn + '）</button></div>' +
+      '<div class="pb-grid">' + grid + '</div></div>';
+    pbag.querySelectorAll('canvas[data-pb-icon]').forEach(cv => {
+      const id = +cv.dataset.pbIcon;
+      const it = L.find(i => i.id === id) || SLOTS.map(x => pbEquipped(x[0])).find(i => i && i.id === id);
+      if (!it) return;
+      try { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(gearIconC(it), 0, 0, cv.width, cv.height); } catch (e) { }
+    });
+    pbag.querySelectorAll('img[data-pb-pot]').forEach(im => { try { const src = IMG[TFS[+im.dataset.pbPot].ic + '_big']; if (src && src.src) im.src = src.src; } catch (e) { } });
+    pbag.querySelectorAll('[data-pb-item]').forEach(c => c.addEventListener('click', e => { e.stopPropagation(); PB.selId = +c.dataset.pbItem; PB.confirm = null; renderPBag(); }));
+    pbag.querySelectorAll('[data-pb-slot]').forEach(c => c.addEventListener('click', e => { e.stopPropagation(); PB.selSlot = c.dataset.pbSlot; renderPBag(); }));
+    pbag.querySelectorAll('[data-pb-potcell]').forEach(c => c.addEventListener('click', e => { e.stopPropagation(); PB.selPot = +c.dataset.pbPotcell; renderPBag(); }));
+    pbag.querySelectorAll('[data-pb-tab]').forEach(c => c.addEventListener('click', e => { e.stopPropagation(); PB.tab = c.dataset.pbTab; PB.confirm = null; renderPBag(); }));
+    pbag.querySelectorAll('[data-pb]').forEach(c => c.addEventListener('click', e => {
+      e.stopPropagation();
+      const a = c.dataset.pb;
+      if (a === 'close') { if (tallBagActive()) { try { m2CloseUI(); } catch (e2) { } return; } closeUpperModal(); return; }
+      if (a === 'eq') { const it = L.find(i => i.id === PB.selId); if (it && !isEq(it)) { try { bagEquip(it); } catch (e2) { } pbMsg('已裝備 ' + itName(it)); } renderPBag(); return; }
+      if (a === 'sell' || a === 'dis') { const it = L.find(i => i.id === PB.selId); pbSellOne(it, a); return; }
+      if (a === 'bulk0') { pbBulk(0, '一般'); return; }
+      if (a === 'bulk1') { pbBulk(1, '綠色'); return; }
+      if (a === 'pot') { const k = PB.selPot === 2 ? 2 : 1; try { m21Transform(SAVE.tf === k ? 0 : k); } catch (e2) { } pbMsg(SAVE.tf === k ? '已變身' : '已解除變身'); renderPBag(); return; }
+    }));
+  }
+
   // ---------- 主迴圈定期更新 ----------
   function loop() {
     const now = performance.now();
@@ -2106,8 +2865,15 @@
       pollS0Log();
       tickDps(now);
       annTick(now);
+      const bf = bagFullActive();
+      if (bf !== BAGFULL_LAST) { BAGFULL_LAST = bf; applyLayout(); }
+      try { renderUpDock(); } catch (e) { }
       renderAll(false);
       annRender(false);
+      if (ST.on) {
+        renderDeck(false);
+        if (UPPER.kind && UPPER.kind !== 'bag' && UPPER.kind !== 'theme' && performance.now() - (UPPER.lastAt || 0) > 300) { UPPER.lastAt = performance.now(); renderUpper(false); }
+      }
       if (ST.on && ST.tab === 'pet' && isModUnlocked('pet')) {
         const cv = lcdEl.querySelector('canvas');
         if (cv) drawPetMini(cv);
@@ -2173,11 +2939,14 @@
     openPetPop: (v) => { PET_UI.popOpen = !!v; petPop.classList.toggle('open', PET_UI.popOpen); renderAll(true); },
     setDpsExp: (v) => { ST.dpsExp = !!v; persist(false); renderDpsCapsule(true); },
     setBagTab: (t) => { BLOG.bagTab = t; },
+    bagFull: () => bagFullActive(),
+    deck: () => ({ portrait: isPortraitDeck(), upper: UPPER.kind, bagTab: PB.tab, selId: PB.selId }),
+    tapPet: () => annTapLine(),
     buyDpsStone: () => { ST.dpsStone = true; persist(false); renderAll(true); },
     pushLog,
     state: ST,
     themes: THEMES,
-    frameArt: () => ({ state: FRAME_STATE, active: !!activeFrameArt() }),
+    frameArt: () => ({ state: FRAME_STATE, active: !!activeFrameArt(), draw: FRAME_DRAW }),
     stonePrice: STONE_PRICE,
   };
 })();

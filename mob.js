@@ -124,7 +124,7 @@ const BT={
  ok:{t:'確定',s:'Enter',k:['Enter'],big:1},j:{t:'J',s:'選擇',k:['KeyJ']},back:{t:'返回',s:'Esc',k:['Escape']},tab:{t:'切換',s:'Tab',k:['Tab']},
  toMap:{t:'回地圖',s:'Q',k:['KeyQ'],hot:1},musD:{t:'音樂－',s:'[',k:['BracketLeft']},musU:{t:'音樂＋',s:']',k:['BracketRight']},sfxD:{t:'音效－',s:';',k:['Semicolon']},sfxU:{t:'音效＋',s:"'",k:['Quote']},
  sell:{t:'賣掉',s:'X',k:['KeyX']},dis:{t:'分解',s:'C',k:['KeyC']},sellG:{t:'賣綠色',s:'G',k:['KeyG']},sellW:{t:'清白裝',s:'H',k:['KeyH']},tfU:{t:'搗蛋鬼',s:'U',k:['KeyU']},tfY:{t:'惡魔貓',s:'Y',k:['KeyY']},bagC:{t:'關閉',s:'I',k:['KeyI']},
- clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},ndsMode:{t:'NDS模式',s:'開/關',fn:()=>{if(window.__nds)window.__nds.toggle()}},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},
+ clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},ndsMode:{get t(){return (innerWidth<480&&innerHeight>innerWidth)?'GB模式':'NDS模式'},s:'開/關',fn:()=>{if(window.__nds)window.__nds.toggle()}},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},
 };
 const EL={};
 function mkBtn(id){const d=BT[id];const e=document.createElement('div');e.className='b'+(d.big?' big':'')+(d.sys?' sys':'')+(d.hot?' hot':'');e.dataset.id=id;
@@ -203,6 +203,7 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
   const ov=posGet(ED?ED.d:POS);
   for(const b of B){const o=ov[b.id];if(!o)continue;const k=Math.max(0.6,Math.min(1.6,o.s||1));b.r*=k;b.w*=k;b.h*=k;if(o.x!=null){b.x=o.x*vw;b.y=o.y*vh}posClamp(b,vw,vh)}
   {const o=ov.joy;if(o){Rj*=Math.max(0.6,Math.min(1.6,o.s||1));if(o.x!=null){jx=o.x*vw;jy=o.y*vh}}const mj=8;jx=Math.max(SA.l+Rj+mj,Math.min(vw*0.5,jx));jy=Math.max(SA.t+Rj+mj,(iconsR?0:iBot)+Rj,vh*0.35,Math.min(vh-SA.b-Rj-mj,jy));jy=Math.min(vh-SA.b-Rj-mj,jy)}
+  try{if(document.documentElement.classList.contains('nds-deck-on'))for(const b of B)if(b.kind==='icon')b.vis=false}catch(e){}
   PL={u,B,Rj,jx,jy,rx:jx,ry:jy,zx:vw*0.5,zy:iconsR?0:iBot,hr,tf:!!(S&&S.tf),key:pkey()};
   const d=Math.min(devicePixelRatio||1,2);hc.width=Math.round(vw*d);hc.height=Math.round(vh*d);hc.style.width=vw+'px';hc.style.height=vh+'px';PL.d=d;
   // 搖桿底座與握把：先畫好兩張小圖，之後只移動
@@ -213,7 +214,15 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
   for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;knot(bx,c+Math.cos(a)*(Rj-1),c+Math.sin(a)*(Rj-1),3.5)}
   const kr=Rj*0.42,kw=Math.ceil(kr*2+6);JK.width=JK.height=Math.round(kw*d);JK.style.width=JK.style.height=kw+'px';const kx=JK.getContext('2d');kx.setTransform(d,0,0,d,0,0);const k2=kw/2;
   g=kx.createRadialGradient(k2-kr*0.3,k2-kr*0.3,kr*0.1,k2,k2,kr);g.addColorStop(0,'rgba(255,230,160,.95)');g.addColorStop(1,'rgba(170,120,50,.9)');kx.fillStyle=g;kx.beginPath();kx.arc(k2,k2,kr,0,7);kx.fill();
-  ring(kx,k2,k2,kr-1,2,'#ffe08a');ring(kx,k2,k2,kr*0.6,1.5,'rgba(110,70,30,.7)');PL.bw=bw;PL.kw=kw;joyPaint();hudDirty=true}
+  ring(kx,k2,k2,kr-1,2,'#ffe08a');ring(kx,k2,k2,kr*0.6,1.5,'rgba(110,70,30,.7)');PL.bw=bw;PL.kw=kw;
+  // 直式手機 GB模式（兩段式）：搖桿與技能鍵放進下螢幕本體，在快捷鍵小排下方、底邊上方的範圍內垂直置中
+  try{if(document.documentElement.classList.contains('nds-deck-on')){const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top')),cb=parseFloat(cs.getPropertyValue('--gb-ctrl-bot'));if(ct>0&&cb>ct+40){const ys=[],ye=[];for(const b of PL.B){if(b.kind!=='icon'){ys.push(b.y-b.r);ye.push(b.y+b.r)}}ys.push(PL.jy-PL.Rj);ye.push(PL.jy+PL.Rj);const top=Math.min(...ys),bot=Math.max(...ye);let shift=(top+bot)/2-(ct+cb)/2;shift=Math.max(shift,bot-cb);shift=Math.min(shift,top-ct);for(const b of PL.B){if(b.kind!=='icon')b.y-=shift}PL.jy-=shift;PL.ry=PL.jy;
+    // 左右內縮：搖桿整個在左側內框右邊、右側技能鍵整個在右側內框左邊
+    const cL=parseFloat(cs.getPropertyValue('--gb-ctrl-left')),cR=parseFloat(cs.getPropertyValue('--gb-ctrl-right'));
+    if(cL>0){const dl=cL-(PL.jx-PL.Rj);if(dl>0){PL.jx+=dl;PL.rx=PL.jx}}
+    if(cR>0){let mr=-1e9;for(const b of PL.B){if(b.kind!=='icon'&&b.x>=vw*0.5)mr=Math.max(mr,b.x+b.r)}const dr=mr-cR;if(dr>0)for(const b of PL.B){if(b.kind!=='icon'&&b.x>=vw*0.5)b.x-=dr}}
+  }}}catch(e){}
+  joyPaint();hudDirty=true}
 function ring(c,x,y,r,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
 function knot(c,x,y,s){c.fillStyle='#ffe08a';c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y);c.lineTo(x,y+s);c.lineTo(x-s,y);c.closePath();c.fill();c.fillStyle='#5c3e1c';c.fillRect(x-s*0.3,y-s*0.3,s*0.6,s*0.6)}
 // ---------- 各按鈕狀態：冷卻（灰色扇形）、能量環（金色）、能不能用 ----------
@@ -380,7 +389,7 @@ function joyEnd(){JOY.id=null;joySet(null,null);if(PL){PL.jx=PL.rx;PL.jy=PL.ry;j
 function hudReleaseAll(){for(const [id,p] of PT){if(p.b)bUp(p.b)}PT.clear();PRESS.clear();if(JOY.id!==null)joyEnd();BUF=null}
 function hudOff(){hudReleaseAll()}
 const opt={capture:true,passive:false};
-addEventListener('pointerdown',ev=>{if(ED){edDown(ev);return}if(IM!=='touch'||!hudOn())return;ev.preventDefault();ev.stopImmediatePropagation();
+addEventListener('pointerdown',ev=>{if(ED){edDown(ev);return}if(IM!=='touch'||!hudOn())return;if(ev.target&&ev.target.closest&&ev.target.closest('#nds-console,#nds-upper,#nds-pbag,#nds-ann-bubble,#nds-pet-pop'))return;ev.preventDefault();ev.stopImmediatePropagation();
   if(!audioOK){audioOK=true;try{const f=G('unlockAudio');if(f)f()}catch(e){}}
   const x=ev.clientX,y=ev.clientY,b=hit(x,y);
   if(b){PT.set(ev.pointerId,{b});bDown(b);return}
@@ -389,7 +398,7 @@ addEventListener('pointerdown',ev=>{if(ED){edDown(ev);return}if(IM!=='touch'||!h
 addEventListener('pointermove',ev=>{if(ED){edMove(ev);return}if(!PT.has(ev.pointerId))return;ev.preventDefault();ev.stopImmediatePropagation();if(ev.pointerId===JOY.id){const es=ev.getCoalescedEvents?ev.getCoalescedEvents():[];const e2=es.length?es[es.length-1]:ev;joyMove(e2.clientX,e2.clientY)}},opt);
 const pEnd=ev=>{if(ED){edUp(ev);return}const p=PT.get(ev.pointerId);if(!p)return;ev.preventDefault();ev.stopImmediatePropagation();PT.delete(ev.pointerId);if(p.b)bUp(p.b);if(p.joy&&JOY.id===ev.pointerId)joyEnd()};
 addEventListener('pointerup',pEnd,opt);addEventListener('pointercancel',pEnd,opt);
-for(const t of ['touchstart','touchmove','touchend'])addEventListener(t,ev=>{if(IM==='touch'&&hudOn()&&ev.cancelable&&!(ED&&ev.target&&ev.target.closest&&ev.target.closest('#mobed')))ev.preventDefault()},opt);
+for(const t of ['touchstart','touchmove','touchend'])addEventListener(t,ev=>{if(IM==='touch'&&hudOn()&&ev.cancelable&&!(ev.target&&ev.target.closest&&ev.target.closest('#nds-console,#nds-upper,#nds-pbag,#nds-ann-bubble,#nds-pet-pop'))&&!(ED&&ev.target&&ev.target.closest&&ev.target.closest('#mobed')))ev.preventDefault()},opt);
 // iOS：聲音要在觸控「放開」時才解鎖；靜音鍵開著也照樣出聲（audioSession）
 let auOK=false;const auUnlock=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{const AC=G('AC');if(!AC)return;if(AC.state!=='running')AC.resume().catch(()=>{});const b=AC.createBuffer(1,1,22050),sN=AC.createBufferSource();sN.buffer=b;sN.connect(AC.destination);sN.start(0);
