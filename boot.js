@@ -4,6 +4,17 @@
   try{
     if(!('serviceWorker' in navigator)){fail('這個瀏覽器不支援離線網頁程式（Service Worker）。請用 Safari 或 Chrome 開啟，並關閉「私密瀏覽」。');return}
     let reg=await navigator.serviceWorker.register('sw.js');
+    // T-120：原本有 service worker 在服務的玩家，一開頁就檢查新版；新版接手（controllerchange）時自動重新載入一次，不必手動按第二次 F5
+    const hadController=!!navigator.serviceWorker.controller;
+    if(hadController){let reloaded=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;
+        // 正在戰鬥中不強制重載，避免打斷遊玩；下次開啟或按「強制更新」就會是新版
+        let busy=false;try{busy=typeof mode!=='undefined'&&(mode==='play'||mode==='dead')&&typeof paused!=='undefined'&&!paused}catch(e){}
+        if(!busy)location.reload()});
+      try{reg.update().catch(()=>{})}catch(e){}
+      // 回到分頁／視窗時再檢查一次新版
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{reg.update().catch(()=>{})}catch(e){}}});
+    }
     if(!navigator.serviceWorker.controller){msg('第一次開啟：準備離線資料…');
       // 安裝失敗（例如網站剛更新、檔案還沒同步完）時 service worker 會變成 redundant：重試最多 3 次，不要卡在這個畫面
       for(let k=0;!navigator.serviceWorker.controller;k++){
@@ -30,6 +41,6 @@
     // 存檔準備好後，遊戲還要載入美術才畫出第一個畫面；這段期間載入畫面留著，不讓黑色空白畫面露出來
     const painted=()=>{try{const c=document.getElementById('c');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*97){if(d[i]>0&&++n>20)return true}return false}catch(e){return true}};
     const t1=Date.now();const hide=()=>{if(typeof SAVE!=='undefined'&&SAVE&&(painted()||Date.now()-t1>30000)){$('boot').remove();return}setTimeout(hide,80)};hide();
-    reg.update&&setTimeout(()=>reg.update().catch(()=>{}),5000);
+    if(!hadController){try{reg.update&&reg.update().catch(()=>{})}catch(e){}}
   }catch(e){fail('啟動失敗：'+(e&&e.message||e)+'　請重新整理再試一次。')}
 })();

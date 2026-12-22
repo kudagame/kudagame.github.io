@@ -1379,6 +1379,162 @@
 
     '.pb-empty{grid-column:1/-1;text-align:center;color:#b8ab92;padding:20px;font-size:15px}',
     '.nds-pop-x{appearance:none;border:1px solid #d6ac54;background:rgba(60,34,18,.9);color:#ffe6a8;border-radius:5px;padding:2px 8px;font:bold 12px NSans,sans-serif;cursor:pointer}',
+    /* T-120：桌機／平板 NDS 下螢幕字體放大（直式手機 GB 掌機面板 deck-mode 與窄開口 art-narrow 不受影響） */
+    '#nds-console.nds-big:not(.deck-mode) #nds-hinge{padding-top:4px;padding-bottom:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-led{width:11px;height:11px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-title{font-size:17px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-tabs{gap:7px}',
+    '#nds-console.nds-big:not(.deck-mode) .nds-tab{font-size:16px;padding:5px 14px;border-radius:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-off-btn{font-size:15px;padding:5px 11px;border-radius:7px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd{padding:7px 10px}',
+    /* 夥伴播報 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-wrap{row-gap:5px;column-gap:14px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top{gap:12px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar{width:64px;height:64px;border-radius:10px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar canvas{width:58px;height:58px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{font-size:17px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{gap:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{font-size:23px;line-height:1.35;padding:7px 14px;min-height:0;border-radius:11px;display:flex;align-items:center;flex-wrap:wrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{font-size:16px;padding:6px 14px;border-radius:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-hist-h{font-size:15px;font-weight:bold}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-hist{gap:5px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row{font-size:16px;line-height:1.35;padding:4px 9px;gap:8px;font-weight:bold}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-time{font-size:13px;margin-top:3px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-tag{font-size:13px;padding:0 6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-empty{font-size:15px}',
+    /* 戰報：上方大數字統計卡＋紀錄列 */
+    '.nds-kpis{display:none}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex-shrink:0;margin-bottom:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi{display:flex;align-items:baseline;justify-content:center;gap:7px;padding:3px 6px;border-radius:8px;background:linear-gradient(180deg,rgba(255,226,150,.13),rgba(255,226,150,.04));border:2px solid rgba(214,172,84,.5);white-space:nowrap;overflow:hidden}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi .kpi-l{font-size:15px;font-weight:bold;color:#e8d3a0}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi .kpi-v{font-size:27px;font-weight:bold;color:#ffe680;line-height:1.1;text-shadow:0 2px 0 #000}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-top{margin-bottom:5px;gap:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-pill{font-size:15px;padding:3px 13px;border-radius:14px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-stat{font-size:15px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-list{gap:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-row{font-size:16px;padding:4px 9px;gap:9px;font-weight:bold}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-rt{font-size:14px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-list>div[style]{font-size:16px!important}',
+    /* DPS */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-big{font-size:36px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-big small{font-size:17px!important}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head{gap:12px;margin-bottom:5px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head>span[style]{font-size:16px!important;font-weight:bold}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-head .nds-btn{font-size:15px!important;padding:4px 13px!important}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-stone-ico{width:40px;height:40px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-meta{font-size:16px;gap:18px;margin-bottom:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-meta b{color:#ffe680;font-size:18px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-bars{gap:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-row{font-size:17px;font-weight:bold;gap:10px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-name{width:130px;color:#ffe9b8}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-bar{height:18px;border-radius:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sk-val{width:140px;font-size:16px;font-weight:bold;color:#fff1cc}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-dps-bars>div[style]{font-size:16px!important}',
+    /* 外框 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:7px 10px;gap:5px;border-radius:9px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card b{font-size:16px!important}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card span{font-size:14px!important}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:last-child{font-size:14px!important;line-height:1.35!important}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sw{height:14px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-ico{font-size:34px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-t{font-size:20px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-lockbox .lk-d{font-size:16px}',
+    /* T-120 修正：苦達斯外框原本上下排列，放大後下方紀錄被切掉 → 改回左右排列；外框卡片標題列允許換行不互相重疊 */
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px;row-gap:4px}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-top{grid-column:1;grid-row:1 / 3;align-self:center}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-main{flex-direction:column;align-items:stretch;flex-wrap:nowrap}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-bub{flex:0 0 auto}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-hist-h{grid-column:2;grid-row:1;border-top:0;border-left:1px solid rgba(214,172,84,.3);padding:0 0 0 10px}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-hist{grid-column:2;grid-row:2;border-left:1px solid rgba(214,172,84,.3);padding-left:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts{justify-content:flex-start}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:first-child{flex-wrap:wrap;row-gap:1px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card b{white-space:nowrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card span{white-space:nowrap;margin-left:auto}',
+    /* T-120 修正 2：內容高度要塞進下螢幕開口（約 150px），避免上下被切 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top{align-self:stretch;align-items:center}',
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-top{align-self:stretch;align-items:center}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar{width:60px;height:60px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar canvas{width:54px;height:54px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{font-size:16px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{gap:4px;justify-content:center}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{font-size:21px;line-height:1.3;padding:5px 12px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{font-size:15px;padding:4px 12px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-stat{display:none}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-top{margin-bottom:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpis{margin-bottom:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi{padding:1px 6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-kpi .kpi-v{font-size:25px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-log-row{padding:3px 9px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:6px 7px;gap:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card b{font-size:15px!important;white-space:normal}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:first-child{flex-direction:column;align-items:flex-start;gap:0}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card span{margin-left:0}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sw{height:12px}',
+    /* T-120 修正 3：夥伴播報按鈕移到名字同一列右側，不再被下緣切掉；外框改 3 欄並排、說明只留一行 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;align-content:center;column-gap:8px;row-gap:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{grid-column:1;grid-row:1}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts{grid-column:2;grid-row:1;justify-content:flex-end;flex-wrap:nowrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{grid-column:1 / 3;grid-row:2}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{white-space:nowrap;padding:3px 10px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:4px 9px;gap:3px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:first-child{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card b{font-size:16px!important;white-space:nowrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card span{margin-left:auto}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card>div:last-child{font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sw{height:9px}',
+    /* T-120 修正 4：名字太長被擠成兩行且上緣被切 → 按鈕改放頭像下方，名字獨佔一列不換行 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:center;column-gap:12px;row-gap:6px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-avatar{grid-column:1;grid-row:1}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top>.ann-acts,#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main>.ann-acts{grid-column:1;grid-row:2}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{grid-column:2;grid-row:1 / 3;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:5px;width:100%}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{white-space:nowrap;font-size:16px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{font-size:14px;padding:4px 8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:3px 9px;gap:2px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{gap:5px 8px}',
+    /* T-120 修正 5：按鈕／外框第二列底部略被切 → 縮小間距與內距 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{gap:3px;justify-content:flex-start}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{padding:2px 10px;font-size:15px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{padding:4px 12px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-card{padding:2px 9px;gap:1px;border-width:2px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-sw{height:8px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .nds-th-grid{gap:4px 8px}',
+    /* T-120 修正 6：按鈕改到名字同一列右側（該處原本空白），不再貼近下緣 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;align-content:center;column-gap:8px;row-gap:5px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{grid-column:1;grid-row:1}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main>.ann-acts{grid-column:2;grid-row:1;justify-content:flex-end;flex-wrap:nowrap;align-self:center}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{grid-column:1 / 3;grid-row:2}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{padding:3px 10px;font-size:15px;white-space:nowrap}',
+    /* T-120 修正 7：名字要完整 → 還原直向排列，整體靠上並縮小垂直間距，讓按鈕完整露出 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-top{align-content:start;align-items:start}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{flex:0 0 auto}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts{justify-content:flex-end}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{padding:2px 10px;font-size:15px}',
+    /* T-120 修正 8：按鈕放在對話框右側（同一列），長句子 3 行時也不會被下緣切掉，名字完整 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;align-content:center;column-gap:8px;row-gap:5px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{grid-column:1 / 3;grid-row:1}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{grid-column:1;grid-row:2;align-self:stretch}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main>.ann-acts{grid-column:2;grid-row:2;justify-content:flex-end;flex-wrap:nowrap;align-self:center}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{padding:6px 9px;font-size:15px;white-space:nowrap}',
+    /* T-120 修正 9：左邊播報欄加寬，對話框不會被擠成窄條 */
+    '#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-wrap,#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-wrap{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{font-size:21px;line-height:1.28;padding:4px 10px}',
+    /* T-120 修正 10：左欄再加寬，名字與按鈕同一列、對話框獨佔下一列且夠寬 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-wrap,#nds-console.nds-big.art-kudas:not(.deck-mode) #nds-lcd .ann-wrap{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-name{grid-column:1;grid-row:1;white-space:nowrap}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main>.ann-acts{grid-column:2;grid-row:1;align-self:center;justify-content:flex-end}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{grid-column:1 / 3;grid-row:2;font-size:22px;line-height:1.3;padding:5px 12px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{padding:4px 10px;font-size:15px}',
+    /* T-120 修正 11：摺疊機／較窄的平板，左欄不夠寬 → 按鈕改回對話框下方（下螢幕較高，放得下） */
+    '@media (max-width:980px){#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-main{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px}#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts{justify-content:flex-start}#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-acts .nds-btn{font-size:16px;padding:6px 14px}#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-bub{font-size:23px}}',
+    /* T-120 修正 12：右邊紀錄欄較窄時，標籤＋時間一列、內容獨佔下一列，不會被擠成一直排單字；歷史區不出現橫向捲軸 */
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-hist{overflow-x:hidden}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row{flex-wrap:wrap;row-gap:1px}',
+    '#nds-console.nds-big:not(.deck-mode) #nds-lcd .ann-row .ann-txt{flex:1 1 100%;min-width:0;word-break:break-all;line-height:1.35}',
   ].join('\n');
   document.head.appendChild(stEl);
 
@@ -1656,6 +1812,7 @@
     con.classList.toggle('art-frame', !!fa);
     con.classList.toggle('art-kudas', !!(fa && activeTheme().id === 'kudas'));
     con.classList.toggle('art-narrow', !!fa && con.clientWidth > 0 && con.clientWidth < 480);
+    con.classList.toggle('nds-big', !isPortraitDeck() && innerWidth >= 600); // T-120：桌機／平板放大下螢幕字
     if (!fa) {
       frameArtEl.style.display = 'none';
       hingeEl.style.margin = ''; bodyRowReset();
@@ -1988,6 +2145,11 @@
       '<button class="nds-pill ' + (BLOG.filter === 'loot' ? 'on' : '') + '" data-f="loot">掉落</button>' +
       '<button class="nds-pill ' + (BLOG.filter === 'combat' ? 'on' : '') + '" data-f="combat">戰鬥</button>' +
       '<span class="nds-log-stat">🪙 ' + BLOG.gold.toLocaleString('en-US') + '　✨ ' + BLOG.exp.toLocaleString('en-US') + '　🎁 ' + BLOG.gear + '　💀 ' + BLOG.kills + '</span>' +
+      '</div><div class="nds-kpis">' +
+      '<div class="nds-kpi"><span class="kpi-l">💀 擊殺</span><span class="kpi-v">' + BLOG.kills.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">🪙 金幣</span><span class="kpi-v">' + BLOG.gold.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">✨ 經驗</span><span class="kpi-v">' + BLOG.exp.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">🎁 裝備</span><span class="kpi-v">' + BLOG.gear.toLocaleString('en-US') + '</span></div>' +
       '</div><div class="nds-log-list">' + htmlRows + '</div>';
     target.querySelectorAll('.nds-pill').forEach(btn => {
       btn.addEventListener('click', e => {
@@ -2949,4 +3111,64 @@
     frameArt: () => ({ state: FRAME_STATE, active: !!activeFrameArt(), draw: FRAME_DRAW }),
     stonePrice: STONE_PRICE,
   };
+
+  // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
+  const APP_VER = 'w4-20261222-nds3';
+  window.__APP_VER = APP_VER;
+  const APP_VER_LABEL = 'v1222-nds3';
+  let FU_BUSY = false;
+  window.__forceUpdate = async function () {
+    if (FU_BUSY) return;
+    FU_BUSY = true;
+    // 先讓「更新中…」真的畫出來再開始清除，避免清得太快玩家看不到提示
+    try { const ov = document.createElement('div'); ov.id = 'fu-busy'; ov.textContent = '更新中…';
+      ov.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;padding:14px 34px;border-radius:12px;background:rgba(20,12,8,.92);border:3px solid #d6ac54;color:#ffe9b8;font:bold 26px sans-serif;box-shadow:0 4px 18px #000;pointer-events:none';
+      document.body.appendChild(ov); } catch (e) { }
+    await new Promise(r => setTimeout(r, 450));
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (e) { }
+    // 只刪殼層／設定等程式快取；保留大型資源包 erinn-packs，玩家不用重下載美術與音樂
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => !/^erinn-packs/.test(k)).map(k => caches.delete(k))); } } catch (e) { }
+    location.replace(location.origin + location.pathname + '?v=' + Date.now());
+  };
+  const fuLabel = () => FU_BUSY ? '更新中…' : '強制更新';
+  function fuBtn(x0, y0, x1, y1, inp) {
+    let hit = false;
+    try { hit = btn(x0, y0, x1, y1, fuLabel(), true, [150, 210, 255]); } catch (e) { return false; }
+    if (hit && inp !== false) { CLICK = null; window.__forceUpdate(); return true; }
+    return false;
+  }
+  function fuVerText(x, y, align) { try { T(APP_VER_LABEL, x, y, FN(13), [255, 226, 150], 2, [0, 0, 0], align || 'lm'); } catch (e) { } }
+  if (typeof m21Pause === 'function') {
+    const oP = m21Pause;
+    const nP = function () {
+      const r = oP.apply(this, arguments);
+      try { if (paused) { fuBtn(872, 470, 1046, 512, true); fuVerText(959, 526, 'mm'); } } catch (e) { }
+      return r;
+    };
+    try { m21Pause = nP; } catch (e) { }
+    window.m21Pause = nP;
+  }
+  if (typeof m21SetUI === 'function') {
+    const oS = m21SetUI;
+    const nS = function (inp) {
+      const r = oS.apply(this, arguments);
+      try { fuBtn(490, 524, 664, 566, inp); fuVerText(676, 545, 'lm'); } catch (e) { }
+      return r;
+    };
+    try { m21SetUI = nS; } catch (e) { }
+    window.m21SetUI = nS;
+  }
+  if (typeof window.drawTitle === 'function') {
+    window.drawTitle = (o => function () {
+      const r = o.apply(this, arguments);
+      try {
+        if (typeof mode !== 'undefined' && mode === 'title') {
+          const pw = 150, ph = 42, px = 22, py = (typeof H === 'number' ? H : 720) - ph - 22;
+          fuBtn(px, py, px + pw, py + ph, true);
+          fuVerText(px + pw + 10, py + ph / 2, 'lm');
+        }
+      } catch (e) { }
+      return r;
+    })(window.drawTitle);
+  }
 })();

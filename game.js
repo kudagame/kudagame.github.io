@@ -861,7 +861,9 @@ function cvPos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*
 cv.addEventListener('pointerdown',e=>{CLICK=cvPos(e)});cv.addEventListener('pointermove',e=>{MOUSE=cvPos(e)});
 const inBox=(p,b)=>p&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
 let titleMus=false;
-function frame(now){requestAnimationFrame(frame);try{const m=X.getTransform();if(!m.isIdentity){X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.globalCompositeOperation='source-over';window.__ctxFix=(window.__ctxFix||0)+1}}catch(e){}if(!last)last=now;let el=Math.min(0.1,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);try{const m=X.getTransform();if(!m.isIdentity){X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.globalCompositeOperation='source-over';window.__ctxFix=(window.__ctxFix||0)+1}}catch(e){}
+  // T-121：NDS 模式隱藏上螢幕技能格（T-105）後，畫布 globalAlpha 會殘留 0.42，下一格背景以半透明疊上去 → 殘影拖尾；每格開頭強制回到 1
+  X.globalAlpha=1;if(!last)last=now;let el=Math.min(0.1,(now-last)/1000);last=now;
   // M2.5e：高更新率螢幕（120/144Hz）上，沒有跑到邏輯格的那一格不畫也不清按鍵，免得按鍵被吃掉、也省一半繪圖
   if(mode==='play'&&!paused&&acc+el<DT){acc+=el;return}
   pollPad();

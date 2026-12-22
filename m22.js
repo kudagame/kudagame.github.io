@@ -118,19 +118,29 @@ window.mapInput=function(){if(press(['ArrowLeft','KeyA'])||GPP.l)INN.spot=Math.m
 function questUI(inp){const t=performance.now()/1000;woodPanel(60,40,1220,680);T('任務板',640,82,FS(34),[255,236,200],3,[60,20,10],'mm');
   // 軟木板底
   rrect(90,110,1190,560,8,'rgb(150,104,58)','rgb(70,44,22)',3);for(let i=0;i<60;i++){const x=100+m21H(i,1)*1080,y=120+m21H(i,2)*430;X.fillStyle=i%2?'rgba(110,72,36,0.6)':'rgba(186,140,84,0.5)';X.fillRect(Math.round(x),Math.round(y),3,3)}
-  for(let i=1;i<=NST;i++){const st=STG[i],un=stUnlocked(i),sel=MAPT.sel===i,cl=CL(i);const q0=130,q1=1150,cx=q0+(NST<=1?0:(q1-q0)*(i-1)/Math.max(1,NST-1)),cy=330+((i%2)?-12:14),rot=(m21H(i,7)-0.5)*0.08;
-    X.save();X.translate(cx,cy);X.rotate(rot);const w=NST>=6?176:200,h=sel?316:300;X.fillStyle='rgba(40,20,8,0.4)';X.fillRect(-w/2+6,-h/2+8,w,h);
-    X.fillStyle=un?(sel?'rgb(250,236,196)':'rgb(232,214,170)'):'rgb(150,140,120)';X.fillRect(-w/2,-h/2,w,h);X.fillStyle='rgba(180,150,100,0.35)';X.fillRect(-w/2,h/2-12,w,12);X.fillRect(-w/2,-h/2,6,h);
-    if(IMG[st.bg]&&IMG[st.bg].width){X.save();X.globalAlpha=un?1:0.35;X.drawImage(IMG[st.bg],-w/2+14,-h/2+44,w-28,96);X.restore();X.strokeStyle='rgb(90,60,30)';X.lineWidth=2;X.strokeRect(-w/2+14,-h/2+44,w-28,96)}
-    T(st.n,0,-h/2+24,FS(22),un?[90,40,20]:[90,80,70],0,[0,0,0],'mm');
-    const ln=wrapT(st.t,FS(17),w-24);ln.forEach((l,j)=>T(l,0,-h/2+164+j*22,FS(17),un?[60,30,14]:[90,80,70],0,[0,0,0],'mm'));
-    for(let d=0;d<5;d++)T('★',-40+d*20,h/2-62,FN(17),d<cl?[220,150,20]:[150,130,100],0,[0,0,0],'mm');
-    T(un?(cl?`已通過 ${cl} 種難度`:'未完成'):'未解鎖',0,h/2-34,FN(14),un?[110,60,30]:[90,80,70],0,[0,0,0],'mm');
-    // 圖釘
-    for(const [r,c] of [[8,'rgb(120,20,20)'],[6,'rgb(200,50,40)'],[2,'rgb(255,180,160)']]){X.fillStyle=c;X.beginPath();X.arc(r===2?-2:0,-h/2+4-(r===2?2:0),r,0,Math.PI*2);X.fill()}
-    if(!un){X.fillStyle='rgba(60,50,40,0.6)';X.fillRect(-w/2,-h/2,w,h);T('鎖',0,-h/2+92,FS(40),[220,210,190],3,[0,0,0],'mm')}
-    if(sel){for(const [lw,c] of [[7,'rgba(255,190,80,0.45)'],[3,'rgb(255,220,120)']]){X.strokeStyle=c;X.lineWidth=lw;X.strokeRect(-w/2-4,-h/2-4,w+8,h+8)}}
-    X.restore();if(CLICK&&inp&&inBox(CLICK,[cx-100,cy-150,cx+100,cy+150])&&un){if(MAPT.sel===i){m2CloseUI();m2StartSel();return}MAPT.sel=i}}
+  // 任務卡：先畫其他卡，選中的卡最後畫（最上層），點到哪張就讓哪張翻到最上層
+  const questGeo=i=>{const q0=130,q1=1150,cx=q0+(NST<=1?0:(q1-q0)*(i-1)/Math.max(1,NST-1)),cy=330+((i%2)?-12:14),rot=(m21H(i,7)-0.5)*0.08;return {cx,cy,rot,w:NST>=6?176:200,h:MAPT.sel===i?316:300}};
+  // 點擊判定：轉回卡片自己的旋轉座標，只算卡片本體（含選中框、上方圖釘），被上層卡片蓋住的部分不算
+  const questIn=(i,pt)=>{if(!pt)return false;const g=questGeo(i),dx=pt[0]-g.cx,dy=pt[1]-g.cy,c=Math.cos(g.rot),s=Math.sin(g.rot),lx=dx*c+dy*s,ly=-dx*s+dy*c,p=MAPT.sel===i?5:1;return Math.abs(lx)<=g.w/2+p&&ly>=-g.h/2-9&&ly<=g.h/2+p};
+  const questCard=(i,top)=>{const st=STG[i],un=stUnlocked(i),sel=MAPT.sel===i,cl=CL(i);const q0=130,q1=1150,cx=q0+(NST<=1?0:(q1-q0)*(i-1)/Math.max(1,NST-1)),cy=330+((i%2)?-12:14),rot=(m21H(i,7)-0.5)*0.08;
+      X.save();X.translate(cx,cy);X.rotate(rot);const w=NST>=6?176:200,h=sel?316:300;if(top){X.fillStyle='rgba(30,14,6,0.22)';X.fillRect(-w/2+12,-h/2+14,w,h);X.fillStyle='rgba(30,14,6,0.28)';X.fillRect(-w/2+9,-h/2+11,w,h)}
+    X.fillStyle='rgba(40,20,8,0.4)';X.fillRect(-w/2+6,-h/2+8,w,h);
+      X.fillStyle=un?(sel?'rgb(250,236,196)':'rgb(232,214,170)'):'rgb(150,140,120)';X.fillRect(-w/2,-h/2,w,h);X.fillStyle='rgba(180,150,100,0.35)';X.fillRect(-w/2,h/2-12,w,12);X.fillRect(-w/2,-h/2,6,h);
+      if(IMG[st.bg]&&IMG[st.bg].width){X.save();X.globalAlpha=un?1:0.35;X.drawImage(IMG[st.bg],-w/2+14,-h/2+44,w-28,96);X.restore();X.strokeStyle='rgb(90,60,30)';X.lineWidth=2;X.strokeRect(-w/2+14,-h/2+44,w-28,96)}
+      T(st.n,0,-h/2+24,FS(22),un?[90,40,20]:[90,80,70],0,[0,0,0],'mm');
+      const ln=wrapT(st.t,FS(17),w-24);ln.forEach((l,j)=>T(l,0,-h/2+164+j*22,FS(17),un?[60,30,14]:[90,80,70],0,[0,0,0],'mm'));
+      for(let d=0;d<5;d++)T('★',-40+d*20,h/2-62,FN(17),d<cl?[220,150,20]:[150,130,100],0,[0,0,0],'mm');
+      T(un?(cl?`已通過 ${cl} 種難度`:'未完成'):'未解鎖',0,h/2-34,FN(14),un?[110,60,30]:[90,80,70],0,[0,0,0],'mm');
+      // 圖釘
+      for(const [r,c] of [[8,'rgb(120,20,20)'],[6,'rgb(200,50,40)'],[2,'rgb(255,180,160)']]){X.fillStyle=c;X.beginPath();X.arc(r===2?-2:0,-h/2+4-(r===2?2:0),r,0,Math.PI*2);X.fill()}
+      if(!un){X.fillStyle='rgba(60,50,40,0.6)';X.fillRect(-w/2,-h/2,w,h);T('鎖',0,-h/2+92,FS(40),[220,210,190],3,[0,0,0],'mm')}
+      if(sel){for(const [lw,c] of [[7,'rgba(255,190,80,0.45)'],[3,'rgb(255,220,120)']]){X.strokeStyle=c;X.lineWidth=lw;X.strokeRect(-w/2-4,-h/2-4,w+8,h+8)}}
+      X.restore();};
+  for(let i=1;i<=NST;i++)if(MAPT.sel!==i)questCard(i,false);
+  if(MAPT.sel>=1&&MAPT.sel<=NST)questCard(MAPT.sel,true);
+  // 點擊順序＝畫面上下層順序：先看最上層的選中卡，再由右（上層）往左看其他卡
+  if(CLICK&&inp){const order=[];if(MAPT.sel>=1&&MAPT.sel<=NST)order.push(MAPT.sel);for(let i=NST;i>=1;i--)if(MAPT.sel!==i)order.push(i);
+    for(const i of order){if(questIn(i,CLICK)){CLICK=null;if(stUnlocked(i)){if(MAPT.sel===i){m2CloseUI();m2StartSel();return}MAPT.sel=i}break}}}
   const st=MAPT.sel,ds=DS(st);T('難度',150,598,FS(20),[255,236,200],2,[0,0,0],'mm');
   for(let d=0;d<5;d++){const x=290+d*170,un=dUnlocked(st,d),on=d===ds;rrect(x-70,578,x+70,618,10,on?'rgb(150,90,30)':un?'rgb(70,50,30)':'rgb(40,38,38)',on?'rgb(255,236,150)':'rgb(150,120,70)',on?3:1);
     T(un?DIFFS[d].n:'未解鎖',x,599,FS(19),un?[255,244,214]:[130,125,120],2,[0,0,0],'mm');if(CLICK&&inp&&inBox(CLICK,[x-70,578,x+70,618])&&un)setDS(st,d)}
