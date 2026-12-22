@@ -45,7 +45,7 @@
   function keyOf(it){
     if(!it)return null;
     if(it._icon48)return it._icon48;
-    if(it.set&&it.t&&MAP['set:'+it.set+':'+it.t])return 'set:'+it.set+':'+it.t;
+    if(it.set&&it.set!=='pil'&&it.t&&MAP['set:'+it.set+':'+it.t])return 'set:'+it.set+':'+it.t;   // T-106：朝聖者套裝已移除，殘留的套裝件改用一般裝備圖示
     if(it.sp)return 'sp:'+it.sp;
     if(it.t==='w')return 'w:'+(it.wc||'k')+':'+it.k;
     if(it.t)return it.t+':'+it.k;
@@ -174,7 +174,7 @@
     [['b',0,4],['p',0,4],['s',0,4],['r',0,4],['n',0,4]].forEach(([t,a,b])=>{
       for(let k=a;k<=b;k++)L.push(mkItem(t,k,rar[k]||0));
     });
-    [['b',2],['p',2],['s',2],['n',2]].forEach(([t,k])=>{const it=mkItem(t,k,3);it.set='pil';L.push(it)});
+    // T-106：朝聖者套裝已移除，圖示預覽不再列出
     return L;
   }
   function fillPets(){

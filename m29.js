@@ -1251,20 +1251,40 @@ const GSET={pil:{n:'朝聖者套裝',hero:'heal',parts:{b:'朝聖者的粗麻斗
   bon:[[2,'苦行','夾夾自身治療 +20%、痛楚 +1 秒'],[3,'告解','生命連結 +1 條、光縛減速 30% → 40%、斷線距離 +60px'],[4,'朝聖之路','帶夾夾負面狀態的敵人倒下：信仰 +2、光點飛回回復 3% HP']]}};
 window.GSET=GSET;
 function gsetN(k){let n=0;for(const [sl] of SLOTS){const it=eqItem(sl);if(it&&it.set===k)n++}return n}
-window.itName=(o=>it=>it&&it.set&&GSET[it.set]&&GSET[it.set].parts[it.t]?GSET[it.set].parts[it.t]:o(it))(window.itName);
-window.itemLines=(o=>it=>{const out=o(it);if(it&&it.set&&GSET[it.set]){const S=GSET[it.set],n=gsetN(it.set),mine=HEROK===S.hero;
+window.itName=(o=>it=>it&&it.set&&it.set!=='pil'&&GSET[it.set]&&GSET[it.set].parts[it.t]?GSET[it.set].parts[it.t]:o(it))(window.itName);   // T-106：朝聖者套裝已移除
+window.itemLines=(o=>it=>{const out=o(it);if(it&&it.set&&it.set!=='pil'&&GSET[it.set]){const S=GSET[it.set],n=gsetN(it.set),mine=HEROK===S.hero;
   out.splice(1,0,['套裝',`${S.n}（${n}／4）${mine?'':'（夾夾專屬套裝效果）'}`,[120,230,140]]);
   S.bon.forEach(([k,nm,tx],i)=>out.splice(2+i,0,[`${k} 件`,`${nm}：${tx}`,mine&&n>=k?[140,255,160]:[150,150,150]]))}return out})(window.itemLines);
 const GSIC=new WeakMap();
-window.gearIconC=(o=>it=>{const c=o(it);if(!(it&&it.set)||!c)return c;let d=GSIC.get(c);if(d)return d;const [c2,x]=mk(20,20);x.drawImage(c,0,0);x.fillStyle='rgb(30,16,22)';x.fillRect(15,1,4,4);x.fillStyle='rgb(110,240,130)';x.fillRect(16,2,2,2);GSIC.set(c,c2);return c2})(window.gearIconC);
+window.gearIconC=(o=>it=>{const c=o(it);if(!(it&&it.set)||it.set==='pil'||!c)return c;let d=GSIC.get(c);if(d)return d;const [c2,x]=mk(20,20);x.drawImage(c,0,0);x.fillStyle='rgb(30,16,22)';x.fillRect(15,1,4,4);x.fillStyle='rgb(110,240,130)';x.fillRect(16,2,2,2);GSIC.set(c,c2);return c2})(window.gearIconC);
+// ---------- T-106（2026-12-22）：移除朝聖者套裝 ----------
+// 舊存檔裡的套裝件（set:'pil'：朝聖者的粗麻斗篷／補丁長褲／磨破的朝聖草鞋／乳酪念珠）→ 拿掉套裝標記，變回同一部位、同一稀有度的一般裝備。
+// 原本掉落時被拿掉的 1 條隨機詞條照一般裝備的規則補回 1 條（不超過該稀有度的詞條數）。物品編號、強化、符文、賦魔都不變，
+// 所以原本穿在身上的仍然穿在身上，不會留下空掉或壞掉的裝備欄。處理範圍：各角色背包、共用倉庫、封存的夾夾資料（w4Heal／healX）、
+// 夾夾專用暫存（w4HealHold）、其他陣列（例：逃跑保留的 runKeep），並清掉指向已不存在物品的裝備欄。任何錯誤都只記警告，不影響讀檔。
+function pilStrip(S){if(!S||typeof S!=='object')return S;const seen=new Set();let changed=0;
+  const fixOne=it=>{if(!it||typeof it!=='object'||it.set!=='pil')return;delete it.set;changed++;
+    try{if(!Array.isArray(it.lines))it.lines=[];const R=typeof RAR!=='undefined'&&RAR[it.r];const want=R&&R.ln!=null?R.ln:it.lines.length;
+      let guard=0;while(it.lines.length<want&&guard++<6){const pool=LINES.filter(l=>!(it.t==='r'&&l[0]==='crit')&&!it.lines.some(x=>x&&x[0]===l[0]));if(!pool.length)break;const L=RCH(pool);
+        const lm=typeof lmOf==='function'?lmOf(it):1;it.lines.push([L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*(it.t==='w'?1:(typeof LSC!=='undefined'?LSC:1))*lm*10)/10)])}}catch(e){}};
+  const fixList=L=>{if(!Array.isArray(L)||seen.has(L))return;seen.add(L);for(const it of L)fixOne(it)};
+  const fixChar=c=>{if(!c||typeof c!=='object')return;fixList(c.inv);
+    if(c.eq&&typeof c.eq==='object'&&Array.isArray(c.inv)){const ids=new Set(c.inv.map(x=>x&&x.id));for(const sl in c.eq){const v=c.eq[sl];if(v&&!ids.has(v))c.eq[sl]=0}}};
+  fixChar(S);fixList(S.wh);fixChar(S.w4Heal);fixList(S.w4HealHold);fixChar(S.healX);fixChar(S.archerX);
+  if(S.chars&&typeof S.chars==='object')for(const k in S.chars)fixChar(S.chars[k]);
+  for(const k in S){const v=S[k];if(Array.isArray(v)&&!seen.has(v)&&v.some(x=>x&&typeof x==='object'&&x.set==='pil'))fixList(v)}
+  if(changed)S.pilRemoved=(S.pilRemoved|0)+changed;return S}
+window.__pilStrip=pilStrip;
+window.m21Migrate=(o=>function(S){const r=o.apply(this,arguments);try{pilStrip(S)}catch(e){try{console.warn('pilStrip',e)}catch(x){}}return r})(window.m21Migrate);
+try{if(typeof SAVE!=='undefined'&&SAVE){pilStrip(SAVE);if(typeof calcGS==='function')calcGS()}}catch(e){}
 const GSET_CH=[0,0,0.08,0.12,0.16];
-window.rollDrop=(o=>minR=>{const it=o(minR);try{if(it&&GSET.pil.parts[it.t]&&it.r>=3&&!it.set&&typeof RUN!=='undefined'&&RUN&&RUN.d>=2){
-  const ch=GSET_CH[Math.min(4,RUN.d)]*(heroCls()==='h'?0.75:0.25);if(Math.random()<ch){it.set='pil';if(it.lines.length)it.lines.pop()}}}catch(e){}return it})(window.rollDrop);
+// T-106：朝聖者套裝已移除，掉落不再變成套裝件（原本深淵 2 以上有機率）
 // ---------- 套到 HL ----------
 function hlGearApply(){const B=HLB;for(const k of ['link','ph','pu','pr','gl','faith','sus'])Object.assign(HL[k],JSON.parse(JSON.stringify(B[k])));HL.hm=1;HL.gset=0;HL.wsp=null;
   if(HEROK!=='heal')return;const sp=GS.sp,hr={};const RA=runeActive();
   for(const [sl] of SLOTS){const it=eqItem(sl);if(it&&it.rune&&RUNES[it.rune.n]&&RUNES[it.rune.n][4]&&RUNES[it.rune.n][4].heal&&RA.has(it.id)){const v=RUNES[it.rune.n][2][it.rune.g];hr[it.rune.n]=Math.max(hr[it.rune.n]||0,v)}}
-  const n=gsetN('pil');HL.gset=n;HL.wsp=sp;GS.hr=hr;GS.hset=n;
+  const n=0;HL.gset=n;   // T-106：朝聖者套裝已移除，套裝效果不再發動
+  HL.wsp=sp;GS.hr=hr;GS.hset=n;
   if(sp==='SP18'){HL.ph.n=8;HL.link.rng+=100;HL.link.brk+=100}
   if(sp==='SP19')HL.pr.abs*=1.3;
   if(sp==='SP20'){HL.pu.n+=2;HL.pu.nF+=2;HL.pu.len*=1.25;HL.pu.healMax=0.10}

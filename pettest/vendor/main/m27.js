@@ -1292,11 +1292,14 @@ function drawCmp(C,hover,x0,y0,x1,yB){
     T(lb,bx+6,y0+28,FN(13),lb==='這件'?[255,226,120]:GRY,2,[0,0,0],'lm');
     if(it){gearCard(it,bx+5,y0+38,36,false);wrapT(nmOf(it),FN(13),half-50).slice(0,2).forEach((l,k)=>T(l,bx+46,y0+44+k*15,FN(13),RAR[it.r].col,2,[0,0,0],'lm'))}
     else T('目前沒有裝備',bx+half/2,y0+56,FN(13),[200,190,170],2,[0,0,0],'mm')});
-  if(C.blocked){let y=y0+90;wrapT(C.blocked,FN(14),x1-x0).forEach(l=>{T(l,x0,y+8,FN(14),DNC,2,[0,0,0],'lm');y+=22});W27.cmpMax=0;W27.cmpBox=null;return}
+  if(C.blocked){let y=y0+90;wrapT(C.blocked,FN(14),x1-x0).forEach(l=>{T(l,x0,y+8,FN(14),DNC,2,[0,0,0],'lm');y+=22});W27.cmpMax=0;W27.cmpBox=null;W27.cmpView=null;return}
   const Wd=x1-x0;const F=FN(CMP_FS),lh=CMP_LH,Lo=layout(C,F,lh,Wd-8);
-  const bodyTop=y0+90,hintH=28,viewH=yB-bodyTop;
+  const bodyTop=y0+90,hintH=28,fullH=yB-bodyTop;
   const contentH=Lo.n*lh;
-  const maxSc=Math.max(0,Math.ceil(contentH-viewH+(contentH>viewH?hintH:0)));
+  // 放不下時，底部保留一條 hintH 高的提示列，內容只畫到提示列上方，提示字就不會壓到套裝效果或能力行
+  const scrolls=contentH>fullH;
+  const viewH=scrolls?fullH-hintH:fullH;
+  const maxSc=scrolls?Math.max(0,Math.ceil(contentH-viewH)):0;
   const ck=C.it?C.it.id:null;
   if(W27.cmpId!==ck){W27.cmpId=ck;W27.cmpSc=0}
   W27.cmpSc=Math.max(0,Math.min(W27.cmpSc||0,maxSc));
@@ -1320,16 +1323,22 @@ function drawCmp(C,hover,x0,y0,x1,yB){
   }
   X.restore();
   if(maxSc>0){
-    const grd=X.createLinearGradient(0,yB-28,0,yB);
-    grd.addColorStop(0,'rgba(16,10,8,0)');grd.addColorStop(1,'rgba(16,10,8,0.92)');
-    X.fillStyle=grd;X.fillRect(x0-2,yB-28,Wd+4,28);
+    // 提示列：不透明底色＋圓角小牌，跟上面的內容完全隔開
+    const fy0=yB-hintH;
+    X.fillStyle='rgba(18,12,10,0.97)';X.fillRect(x0-2,fy0,Wd+4,hintH);
+    X.fillStyle='rgba(214,172,84,0.45)';X.fillRect(x0-2,fy0,Wd+4,1);
     const bh=viewH,bx=x1+2,by=bodyTop,bw=5;
     rrect(bx,by,bx+bw,by+bh,2,'rgba(0,0,0,0.4)');
     const th=Math.max(18,bh*bh/(bh+maxSc)),ty=by+(bh-th)*(W27.cmpSc/maxSc);
     rrect(bx,ty,bx+bw,ty+th,2,'rgba(255,226,120,0.8)');
     const more=W27.cmpSc<maxSc-1;
-    T(more?'滾輪往下看全部 ↓':'滾輪回到上面 ↑',x0,yB-6,FN(13),[255,226,120],2,[0,0,0],'lm');
+    const touchy=W27.touchSeen||document.documentElement.classList.contains('mobt')||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches)||/[?&]mob=1/.test(location.search);
+    const hint=touchy?(more?'上下滑動看全部 ↓':'上下滑動回到上面 ↑'):(more?'滾輪往下看全部 ↓':'滾輪回到上面 ↑');
+    const hw=tw(hint,FN(13)),hx=(x0+x1)/2,hy=fy0+hintH/2+1;
+    rrect(hx-hw/2-12,fy0+3,hx+hw/2+12,yB-3,11,'rgba(60,40,20,0.95)','rgba(255,226,120,0.75)',1);
+    T(hint,hx,hy,FN(13),[255,226,120],2,[0,0,0],'mm');
   }
+  W27.cmpView=[x0-2,bodyTop,x1+8,yB];
   C.lay={F,lh,yEnd:y,fit:maxSc<=0}
 }
 // 背包：決定要比較哪一件（滑鼠指著的優先，其次是選中的），把右邊說明換成比較面板，左邊總能力顯示「前 → 後」
@@ -1347,7 +1356,7 @@ window.bagUI=(o=>function(inp){let C=null,hover=false;
   if(C.st){T(hover?'▲▼＝換上「指著的裝備」後的總能力':'▲▼＝換上選中的裝備後的總能力',96,336,FN(13),[180,220,255],2,[0,0,0],'lm');
     C.st.forEach((s,i)=>{if(s.d)T(s.d.up==null?'◆':s.d.up?'▲':'▼',88,348+i*19,FN(13),s.d.up==null?[255,226,120]:s.d.up?UPC:DNC,2,[0,0,0],'mm')})}
   return r})(window.bagUI);
-const W27=window.__w27={buildCmp,simEquip,drawCmp,cmpv,pv,noHover:false,cur:null,cmpSc:0,cmpMax:0,cmpBox:null,cmpId:null};
+const W27=window.__w27={buildCmp,simEquip,drawCmp,cmpv,pv,noHover:false,cur:null,cmpSc:0,cmpMax:0,cmpBox:null,cmpId:null,cmpView:null,touchSeen:false};
 (function hookCmpWheel(){
   const el=(typeof cv!=='undefined'&&cv)||document.querySelector('canvas');
   if(!el||W27._wh)return;
@@ -1365,6 +1374,58 @@ const W27=window.__w27={buildCmp,simEquip,drawCmp,cmpv,pv,noHover:false,cur:null
     e.preventDefault();
   },{passive:false});
   W27._wh=1;
+})();
+// 觸控：在右邊比較面板上下拖曳就能捲動（手指往上滑＝往下看）
+(function hookCmpTouch(){
+  const el=(typeof cv!=='undefined'&&cv)||document.querySelector('canvas');
+  if(!el||W27._th)return;
+  const TH=8;// 移動超過 8（畫面座標）才算拖曳，小於這個距離仍當作點一下
+  let D=null;
+  const gp=e=>{const r=el.getBoundingClientRect();if(!r.width||!r.height)return null;
+    return [(e.clientX-r.left)/r.width*(typeof W==='number'?W:1280),(e.clientY-r.top)/r.height*(typeof H==='number'?H:720)]};
+  const active=()=>typeof UI!=='undefined'&&UI&&UI.kind==='bag'&&W27.cur&&W27.cmpMax>0&&W27.cmpView;
+  const inView=p=>{const b=W27.cmpView;return p&&b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]};
+  const clampSc=v=>Math.max(0,Math.min(W27.cmpMax||0,v));
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||e.pointerType==='pen')W27.touchSeen=true;
+    if(e.pointerType==='mouse'||D||!active())return;
+    const p=gp(e);if(!inView(p))return;
+    D={id:e.pointerId,y0:p[1],last:p[1],sc0:W27.cmpSc||0,drag:false,eat:false,vy:0,t:performance.now()};
+    try{el.setPointerCapture(e.pointerId)}catch(_){}
+  },{capture:true});
+  el.addEventListener('pointermove',e=>{
+    if(!D||e.pointerId!==D.id)return;
+    if(!active()){D=null;return}
+    const p=gp(e);if(!p)return;
+    const now=performance.now(),dt=Math.max(1,now-D.t);
+    if(!D.drag&&Math.abs(p[1]-D.y0)>=TH){D.drag=true;D.sc0=W27.cmpSc||0;D.y0=p[1]}
+    if(D.drag){
+      W27.cmpSc=clampSc(D.sc0-(p[1]-D.y0));
+      D.vy=0.7*D.vy+0.3*(-(p[1]-D.last)/dt);
+      if(e.cancelable)e.preventDefault();
+    }
+    D.last=p[1];D.t=now;
+  },{capture:true,passive:false});
+  const end=(e,cancel)=>{
+    if(!D||e.pointerId!==D.id)return;
+    const wasDrag=D.drag;let v=D.vy;D=null;
+    try{el.releasePointerCapture(e.pointerId)}catch(_){}
+    if(!wasDrag||cancel)return;
+    // 拖曳結束：這一指不應該被當成點擊（避免誤觸裝備／關閉）
+    if(typeof CLICK!=='undefined')CLICK=null;
+    // 輕微慣性滑動
+    if(Math.abs(v)<0.05)return;
+    let last=performance.now();const id0=W27.cmpId;
+    const step=()=>{const now=performance.now(),dt=now-last;last=now;
+      if(!active()||W27.cmpId!==id0||(W27._touchDown&&W27._touchDown>now-dt-1))return;
+      W27.cmpSc=clampSc((W27.cmpSc||0)+v*dt);v*=Math.pow(0.92,dt/16);
+      if(Math.abs(v)>0.02&&W27.cmpSc>0&&W27.cmpSc<W27.cmpMax)requestAnimationFrame(step)};
+    requestAnimationFrame(step);
+  };
+  el.addEventListener('pointerup',e=>end(e,false),{capture:true});
+  el.addEventListener('pointercancel',e=>end(e,true),{capture:true});
+  el.addEventListener('pointerdown',()=>{W27._touchDown=1;setTimeout(()=>{W27._touchDown=0},0)},{capture:true});
+  W27._th=1;
 })();
 })();
 
@@ -1628,3 +1689,24 @@ window.drawHUD=(o=>function(cx0,shy){const r=o.apply(this,arguments);try{const s
   for(const f of s.fx){if(f.k!=='w210cup')continue;const age=t-f.t0;if(age<0||age>0.9)continue;const a=age<0.6?1:(0.9-age)/0.3;T('乾杯！',Math.round(kx),Math.round(ky-210-20*Math.min(1,age/0.4)),FS(26),[255,235,140],4,[70,40,0],'mm',a)}
   }catch(e){}return r})(window.drawHUD);
 
+// ---- T-102：手機切到其他 App 再回來看網頁時，紙娃娃烘焙用的離屏 canvas 可能被系統回收（寬高還在、內容變全透明）→ 回來時標記重烘 ----
+(function(){
+  if(window.__dollWake)return;
+  const W_=window.__dollWake={n:0,last:0,hid:false,blurAt:0,timer:0};
+  const wake=()=>{W_.timer=0;const now=performance.now();if(now-W_.last<500)return;W_.last=now;
+    try{ // 苦達斯 HD 24 格：只標記，畫到那一格時才重烘（新開 canvas，一格約 1–3 ms）
+      if(DOLL.ok&&DOLL.cur&&DOLL.atw){DOLL.dirty=new Set(DOLLF);dollClear()}
+    }catch(e){}
+    try{ // 詩人／弓手／苦達斯倒地／夾夾：全部標記重烘，並丟掉夾夾倒地序列的烘焙快取
+      for(const h of Object.keys(DL2.st)){const S=DL2.st[h],J=DL2.j[h];if(S&&J&&J.names){S.dirty=new Set(J.names);for(const n of J.names)dl2Clear(n)}}
+      if(typeof HLD!=='undefined')HLD.c={};
+    }catch(e){}
+    try{if(typeof FLTC!=='undefined'&&FLTC.clear)FLTC.clear()}catch(e){}   // 濾鏡殘影快取
+    try{if(typeof X!=='undefined'&&X){X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.globalCompositeOperation='source-over'}}catch(e){}
+    W_.n++};
+  const later=()=>{if(!W_.timer)W_.timer=setTimeout(wake,60)};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){W_.hid=true;return}W_.hid=false;later()});
+  window.addEventListener('pageshow',()=>later());
+  window.addEventListener('blur',()=>{W_.blurAt=performance.now()});
+  window.addEventListener('focus',()=>{const away=W_.blurAt?performance.now()-W_.blurAt:0;if(W_.hid||document.hidden||away>2000)later();W_.hid=false});
+})();

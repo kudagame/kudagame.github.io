@@ -15,7 +15,7 @@ const STG=[null,
   {id:'crystal',t:'巴里地下城・水晶監視者',start:'b4mine',x:200,en:'BARRI DUNGEON',tier:[4,5],hiBoost:true,bg:'b4room',col:'rgb(40,60,110)'},
   {id:'peaca',t:'貝卡古墳',start:'peaca1',x:200,en:'PEACA TOMB',tier:[5,6],bg:'peacab',col:'rgb(70,64,90)'},
   {id:'peacaf2',t:'貝卡古墳・2層',start:'peaca4',x:220,en:'PEACA TOMB II',tier:[6,7],bg:'peaca2b',col:'rgb(52,62,78)'},
-  {id:'peacaf3',t:'貝卡古墳・誓約深層',start:'pv1',x:200,en:'PEACA TOMB · OATH DEPTHS',tier:[7,8],bg:'pf3hall',col:'rgb(60,52,70)'},
+  {id:'peacaf3',t:'貝卡遺跡・亡者大反攻',start:'pv1',x:200,en:'PEACA TOMB · OATH DEPTHS',tier:[7,8],bg:'pf3hall',col:'rgb(60,52,70)'},
   {id:'tabar',t:'貝卡古墳・決戰',start:'tbr',x:300,en:'PEACA TOMB · FINAL BATTLE',tier:[8,8],bg:'tbhall',col:'rgb(120,90,40)'}];
 const NST=STG.length-1,CNUM='一二三四五六七八九十';STG.forEach((g,i)=>{if(g)g.n='第'+CNUM[i-1]+'關'});
 // 隱藏的賺錢關卡：通關後 30% 出現（不在地圖上）
@@ -185,12 +185,15 @@ function m2GoldHUD(x,y){const s=S0;T('（本次 +'+(s.runGold||0).toLocaleString
 function m2Begin(st,d,bonus){RUN.st=st;RUN.d=d;RUN.bonus=!!bonus;const G=bonus?BONUS:STG[st];seed=+(Q.get('seed')||Math.floor(Math.random()*1e5));S0=newSim();timers.length=0;S0.gold=SAVE.gold;calcGS();
   mode='play';paused=false;musStop('title',0.8);setStage(G.start,{x:G.x});if(!bonus)setTimeout0(0.2,()=>card(G.n+'　'+G.t,DIF().n+'難度',2.0))}
 function m2Goto(to){const s=S0;if(to==='clear'||STGD().endOn===to){m2Clear();return}setStage(to)}
+// T-112：王房不出搗蛋鬼／貓商人。原本只排除 boss／b4boss／spb／ms，第六關 peacab、第七關 peaca2b 王房漏掉（第八關 pvb*、第九關 tbr 各自事後清掉）
+const M2_BOSS_ROOMS=new Set(['boss','b4boss','spb','peacab','peaca2b','pvb1','pvb2','pvb3','pvb4','tbr']);
+function m2BossRoom(n){return M2_BOSS_ROOMS.has(n)||String(n).startsWith('ms')}
 function m2OnStage(n){const s=S0,P=s.P;const b=YBAND[n]||[508,604];YMIN=b[0];YMAX=b[1];P.y=clamp(P.y,YMIN,YMAX);s.pet.y=Math.min(P.y+24,616);
   m2Music(MUSIC[n]);s.npc=null;
   if(n==='ms1'||n==='ms2')msOnStage(n);
   if(n==='b4mine'){card(STAGES.b4mine.name,'BARRI DUNGEON B2',1.8);setTimeout0(1.0,()=>sub('','地下城的空氣在震動……深處有東西醒過來了。',2.8))}
   if(n==='b4boss')setupB4();
-  if(n!=='boss'&&n!=='b4boss'&&n!=='spb'&&!n.startsWith('ms')){const f=Q.get('npc');let k=null;const r=Math.random();if(f==='prank'||f==='cat')k=f;else if(r<NPC_P.cat)k='cat';else if(r<NPC_P.cat+NPC_P.prank)k='prank';
+  if(!m2BossRoom(n)){const f=Q.get('npc');let k=null;const r=Math.random();if(f==='prank'||f==='cat')k=f;else if(r<NPC_P.cat)k='cat';else if(r<NPC_P.cat+NPC_P.prank)k='prank';
     if(!k&&!SAVE.npcSeen&&RUN.st>=3&&!RUN.bonus)k=Math.random()<0.3?'cat':'prank';if(k){SAVE.npcSeen=1;const sp=m21NpcSpot(n);s.npc={k,x:sp[0],y:sp[1],t0:s.t,draws:0,said:false};setTimeout0(0.9,()=>{if(s.npc)s.npc.bub=s.t})}}}
 function m2Clear(){if(mode!=='play')return;if(RUN.bonus)return msClear();const s=S0;mode='result';paused=false;
   for(const L of s.loot){if(L.k==='coin')m2Gold(L.amt);else if(L.k==='gear')m2GotGear(L.it);else if(L.k==='tfpot'||L.k==='tfpot2'||L.k==='tfpot3'||L.k==='tfpot4')m21Pot(L.k);else if(L.k==='sock')m21Sock()}for(const f of s.fly){if(f.done)continue;if(f.k==='coin')m2Gold(f.amt);else if(f.k==='gear')m2GotGear(f.it);else if(f.k==='tfpot'||f.k==='tfpot2'||f.k==='tfpot3'||f.k==='tfpot4')m21Pot(f.k);else if(f.k==='sock')m21Sock()}s.loot=[];s.fly=[];
@@ -207,6 +210,7 @@ function m2Retry(){const s=S0;const keep={gold:s.gold,kills:s.kills,exp:s.exp,lv
   musPlay(CURM,BGMV,0.5)}
 // ---------- per-step ----------
 function m2Step(dt){const s=S0,t=s.t,P=s.P;
+  if(s.npc&&(s.boss||m2BossRoom(s.stage)))s.npc=null;   // T-112：王戰中（含第一／二關最後一波後出現的王）不留 NPC
   for(const m of s.mobs){if(m.burnU>t&&t>=m.burnN&&!m.gone&&!m.dying){m.burnN+=0.5;if(m.kind==='boss'&&bossShielded())continue;const v=m.kind==='boss'&&b4Prot()?Math.round(m.burnV*0.2):m.burnV;
       s.dmg.push({t,x:m.x+U(-12,12),y:(m.kind==='boss'?m.y-250:m.y-m.h-96),v,bleed:true});for(let i=0;i<3;i++)s.parts.push({x:m.x+U(-14,14),y:m.y-m.h-U(40,90),vx:U(-30,30),vy:-U(60,140),g:-100,life:0.4,t0:t,c:CH([[255,140,40],[255,200,80],[255,90,30]]),sz:1});applyDmg(m,v)}}
   const n=s.npc;if(n&&!P.dead&&!s.trans&&!s.ritual){const near=Math.abs(P.x-n.x)<130&&Math.abs(P.y-n.y)<90;n.near=near;
@@ -255,8 +259,13 @@ const FLTC=new Map();
 function fltImg(im,f){if(!im||!im.width)return null;let m=FLTC.get(im);if(!m){if(FLTC.size>=48)FLTC.delete(FLTC.keys().next().value);m=new Map();FLTC.set(im,m)}let c=m.get(f);if(c)return c;
   const [cc,x]=mk(im.width,im.height);x.filter=f;x.drawImage(im,0,0);m.set(f,cc);return cc}
 function spr(n,sx,sy,o={}){
-  const [cw,chh,cx,cy]=anchor(n);let im=IMG[(o.flash?'f_':'s_')+n];if(!o.flash&&GS.wk&&n.startsWith('kudas')&&TINT[n+'|'+GS.wk])im=TINT[n+'|'+GS.wk];
-  if(!im||!im.width)return;
+  // T-102：主角圖（ar_/bh_/kudas_）該格缺圖或錨點缺漏時，改畫同角色待機圖，並避免丟例外中斷這一格後續繪製（影子先畫→只剩影子的隱形）
+  let A=null;try{A=anchor(n)}catch(e){}
+  let im=IMG[(o.flash?'f_':'s_')+n];if(!o.flash&&GS.wk&&typeof n==='string'&&n.startsWith('kudas')&&TINT[n+'|'+GS.wk])im=TINT[n+'|'+GS.wk];
+  if(!A||!im||!im.width){const m=typeof n==='string'&&/^(ar_|bh_|kudas_)/.exec(n);
+    if(m){const fn=m[1]==='ar_'?'ar_idle0':m[1]==='bh_'?'bh_play0':'kudas_idle';if(fn!==n){try{A=anchor(fn)}catch(e){A=null}const fi=IMG['s_'+fn];if(A&&fi&&fi.width){n=fn;im=fi;o=Object.assign({},o,{flash:false});window.__sprFB=(window.__sprFB||0)+1}}}
+    if(!A||!im||!im.width){window.__sprMiss=(window.__sprMiss||0)+1;return}}
+  const [cw,chh,cx,cy]=A;
   if(o.filter&&!o.glow){const c=fltImg(im,o.filter);if(c){im=c;o=Object.assign({},o,{filter:null})}}
   X.save();try{X.globalAlpha=o.alpha==null?1:o.alpha;X.translate(Math.round(sx),Math.round(sy));
   if(o.sc)X.scale(o.sc,o.sc);if(o.filter)X.filter=o.filter;

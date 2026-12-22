@@ -60,7 +60,10 @@
     if (e.act === 'walk') return [2, 3, 4, 5][Math.floor(e.t / .15) % 4];
     return Math.floor(e.t / .32) % 2;
   }
-  function cageExiting(e) { return e.kind === 'cage' && e.dead && e.cageDownAt != null && now() < e.cageDownAt + CAGE_DEATH; }
+  // 2026-12-22 小怪死亡動作：提籠兵播原本的倒地4格後淡出；其餘小怪用受擊姿勢閃爍後化為像素粒（見 drawMobDeath）
+  const MOB_DIE = 1.24; // 提籠兵死亡動作播到 1.02s，之後淡出到 1.24s；其餘小怪 0.88s 化為像素粒消失
+  function mobDying(e) { return !!e && e.dead && !e.K.grum && e.dieAt != null && now() < e.dieAt + MOB_DIE; }
+  function cageExiting(e) { return e.kind === 'cage' && mobDying(e); }
   // 撒網兵：四格呼吸＋四格步行＋蹲身／取網／投網／伸展／收招；原十格稿保留受擊與倒地。
   for (let i = 0; i < 15; i++) for (const k of ['s', 'f', 'g']) {
     const key = k + '_net_' + String(i).padStart(2, '0'); IMG[key] = li('assets/mon/cage/' + key + '.png');
@@ -76,7 +79,7 @@
     if (e.act === 'walk') return [4, 5, 6, 7][Math.floor(e.t / .16) % 4];
     return Math.floor(e.t / .26) % 4;
   }
-  function netExiting(e) { return e.kind === 'net' && e.dead && e.netDownAt != null && now() < e.netDownAt + 1; }
+  function netExiting(e) { return e.kind === 'net' && mobDying(e); }
   // 拖籠兵：全部20格沿用同一無甲暮紫泥身稿，空籠不混鐵甲版本。
   for (let i = 0; i < 20; i++) for (const k of ['s', 'f', 'g']) {
     const key = k + '_drag_' + String(i).padStart(2, '0'); IMG[key] = li('assets/mon/cage/' + key + '.png');
@@ -96,7 +99,7 @@
     if (e.act === 'walk') return [4, 5, 6, 7][Math.floor(e.t / .16) % 4];
     return Math.floor(e.t / .26) % 4;
   }
-  function dragExiting(e) { return e.kind === 'drag' && e.dead && e.dragDownAt != null && now() < e.dragDownAt + DRAG_DEATH; }
+  function dragExiting(e) { return e.kind === 'drag' && mobDying(e); }
   // User-delivered 320px native frames, facing left, baseline boundary y300.
   // Timings mirror assets/mon/grum/manifest.json; walk is rebuilt from idle, not generated walk art.
   const GRUM = { idle: [4, .210], walk: [4, .160], lift: [3, .240], slam: [3, .180], recover: [3, .210], hurt: [2, .240], exit: [4, .290] };
@@ -234,6 +237,8 @@
     if (e.kind === 'cage') e.cageDownAt = now();
     if (e.kind === 'net') e.netDownAt = now();
     if (e.kind === 'drag') e.dragDownAt = now();
+    // 2026-12-22 小怪死亡動作：不再橫躺在地上，改成閃白→往後彈開→落地小彈→碎成像素消散（見 drawMobDeath）
+    if (!e.K.grum) { e.dieAt = now(); const hx = A.hero ? A.hero.x : e.x - 1; e.dieDir = e.x === hx ? -(e.face || -1) : Math.sign(e.x - hx); e.dieFrom = { air: e.mcS === 'air' ? (e.mcH || 0) : 0 } }
     e.dead = 1; A.kills++; poof(e.x, e.y - 40); const hs = heroStat();
     const gm = 1 + hs.gold / 100; let gold = e.K.gold * gm;
     if (e.poly && e.poly.skin === 'pig') gold *= 2;
@@ -669,7 +674,7 @@
     const at = (y, f) => ents.push([y, () => { ctx.save(); if (shy) ctx.translate(0, shy); try { f() } finally { ctx.restore() } }]);
     if (P.rescueStageProps) P.rescueStageProps(ctx, A).forEach(p => at(p.y, p.draw));
     A.cages.forEach(c => at(c.y, () => drawCage(ctx, c)));
-    A.en.forEach(e => { if (!e.dead || (e.K.grum && now() < e.exitUntil) || cageExiting(e) || netExiting(e) || dragExiting(e)) at(e.y, () => mcDrawEnemy(ctx, e)) });
+    A.en.forEach(e => { if (!e.dead || (e.K.grum && now() < e.exitUntil) || cageExiting(e) || netExiting(e) || dragExiting(e) || mobDying(e)) at(e.y, () => mcDrawEnemy(ctx, e)) });
     at(A.pet.y, () => drawPet(ctx));
     A.drops.forEach(d => at(d.y, () => P.art.px(ctx, d.kind === 'gold' ? P.art.COIN : P.art.BREAD, d.x - A.cam - 8, d.y - 14 - d.z, 3)));
     const h = A.hero; if (h.hidden > now()) at(h.y + .5, () => P.art.px(ctx, P.art.BOX, h.x - A.cam - 36, h.y - 100, 6));
@@ -741,7 +746,7 @@
     const objs = [];
     if (P.rescueStageProps) P.rescueStageProps(ctx, A).forEach(p => objs.push({ y: p.y, f: p.draw }));
     A.cages.forEach(c => objs.push({ y: c.y, f: () => drawCage(ctx, c) }));
-    A.en.forEach(e => { if (!e.dead || (e.K.grum && now() < e.exitUntil) || cageExiting(e) || netExiting(e) || dragExiting(e)) objs.push({ y: e.y, f: () => drawEnemy(ctx, e) }) });
+    A.en.forEach(e => { if (!e.dead || (e.K.grum && now() < e.exitUntil) || cageExiting(e) || netExiting(e) || dragExiting(e) || mobDying(e)) objs.push({ y: e.y, f: () => drawEnemy(ctx, e) }) });
     objs.push({ y: A.hero.y, f: () => drawHero(ctx) }); objs.push({ y: A.pet.y, f: () => drawPet(ctx) });
     A.drops.forEach(d => objs.push({ y: d.y, f: () => P.art.px(ctx, d.kind === 'gold' ? P.art.COIN : P.art.BREAD, d.x - cam - 8, d.y - 14 - d.z, 3) }));
     objs.sort((a, b) => a.y - b.y).forEach(o => o.f());
@@ -876,9 +881,131 @@
     if (e.elite) { ctx.globalAlpha = (110 + 50 * Math.sin(A.t * 5 + e.id)) / 255; const glow = IMG['g' + suffix]; if (P.art.imageOK(glow)) ctx.drawImage(glow, -160, -300); ctx.globalAlpha = 1; }
     ctx.drawImage(image, -160, -300); ctx.restore();
   }
+  // 2026-12-22 小怪死亡動作（依使用者「最後畫出來不好看的話就閃動然後化為像素粒」）
+  // 提籠兵：原本就有的受擊10→跪11→爬12→倒地13，倒地後柔和淡出並在腳邊飄起少量像素塵
+  // 拖籠兵、撒網兵、泥魔像（近戰／弓）：沒有好看的倒地格 → 站在地上用乾淨的受擊姿勢做復古閃爍／閃白 0～0.36s（只往後小退，不旋轉、不壓扁、不橫躺），
+  //   0.28～0.85s 直接碎成「取自該怪自己貼圖顏色」的像素粒往上往外飄散，0.88s 前完全消失
+  const DIE_SEQ = {
+    cage: [['cage_10', .14], ['cage_11', .34], ['cage_12', .56], ['cage_13', 1.02]],
+  };
+  const DIE_HIT = { drag: 'drag_14', net: 'net_13', golem: 'golem_hit', gbow: 'golem_bhit' };
+  function dieKind(e) {
+    const meta = PIX[e.K.pix]; if (!meta) return null;
+    if (meta.motion === 'drag') return 'drag';
+    if (meta.motion === 'net') return 'net';
+    if (meta.motion) return 'cage';
+    return meta.bow ? 'gbow' : 'golem';
+  }
+  function deathImg(e, flash, t) {
+    const meta = PIX[e.K.pix], dk = dieKind(e);
+    if (!meta || !dk) return null;
+    let key;
+    if (dk === 'cage') { const seq = DIE_SEQ.cage; key = seq[seq.length - 1][0]; for (const [k, end] of seq) if (t < end) { key = k; break } }
+    else key = DIE_HIT[dk];
+    return { img: IMG[(flash ? 'f_' : 's_') + key], meta, key };
+  }
+  const DIE_HOLD = 1.02, DIE_END = 1.24;
+  const DIS_START = 0.28, DIS_SPAN = 0.30, DIS_LIFE = 0.30, DIS_END = 0.88;
+  const disC = {};
+  // 每種怪只取樣一次：把受擊姿勢的每個不透明像素（2 個原生像素為一顆）記成粒子，顏色就是該怪原本的像素色
+  function dissolveParts(D) {
+    if (disC[D.key]) return disC[D.key];
+    const img = D.img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data, out = [], B = 2;
+    for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) {
+      let r = 0, g = 0, bl = 0, n = 0;
+      for (let yy = by; yy < Math.min(h, by + B); yy++) for (let xx = bx; xx < Math.min(w, bx + B); xx++) { const i = (yy * w + xx) * 4; if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; bl += d[i + 2]; n++ } }
+      if (n) out.push({ x: bx, y: by, c: 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(bl / n) + ')' });
+    }
+    disC[D.key] = out; return out;
+  }
+  const dhash = (i, s) => { let n = Math.imul(i + 1, 2654435761) ^ Math.imul(s + 7, 40503); n ^= n >>> 15; n = Math.imul(n, 2246822519); n ^= n >>> 13; return ((n >>> 0) % 10000) / 10000 };
+  function drawMobDeath(ctx, e) {
+    const t = Math.max(0, now() - e.dieAt), dir = e.dieDir || 1;
+    const D = deathImg(e, false, t); if (!D || !D.img || !P.art.imageOK(D.img)) return;
+    const meta = D.meta, SS = MON_SS, dk = dieKind(e), cage = dk === 'cage';
+    // 被打倒的衝擊：往遠離英雄的方向在地面小退一段（不跳、不旋轉、不壓扁）
+    const kbT = cage ? 0.22 : 0.18, kbD = cage ? 26 : 14;
+    const k = Math.min(1, t / kbT), kb = Math.round(dir * kbD * (1 - (1 - k) * (1 - k)));
+    const h = (e.dieFrom && e.dieFrom.air) ? Math.max(0, e.dieFrom.air * (1 - t / 0.18)) : 0;
+    const x = e.x - A.cam + kb, gy = e.y, sy = gy - Math.round(h);
+    const flip = meta.face === 'L' ? e.face > 0 : e.face < 0;
+    const pick = fl => { let img = fl ? (deathImg(e, true, t).img) : D.img; if (!(img && P.art.imageOK(img))) img = fl ? (ringImg(D.img, [255, 255, 255], D.key + '_diefl') || D.img) : D.img; return img };
+    const drawBody = (img, alpha) => {
+      if (alpha <= 0) return;
+      ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+      ctx.translate(Math.round(x), Math.round(sy));
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(img, -meta.cx * SS, -meta.cy * SS, meta.cw * SS, meta.ch * SS);
+      ctx.restore();
+    };
+    if (cage) {
+      const flash = t < 0.08;
+      const alpha = t < DIE_HOLD ? 1 : Math.max(0, 1 - (t - DIE_HOLD) / (DIE_END - DIE_HOLD));
+      ctx.save(); ctx.globalAlpha = 0.9 * alpha; shadowE(ctx, x, gy, 36 * (1 - Math.min(0.5, h / 80)), 0); ctx.restore();
+      drawBody(pick(flash), alpha);
+      if (t >= DIE_HOLD && alpha > 0) {
+        const cols = [[236, 232, 214], [196, 190, 176]];
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        for (let i = 0; i < 6; i++) {
+          const n = ((i * 2654435761) ^ (e.id * 40503)) >>> 0;
+          const age = t - DIE_HOLD - i * 0.02; if (age < 0) continue;
+          const px = Math.round(x + ((n % 100) / 100 - 0.5) * meta.cw * SS * 0.7 + dir * 20 * age);
+          const py = Math.round(gy - 6 - ((n >> 7) % 100) / 100 * 30 - 40 * age);
+          const c = cols[i % 2];
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+          ctx.fillRect(px, py, 4, 4);
+        }
+        ctx.restore();
+      }
+      return;
+    }
+    // 其餘小怪：閃爍 → 像素粒消散
+    if (t >= DIS_END) return;
+    const parts = dissolveParts(D);
+    const prog = Math.max(0, Math.min(1, (t - DIS_START) / DIS_SPAN));
+    const gone = prog * prog * (3 - 2 * prog); // 已化為粒子的比例
+    const bodyA = t < DIS_START ? 1 : Math.max(0, 1 - gone * 1.15);
+    const shadowA = t < DIS_START ? 1 : Math.max(0, 1 - (t - DIS_START) / 0.3);
+    ctx.save(); ctx.globalAlpha = 0.9 * shadowA; shadowE(ctx, x, gy, 36 * (1 - Math.min(0.5, h / 80)), 0); ctx.restore();
+    // 復古閃爍：0～0.36s 每 0.06s 在原色與閃白之間切換；之後剩餘身體維持原色
+    const blink = t < 0.36 && Math.floor(t / 0.06) % 2 === 0;
+    drawBody(pick(blink), bodyA);
+    if (t < DIS_START) return;
+    const iw = D.img.naturalWidth || D.img.width, ih = D.img.naturalHeight || D.img.height;
+    const cx0 = meta.cx, cyTop = meta.cy;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const rel = DIS_START + dhash(i, e.id) * DIS_SPAN;
+      if (t < rel) continue; // 還沒脫離身體，由身體本體畫出
+      const age = t - rel, life = Math.min(DIS_LIFE, DIS_END - rel);
+      if (age >= life) continue;
+      const u = age / life;
+      // 粒子在身體上的位置（相對腳點，含左右翻轉）
+      let lx = p.x + 1 - cx0; if (flip) lx = (iw - p.x - 1) - cx0;
+      const ly = p.y + 1 - cyTop;
+      const ox = lx >= 0 ? 1 : -1;
+      const vx = ox * (18 + 46 * dhash(i, e.id + 11)) + dir * 22 + (dhash(i, e.id + 23) - 0.5) * 20;
+      const vy = -(70 + 90 * dhash(i, e.id + 37)) - (1 - p.y / ih) * 30;
+      const px = Math.round(x + lx * SS + vx * age);
+      const py = Math.round(sy + ly * SS + vy * age + 150 * age * age); // 輕微重力
+      const sparkle = dhash(i, e.id + 51) > 0.82 && Math.floor(age * 18 + i) % 3 === 0;
+      ctx.globalAlpha = u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45);
+      ctx.fillStyle = sparkle ? '#fffbe8' : p.c;
+      const sz = u > 0.7 ? SS : SS * 2;
+      ctx.fillRect(px, py, sz, sz);
+    }
+    ctx.restore();
+  }
   function drawEnemy(ctx, e) {
     const x = e.x - A.cam;
     if (e.K.grum) { drawGrum(ctx, e, x); return; }
+    if (e.dead && mobDying(e)) { drawMobDeath(ctx, e); return }
+    if (e.dead && e.dieAt != null) return;
     if (e.poly) { const rows = e.poly.skin === 'pig' ? P.art.PIG : e.poly.skin === 'chick' ? P.art.CHICK : P.art.MOUSE; const s = isBoss(e) ? 8 : 4; ctx.save(); ctx.translate(x, e.y); if (e.ptgt && e.ptgt.x < e.x) ctx.scale(-1, 1); P.art.px(ctx, rows, -rows[0].length * s / 2, -rows.length * s, s); ctx.restore(); if (isBoss(e)) { ctx.fillStyle = '#ffd54a'; ctx.fillRect(x - 20, e.y - rows.length * s - 16, 40, 10) } return }
     if (e.K.pix) {
       ctx.save(); if (e.st.dance > now()) { ctx.translate(x, e.y); ctx.rotate(Math.sin(A.t * 12) * .15); ctx.translate(-x, -e.y) }

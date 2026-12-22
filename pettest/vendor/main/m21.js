@@ -242,11 +242,23 @@ function m21BagBtns(it,inp){let act=null;const e=it&&isEq(it);
     rrect(x0,530,x0+134,576,8,k===2?'rgba(60,18,26,0.88)':'rgba(40,24,56,0.85)',on?'rgb(255,236,160)':rgb(F.col),2);X.save();X.imageSmoothingEnabled=false;X.drawImage(IMG[F.ic+'_big'],x0+4,535,36,36);X.restore();
     T('×'+n,x0+42,553,FN(14),[240,220,255],2,[0,0,0],'lm');
     if(on){if(btn(x0+70,536,x0+130,570,'解除',true,[255,150,200])&&inp)act='untf'}else if(btn(x0+70,536,x0+130,570,'使用',n>0,F.col)&&inp)act='tf'+k;
-    if(MOUSE&&MOUSE[0]>=x0&&MOUSE[0]<=x0+134&&MOUSE[1]>=530&&MOUSE[1]<=576)m21PotTip(k,x0)}
+    if(!potTipTouch()&&MOUSE&&MOUSE[0]>=x0&&MOUSE[0]<=x0+134&&MOUSE[1]>=530&&MOUSE[1]<=576)m21PotTip(k,x0)}
+  if(potTipTouch()){potTipTap(inp);if(POTTIP.k===1||POTTIP.k===2)m21PotTip(POTTIP.k,POTTIP.k===1?632:770)}
   return act==='bulk'?(m21BulkSell(),null):act==='tf1'?(m21Transform(1),null):act==='tf2'?(m21Transform(2),null):act==='untf'?(m21Transform(false),null):act}
 function m21BulkSell(){const L=SAVE.inv.filter(i=>i.r===1&&!isEq(i));if(!L.length)return;let g=0;for(const it of L)g+=sellPrice(it);SAVE.inv=SAVE.inv.filter(i=>!L.includes(i));SAVE.gold+=g;if(S0)S0.gold=SAVE.gold;
   UI.msg=[`賣掉 ${L.length} 件綠色裝備　+${g.toLocaleString('en-US')} 金幣`,performance.now()];sfx('coin',0.5);m2Save()}
 function m21BagKeys(inp){if(!inp)return;if(press(['KeyG']))m21BulkSell();if(press(['KeyU']))m21Transform(SAVE.tf===1?0:1);if(press(['KeyY']))m21Transform(SAVE.tf===2?0:2)}
+// T-117：觸控／手機模式的變身藥水說明改成「點擊開關」——點藥水圖示（左邊圖示＋數量那塊，不含「使用」鈕）打開，再點一次、點別處或關掉背包就收起。
+// 原因：觸控時瀏覽器會補送滑鼠事件，MOUSE 停在最後一次碰的位置不會清掉，原本靠 MOUSE 判斷的說明就一直卡著蓋住右邊裝備比較欄。桌機滑鼠移上去顯示的做法不變。
+const POTTIP={k:0,pt:'',fresh:false};
+addEventListener('pointerdown',e=>{if(e.pointerType)POTTIP.pt=e.pointerType},true);
+function potTipTouch(){if(POTTIP.pt==='touch'||POTTIP.pt==='pen')return true;if(POTTIP.pt==='mouse')return false;try{return !!(window.__mob&&window.__mob.im==='touch')}catch(e){return false}}
+function potTipBox(k){const x0=(k===1||k===3)?632:770,y0=k>=3?482:530;return [x0,y0,x0+68,y0+46]}
+function potTipTap(inp){if(!inp||!CLICK)return;const c=CLICK;let hit=0;
+  for(const k of [1,2,3,4]){if(k>=3&&typeof HEROK!=='undefined'&&HEROK!=='kudas')continue;if(inBox(c,potTipBox(k)))hit=k}
+  POTTIP.k=hit?(POTTIP.k===hit?0:hit):0}
+window.m2UI=(o=>function(){POTTIP.k=0;return o.apply(this,arguments)})(window.m2UI);
+window.m2CloseUI=(o=>function(){POTTIP.k=0;return o.apply(this,arguments)})(window.m2CloseUI);
 function m21PotTip(k,x0){const F=TFS[k],x=Math.min(x0,1280-372),y=420;rrect(x,y,x+362,y+104,8,'rgba(16,10,14,0.95)',rgb(F.col),2);
   T(F.pot+(k===2?'（極稀有）':''),x+12,y+18,FS(17),F.col,2,[0,0,0],'lm');T('變身被動：'+F.bonus,x+12,y+44,FN(14),[255,226,120],2,[0,0,0],'lm');
   T('外觀變成'+F.nm+(k===1?'，招式跟苦達一樣（攻擊力另 +5%）':'，戰鬥數值、招式完全跟苦達一樣'),x+12,y+66,FN(12),[220,210,200],2,[0,0,0],'lm');T('死亡、手動解除或關掉遊戲就變回苦達　'+(k===2?'Y':'U')+' 使用',x+12,y+86,FN(12),[200,190,180],2,[0,0,0],'lm')}

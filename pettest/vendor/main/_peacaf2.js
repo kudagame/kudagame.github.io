@@ -7,6 +7,15 @@ const isF2 = n => !!F2STAGES[n || (typeof S0!=='undefined'&&S0&&S0.stage)];
 const FLOAT = {ghost_caster:6, ghost_executor:7, tomb_banshee:6, ghost:6, ghost_chaser:7, tomb_bat:7};
 const MELEE = {tomb_hound:1, ghost_executor:1, tomb_rat:1, tomb_bat:1, king_infantry:1, tomb_mimic:1, ghost:1, ghost_chaser:1, wrath_soul:1};
 const MINI = {death_scythe:1, tomb_captain:1};
+// T-109：中王體型放大（原本和玩家差不多高），腳底錨點不動
+const MINI_SC = {death_scythe:1.35, tomb_captain:1.3};
+const MINI_NAME = {death_scythe:'死神鐮', tomb_captain:'復活的步兵隊長'};
+const miniSc = kind => MINI_SC[kind] || 1;
+window.__miniSc = Object.assign(window.__miniSc||{}, MINI_SC);
+// T-115：第七、八關一般小怪體型校準（腳底錨點不動）
+const REG_SC = {tomb_hound:1.35, ghost_caster:1.2};
+const regSc = kind => REG_SC[kind] || 1;
+window.__regSc = Object.assign(window.__regSc||{}, REG_SC);
 const F2HP = {
   tomb_hound:20000, ghost_caster:38000, ghost_executor:52000, wrath_soul:320000,
   death_scythe:1800000, tomb_captain:1450000, tomb_banshee:2900000
@@ -140,6 +149,7 @@ function wrapSetStage(){
   const old=setStage;
   window.setStage=function(n,opt){
     old(n,opt||{});
+    if(S0) S0.miniBeaten=null;
     if(n==='peaca2b' && !(S0.boss&&S0.boss.peacaf2)) setupBanshee();
   };
 }
@@ -178,7 +188,7 @@ function decorateF2(m){
   m.awake=kind!=='tomb_mimic';
   m.hover=typeof FLOAT[kind]==='number'?FLOAT[kind]:0;
   if(kind==='tomb_banshee' && Array.isArray((sh||{}).hover_px)) m.hover=6;
-  m.r=MINI[kind]?100:(kind==='tomb_banshee'?88:(kind==='wrath_soul'?70:(kind==='ghost_executor'?50:0)));
+  m.r=MINI[kind]?Math.round(100*miniSc(kind)):(kind==='tomb_banshee'?88:(kind==='wrath_soul'?70:(kind==='ghost_executor'?50:0)));
   m.enter=!MINI[kind]&&kind!=='tomb_banshee'?m.enter:false;
   if(MINI[kind]){
     const cam=S0.cam||0;
@@ -190,6 +200,7 @@ function decorateF2(m){
     m.enterUntil=S0.t+animDur(a);
     if(kind==='death_scythe') setTimeout0(0.3,()=>sub('死神鐮','十字台上的影子，先落到你腳下。',2.2));
     if(kind==='tomb_captain') setTimeout0(0.3,()=>sub('復活的步兵隊長','近衛還在。旗，還在。',2.2));
+    miniBossEnter(m);
   }
   if(kind==='tomb_hound' && m.enter){
     // 鑽地登場：先落到場內再冒出
@@ -286,9 +297,10 @@ function drawSheet(kind, animName, t0, sx, sy, face, opt){
   if(opt.alpha!=null) X.globalAlpha=opt.alpha;
   if(opt.flash) X.filter='brightness(1.8)';
   const dx=Math.round(sx), dy=Math.round(sy-hover);
-  if((face||1)<0){
-    X.translate(dx,0); X.scale(-1,1);
-    X.drawImage(im, fr.x,fr.y,fr.w,fr.h, -ax, dy-ay, dw,dh);
+  const sc=miniSc(kind)*regSc(kind), flip=(face||1)<0;
+  if(flip || sc!==1){
+    X.translate(dx,dy); X.scale(flip?-sc:sc, sc);
+    X.drawImage(im, fr.x,fr.y,fr.w,fr.h, -ax, -ay, dw,dh);
   } else {
     X.drawImage(im, fr.x,fr.y,fr.w,fr.h, dx-ax, dy-ay, dw,dh);
   }
@@ -314,9 +326,10 @@ function blitFx(kind, animName, fi, dx, dy, face, hover, sh, alpha){
   X.save();
   if(alpha!=null) X.globalAlpha=alpha;
   const py=dy-hover;
-  if((face||1)<0){
-    X.translate(dx,0); X.scale(-1,1);
-    X.drawImage(im, -ax+ox, py-ay+oy);
+  const sc=miniSc(kind)*regSc(kind), flip=(face||1)<0;
+  if(flip || sc!==1){
+    X.translate(dx,py); X.scale(flip?-sc:sc, sc);
+    X.drawImage(im, -ax+ox, -ay+oy);
   } else {
     X.drawImage(im, dx-ax+ox, py-ay+oy);
   }
@@ -340,7 +353,7 @@ window.peacaf2Draw=function(m,ents,SX,shy,t){
     return true;
   }
   ents.push([m.y, ()=>drawF2Mob(m, SX(m.x), m.y+shy, t)]);
-  shadowE(SX(m.x), m.y+shy, MINI[m.kind]?70:(m.kind==='wrath_soul'?56:36), m.h||0);
+  shadowE(SX(m.x), m.y+shy, MINI[m.kind]?Math.round(70*miniSc(m.kind)):(m.kind==='wrath_soul'?56:36), m.h||0);
   return true;
 };
 function currentAnim(m){
@@ -777,11 +790,43 @@ function stepF2Tele(){
   s.tele=s.tele.filter(c=>t<c.t1+0.5);
 }
 
+
+// ---------- T-109：中王進入王戰模式（大血條＋王名），擊倒顯示「擊破」而不是一般的「勝利」 ----------
+function miniBossEnter(m){
+  const s=S0; if(!s||!m||s.boss) return;
+  s.miniBeaten=null;
+  s.boss={m:m, mini:1, fmini:1, name:MINI_NAME[m.kind]||m.kind, kneelUntil:-9, nextAtk:s.t+2, atk:null};
+  s.bossT0=s.t;
+  card(MINI_NAME[m.kind]||'中王','BOSS',1.6);
+}
+function miniBossTick(){
+  const s=S0, b=s&&s.boss;
+  if(!b||!b.fmini) return;
+  const m=b.m;
+  if(!m || m.gone || !s.mobs.includes(m)){ if(b.beaten) s.miniBeaten=s; s.boss=null; return; }
+  if(m.dying && !b.beaten){ b.beaten=1; card('擊破', b.name, 2.4); shake(12,0.6); }
+}
+function wrapMiniCard(){
+  if(window.card.__t109f) return;
+  const oc=window.card;
+  const f=function(txt,sb,dur){ const b=S0&&S0.boss; if(txt==='勝利'&&((b&&b.fmini&&b.beaten)||(S0&&S0.miniBeaten===S0))) return; return oc(txt,sb,dur); };
+  f.__t109f=1; window.card=f;
+}
+function wrapMiniHUD(){
+  if(window.drawHUD.__t109f) return;
+  const oh=window.drawHUD;
+  const f=function(){ const b=S0&&S0.boss, m=b&&b.fmini&&b.m; let g0;
+    if(m){ g0=m.gone; m.gone=true; }
+    try{ return oh.apply(this,arguments); } finally { if(m) m.gone=g0; } };
+  f.__t109f=1; window.drawHUD=f;
+}
+
 function wrapStepBoss(){
   if(typeof stepBoss!=='function') return;
   const old=stepBoss;
   window.stepBoss=function(dt){
     if(S0&&S0.boss&&S0.boss.peacaf2){ stepBanshee(dt); return; }
+    if(S0&&S0.boss&&S0.boss.fmini){ miniBossTick(); stepF2Tele(); return; }
     if(S0&&isF2(S0.stage)&&!S0.boss){ stepF2Tele(); return; }
     old(dt);
   };
@@ -796,6 +841,18 @@ function wrapBossDie(){
   if(typeof drawBossBar==='function'){
     const ob=drawBossBar;
     window.drawBossBar=function(b){
+      if(b&&b.fmini){
+        const m=b.m,x0=360,x1=920,y=170;
+        const f=clamp(m.hp/m.hpmax,0,1);
+        const c=m.kind==='death_scythe'?[220,70,90]:[120,170,230];
+        rrect(x0-8,y-18,x1+8,y+18,8,'rgba(12,12,20,0.85)',`rgb(${c[0]>>1},${c[1]>>1},${c[2]>>1})`,2);
+        X.fillStyle='rgb(20,18,28)'; X.fillRect(x0,y-8,x1-x0,16);
+        X.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; X.fillRect(x0,y-8,Math.round((x1-x0)*f),16);
+        X.fillStyle='rgba(255,255,255,0.35)'; X.fillRect(x0+Math.round((x1-x0)/2),y-8,2,16);
+        T(`${Math.max(0,Math.round(m.hp)).toLocaleString('en-US')} / ${m.hpmax.toLocaleString('en-US')}`,640,y,FN(11),[255,255,255],2,[0,0,0],'mm');
+        T(b.name,640,y+34,FS(20),[236,236,255],2,[0,0,0],'mm');
+        return;
+      }
       if(b&&b.peacaf2){
         const s=S0,m=b.m,x0=360,x1=920,y=170;
         const f=clamp(m.hp/m.hpmax,0,1);
@@ -955,6 +1012,8 @@ function install(){
   wrapDrawArrow();
   wrapM2Step();
   wrapState();
+  wrapMiniCard();
+  wrapMiniHUD();
   hookQuery();
   setTimeout(function(){ wrapMobDie(); wrapHitMob(); wrapStepBoss(); wrapBossDie(); wrapPeacaHooks(); }, 800);
 }

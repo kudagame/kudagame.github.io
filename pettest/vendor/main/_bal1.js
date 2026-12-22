@@ -72,7 +72,8 @@ window.m21BagBtns=(function(o){return function(it,inp){var act=o.apply(this,argu
     rrect(x0,y0,x0+134,y0+46,8,k===3?'rgba(14,44,40,0.88)':'rgba(34,36,44,0.88)',on?'rgb(255,236,160)':rgb(F.col),2);X.save();X.imageSmoothingEnabled=false;if(IMG[F.ic+'_big'])X.drawImage(IMG[F.ic+'_big'],x0+4,y0+5,36,36);X.restore();
     T('×'+n,x0+42,y0+23,FN(14),[230,245,240],2,[0,0,0],'lm');
     if(on){if(btn(x0+70,y0+6,x0+130,y0+40,'解除',true,[255,150,200])&&inp)m21Transform(false)}else if(btn(x0+70,y0+6,x0+130,y0+40,'使用',n>0,F.col)&&inp)m21Transform(k);
-    if(MOUSE&&MOUSE[0]>=x0&&MOUSE[0]<=x0+134&&MOUSE[1]>=y0&&MOUSE[1]<=y0+46)tip=k}
+    if(!potTipTouch()&&MOUSE&&MOUSE[0]>=x0&&MOUSE[0]<=x0+134&&MOUSE[1]>=y0&&MOUSE[1]<=y0+46)tip=k}
+  if(potTipTouch()&&(POTTIP.k===3||POTTIP.k===4))tip=POTTIP.k;
   if(tip)potTip(tip,tip===3?632:770);return act}})(window.m21BagBtns);
 // 青燈女妖：受傷 −8%、擊倒回 2%
 window.m2Hurt=(function(o){return function(v,x){var r=o.apply(this,arguments);try{if(SAVE.tf===3&&TF3.ready&&r>0)r=Math.max(0,Math.round(r*0.92))}catch(e){}return r}})(window.m2Hurt);

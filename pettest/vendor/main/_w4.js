@@ -36,4 +36,6 @@ if(typeof window.m22Pick==='function')window.m22Pick=(function(o){return functio
 if(typeof window.m22Switch==='function')window.m22Switch=(function(o){return function(k){return o.call(this,k===HK?'kudas':k)}})(window.m22Switch);
 // 已經在記憶體裡的存檔（先載入、後才載本檔的情況）也轉一次
 try{if(typeof SAVE!=='undefined'&&SAVE&&!SAVE.w4){retire(SAVE);if(typeof m2Save==='function')m2Save()}}catch(e){}
+// T-106：朝聖者套裝已移除；若本檔在 m29 之後才把夾夾封存資料搬進 w4HealHold，這裡再清一次套裝標記
+try{if(typeof SAVE!=='undefined'&&SAVE&&typeof window.__pilStrip==='function')window.__pilStrip(SAVE)}catch(e){}
 })();

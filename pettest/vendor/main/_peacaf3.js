@@ -1,4 +1,4 @@
-/* 貝卡古墳・誓約深層（主線第八關）rec7 本地接入。4 區 4 王；第九關（塔巴勒塔斯）保留。紅圈是引擎 UI。
+/* 貝卡遺跡・亡者大反攻（主線第八關）rec7 本地接入。4 區 4 王；第九關（塔巴勒塔斯）保留。紅圈是引擎 UI。
    區：8-1 pv1→pvb1 復活的護衛騎士｜8-2 pv2→pvb2 指揮官空洞騎士｜8-3 pv3→pvb3 復活的巨魔｜8-4 pv4→pvb4 大巫妖
    機關：8-1 聖水感染條（滿了受到傷害 +30%，撿聖水清空）；8-1／8-2 小怪路上的橙色光柱。 */
 'use strict';
@@ -7,10 +7,10 @@ const PATH={pv1:'peaca1',pv2:'peaca4',pv3:'peaca5',pv4:'peaca6'};
 const ROOM={pvb1:'pf3hex',pvb2:'pf3oct',pvb3:'pf3hex',pvb4:'pf3hall'};
 const BG=Object.assign({},PATH,ROOM);
 const WWD={pv1:2560,pv2:2560,pv3:2560,pv4:2560,pvb1:1280,pvb2:1280,pvb3:1280,pvb4:1280};
-const NAMES={pv1:['誓約深層・石像墓道','OATH DEPTHS 8-1'],pvb1:['誓約深層・六芒星石台','VENGEFUL BLADE'],
-  pv2:['誓約深層・翼像長廊','OATH DEPTHS 8-2'],pvb2:['誓約深層・八角火盆台','FADED OATH'],
-  pv3:['誓約深層・暗廳圓台','OATH DEPTHS 8-3'],pvb3:['誓約深層・六芒星石台（雷）','THE TROLL'],
-  pv4:['誓約深層・魂泉長廊','OATH DEPTHS 8-4'],pvb4:['誓約深層・長條石板大廳','ARCHLICH']};
+const NAMES={pv1:['亡者大反攻・石像墓道','OATH DEPTHS 8-1'],pvb1:['亡者大反攻・六芒星石台','VENGEFUL BLADE'],
+  pv2:['亡者大反攻・翼像長廊','OATH DEPTHS 8-2'],pvb2:['亡者大反攻・八角火盆台','FADED OATH'],
+  pv3:['亡者大反攻・暗廳圓台','OATH DEPTHS 8-3'],pvb3:['亡者大反攻・六芒星石台（雷）','THE TROLL'],
+  pv4:['亡者大反攻・魂泉長廊','OATH DEPTHS 8-4'],pvb4:['亡者大反攻・長條石板大廳','ARCHLICH']};
 const NEXT={pv1:'pvb1',pvb1:'pv2',pv2:'pvb2',pvb2:'pv3',pv3:'pvb3',pvb3:'pv4',pv4:'pvb4'};
 const isPF3=n=>!!WWD[n||(typeof S0!=='undefined'&&S0&&S0.stage)];
 // ---- 數值（平衡：見 rec7 報告；K_HP／K_DMG 是第八關小怪對第七關的倍率） ----
@@ -332,7 +332,9 @@ function wrapPeaca(){
   if(window.peacaDraw&&window.peacaDraw.__pf3)return;
   const od=window.peacaDraw;
   window.peacaDraw=function(m,ents,SX,shy,t){
-    if(m&&!BOSS[m.kind]&&LIFE[m.kind]&&!m.gone&&lifeOn(m)){const L=LIFE[m.kind],hv=m.hover||0;ents.push([m.y,()=>blit(im(lifeName(L,m)),0,0,256,256,SX(m.x),m.y+shy-hv,L.ax,L.ay,m.face||1,1)]);shadowE(SX(m.x),m.y+shy,m.r?60:40);return true}
+    if(m&&!BOSS[m.kind]&&LIFE[m.kind]&&!m.gone&&lifeOn(m)){const L=LIFE[m.kind],hv=m.hover||0;ents.push([m.y,()=>{const k=(window.__miniSc&&window.__miniSc[m.kind])||1;if(k===1){blit(im(lifeName(L,m)),0,0,256,256,SX(m.x),m.y+shy-hv,L.ax,L.ay,m.face||1,1);return}
+      const I=im(lifeName(L,m)); if(!ok(I))return; const dx=Math.round(SX(m.x)), dy=Math.round(m.y+shy-hv), fl=(m.face||1)<0;
+      X.save(); X.translate(dx,dy); X.scale(fl?-k:k,k); X.drawImage(I,0,0,256,256,-L.ax,-L.ay,256,256); X.restore();}]);shadowE(SX(m.x),m.y+shy,Math.round((m.r?60:40)*((window.__miniSc&&window.__miniSc[m.kind])||1)));return true}
     if(m&&BOSS[m.kind]&&!m.gone){ents.push([m.y,()=>drawBoss(m,SX(m.x),m.y+shy)]);shadowE(SX(m.x),m.y+shy,90);return true}
     return od?od(m,ents,SX,shy,t):false};
   window.peacaDraw.__pf3=1;

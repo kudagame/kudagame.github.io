@@ -278,7 +278,7 @@ function stepPlayer(dt){const s=S0,P=s.P,t=s.t;if(P.dead||s.ritual||s.trans||m2D
   }
   if(!P.act||P.act.type==='air'){
     if(wantAtk){if(P.h>20&&!P.act){startAct('air');P.vh=-700}else if(P.h<=0&&!P.act)startAct('sw')}
-    else if(wantSkill&&P.h<=0&&!P.act){if(P.rh>=WIND_COST){const dbl=downAhead();if(!dbl)P.rh-=WIND_COST;startAct('wind');P.act.dbl=dbl;if(dbl){proc('免費・雙重斬風',[40,160,140],'風');S0.callout={t0:t,txt:'斬風 ×2'}}}else if(P.slamCD<=0){P.slamCD=2.2;startAct('slam')}else s.denyL=t}
+    else if(wantSkill&&P.h<=0&&!P.act){if(P.rh>=WIND_COST){const dbl=downAhead();if(!dbl)P.rh-=WIND_COST;startAct('wind');P.act.dbl=dbl;if(dbl){const s24=typeof HEROK!=='undefined'&&HEROK==='kudas'&&GS.sp==='SP24';proc(s24?'免費・雙重斷魂弧':'免費・雙重斬風',[40,160,140],'風');S0.callout={t0:t,txt:s24?'斷魂弧 ×2':'斬風 ×2'}}}else if(P.slamCD<=0){P.slamCD=2.2;startAct('slam')}else s.denyL=t}
     else if(wantStab&&P.h<=0&&!P.act){if(P.rh>=STAB_COST){P.rh-=STAB_COST;startAct('stab')}else s.denyK=t}
     else if(wantJump&&P.h<=0&&!P.act){P.vh=1174;P.h=0.01;sfx('jump',0.3)}
   }
@@ -648,7 +648,7 @@ function quad(pts,fill){X.beginPath();X.moveTo(pts[0][0],pts[0][1]);for(const p 
 function drawHUD(cx0,shy){const s=S0,t=s.t,P=s.P;
   // enemy hp bars
   for(const m of s.mobs){if(m.kind==='boss'||m.gone)continue;const pil=m.kind==='pillar';if(pil&&(m.dying||t-(m.rise||-9)<0.7))continue;const sx=Math.round(m.x-cx0),sy=Math.round(pil?m.y+shy-232:m.y-m.h+shy-(m.state!=='down'?140:75));const f=clamp(m.hp/m.hpmax,0,1);
-    X.fillStyle='rgba(10,10,20,0.86)';X.fillRect(sx-27,sy-1,55,8);X.fillStyle=pil?'rgb(230,60,60)':m.str?'rgb(255,120,60)':'rgb(70,160,255)';X.fillRect(sx-26,sy,Math.round(52*f)+1,6);X.fillStyle=pil?'rgb(255,170,160)':m.str?'rgb(255,200,150)':'rgb(160,215,255)';X.fillRect(sx-26,sy,Math.round(52*f)+1,2);
+    X.fillStyle='rgba(10,10,20,0.86)';X.fillRect(sx-27,sy-1,55,8);/* T-110：全關卡一般小怪血條統一為橘色，藍色保留給未來的防護罩血量 */X.fillStyle=pil?'rgb(230,60,60)':'rgb(255,120,60)';X.fillRect(sx-26,sy,Math.round(52*f)+1,6);X.fillStyle=pil?'rgb(255,170,160)':'rgb(255,200,150)';X.fillRect(sx-26,sy,Math.round(52*f)+1,2);
     if(m.bleed&&t<m.bleed.until)bleedIcon(sx-40,sy+3,(m.bleed.until-t)/BLEED_DUR)}
   m2MobSay(cx0,shy);
   if(s.boss&&s.boss.m)drawBossBar(s.boss);

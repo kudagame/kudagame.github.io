@@ -231,12 +231,27 @@ function bState(id){const s=G('S0'),P=s&&s.P;const o={cd:0,ring:-1,ok:true,ready
     else if(id==='ultH'){o.ring=Math.min(1,((P.hl||{}).ug||0)/100);o.ok=o.ring>=1;o.ready=o.ok}
     else if(id==='ultA'){const D=G('__ar').DRG;o.ring=Math.min(1,(P.dragon||0)/D.max);o.ok=o.ring>=1;o.ready=o.ok}
     else if(id==='sumA'||id==='sumH'){o.ring=Math.min(1,s.food/FM);const busy=!!(s.bard||s.ally||s.arA)||t<=(s.allyCD||0);o.ok=s.food>=FM&&!busy;o.ready=o.ok}
-    else if(id==='sumK'||id==='sumB'){o.ring=Math.min(1,s.food/FM);const busy=id==='sumK'?!!(s.bard||s.arA):(!!(s.ally||s.arA)||t<=(s.allyCD||0));o.ok=s.food>=FM&&!busy;o.ready=o.ok}}catch(e){}
+    else if(id==='sumK'||id==='sumB'){o.ring=Math.min(1,s.food/FM);const busy=id==='sumK'?!!(s.bard||s.arA):(!!(s.ally||s.arA)||t<=(s.allyCD||0));o.ok=s.food>=FM&&!busy;o.ready=o.ok}
+    // T-105：寬螢幕上下分割時，上螢幕的電腦版技能格會隱藏，原本只寫在技能格上的狀態文字改寫在下螢幕按鍵上
+    if(splitPad()){
+      if(id==='ultA'){const u=Math.min(1,(P.dragon||0)/G('__ar').DRG.max);o.tag=u>=1?'龍矢滿':'龍矢'+Math.floor(u*100)+'%'}
+      else if(id==='snipeA'){if(P.act&&P.act.type==='as'){o.tag='狙擊中';o.act=true}else if((P.snCD||0)>0)o.tag=P.snCD.toFixed(1)+'s'}
+      else if(id==='ultH'){const H=P.hl||{},u=Math.min(1,(H.ug||0)/100),ult=P.act&&P.act.type==='hu';o.tag=ult?'發動中':u>=1?'滿':Math.floor(u*100)+'%';if(ult)o.act=true}
+      else if(id==='glH'){if(s.hlgl){o.tag='輝光中';o.act=true}else if(((P.hl||{}).glCD||0)>0)o.tag=P.hl.glCD.toFixed(1)+'s'}
+      else if(id==='ultB'){if((P.ultCD||0)>0)o.tag=P.ultCD.toFixed(1)+'s'}
+      else if(id==='wingA'||id==='fireA'||id==='rainA'||id==='flipA'||id==='rollA'){const M={wingA:'wgCD',fireA:'fiCD',rainA:'rnCD',flipA:'flCD',rollA:'rlCD'}[id];if((P[M]||0)>0)o.tag=P[M].toFixed(1)+'s'}
+      else if(id==='linkH'||id==='phH'||id==='puH'||id==='prH'||id==='dashH'){const M={linkH:'lkCD',phH:'phCD',puH:'puCD',prH:'prCD',dashH:'dCD'}[id],v=(P.hl||{})[M]||0;if(v>0)o.tag=v.toFixed(1)+'s'}
+      else if(id==='swordK'){if(P.rh<3&&(P.slamCD||0)>0)o.tag=(P.slamCD).toFixed(1)+'s'}
+      else if(id==='chgK'){if((P.chgCD||0)>0)o.tag=P.chgCD.toFixed(1)+'s'}
+      else if(id==='stpK'){if((P.stpCD||0)>0)o.tag=P.stpCD.toFixed(1)+'s'}
+    }}catch(e){}
   return o}
+// T-105：寬螢幕（上下分割，下方是觸控按鍵區）且正在遊戲中
+function splitPad(){return IM==='touch'&&L.mode==='panel'&&root.classList.contains('play')&&ctx()==='play'}
 const q=v=>Math.round(v*24);
 function pkey(){const S=G('SAVE');return L.vw+'x'+L.vh+'|'+hero()+'|'+(S&&S.tf?1:0)+'|'+UIO.sz+'|'+POSV+'|'+(ED?1:0)}
 function hudRefresh(force){const key=pkey();if(!PL||PL.key!==key||force){hudReleaseAll();playLayout()}
-  const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)}
+  const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)+(o.tag?'#'+o.tag:'')}
   if(sig!==hudSig){hudSig=sig;hudDirty=true}if(hudDirty)hudPaint()}
 function hudPaintSoon(){hudDirty=true;if(!hudRaf)hudRaf=requestAnimationFrame(()=>{hudRaf=0;if(hudDirty&&PL)hudPaint()})}
 function hudPaint(){hudDirty=false;const c=hx,d=PL.d,A=opA();c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,L.vw,L.vh);
@@ -258,6 +273,9 @@ function hudPaint(){hudDirty=false;const c=hx,d=PL.d,A=opA();c.setTransform(d,0,
     c.font=`bold ${Math.round(fs)}px NSans,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#000';
     const sub=SUBL[b.id],ty=sub?-fs*0.25:0;c.strokeText(lb,0,ty);c.fillStyle=o.ok?'#fff4d6':'#b8a888';c.fillText(lb,0,ty);
     if(sub){c.font=`bold ${Math.round(fs*0.62)}px NSans,sans-serif`;c.lineWidth=2.5;c.strokeText(sub,0,fs*0.62);c.fillStyle='#e8d2a0';c.fillText(sub,0,fs*0.62)}
+    if(o.tag&&!ED){const tf=Math.max(10,Math.round(r*0.36)),ty2=r*0.74;c.font=`bold ${tf}px NSans,sans-serif`;const tw2=c.measureText(o.tag).width;
+      c.fillStyle='rgba(10,6,4,.82)';c.beginPath();c.roundRect(-tw2/2-5,ty2-tf*0.62,tw2+10,tf*1.24,tf*0.6);c.fill();c.strokeStyle=o.act?'#9fe8ff':'rgba(214,172,84,.9)';c.lineWidth=1.5;c.stroke();
+      c.lineWidth=2.5;c.strokeStyle='#000';c.strokeText(o.tag,0,ty2);c.fillStyle=o.act?'#bff0ff':o.cd>0?'#ffd0a0':'#ffe9a0';c.fillText(o.tag,0,ty2)}
     c.restore()}
   if(ED)edPaint(c)}
 function drawIcon(c,b,dn,A,R,S){const s=b.w/2;c.globalAlpha=dn?1:Math.min(1,A+0.08);c.fillStyle=dn?'rgba(150,104,40,.95)':'rgba(24,16,10,.78)';
@@ -472,4 +490,39 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hudRelease
 window.__mobBack=()=>{if(ED){edClose(false);return true}tapKey('Escape');return true};
 window.__mobLayout=()=>root.classList.contains('play')&&PL?({...L,ctx:ctx(),hud:1,u:PL.u,btn:PL.B.filter(b=>b.vis).map(b=>[b.id,Math.round(b.x-b.w/2),Math.round(b.y-b.h/2),Math.round(b.w),Math.round(b.h)]),pad:[Math.round(PL.rx-PL.Rj),Math.round(PL.ry-PL.Rj),Math.round(PL.Rj*2)],padC:[PL.rx,PL.ry]}):({...L,ctx:ctx(),btn:Object.keys(EL).filter(k=>EL[k].style.display!=='none').map(k=>{const r=EL[k].getBoundingClientRect();return [k,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]}),pad:(()=>{const r=PAD.el.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()});
 window.__mobHold=()=>Object.keys(HOLD).filter(k=>HOLD[k].size);
+// ---------- T-105：寬螢幕上下分割時，隱藏上螢幕（遊戲畫面）右下角的電腦版技能格／背包圖示 ----------
+// 這些格子在觸控時本來就不能按；狀態（冷卻、龍矢％、狙擊中…）改顯示在下螢幕的觸控按鍵上（見 bState 的 tag）
+// 做法：技能格都經由 hudTB→w29Tile 開始畫；沒經過 w29Tile 的（背包圖示、部分職業的下方技能格）用「圓心落在技能格位置」辨識。
+// 從技能格開始畫到遇到不屬於右下角技能區的繪製為止，把畫布輸出設成全透明。電腦版、手機橫向（左右黑邊）完全不受影響。
+(function hideUpperTiles(){
+  const P2=CanvasRenderingContext2D.prototype;let inHUD=false,H=null,pend=false;
+  const dsc=Object.getOwnPropertyDescriptor(P2,'globalAlpha');
+  const gpos=(x,y)=>{const m=X.getTransform();return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]};
+  const inZone=(x,y)=>{if(x==null)return true;const [a,b]=gpos(x,y);return a>=600&&b>=440&&b<=700};
+  const begin=()=>{H={sv:dsc.get.call(X)};dsc.set.call(X,0)};
+  const end=()=>{if(!H)return;dsc.set.call(X,H.sv);H=null};
+  // 不經 w29Tile 的技能格圓心（遊戲座標）
+  const SPOTS=[[1218,574],[810,604],[748,604],[686,604],[872,604],[934,604]];
+  const spot=(x,y)=>{if(x==null)return false;const [a,b]=gpos(x,y);return SPOTS.some(p=>Math.abs(p[0]-a)<3&&Math.abs(p[1]-b)<3)};
+  const touch=(x,y,isArc)=>{if(!inHUD)return;
+    if(pend){pend=false;end();begin()}
+    else if(isArc&&!H&&spot(x,y)&&splitPad())begin();
+    if(H&&!inZone(x,y))end()};
+  for(const f of ['arc','moveTo','lineTo','rect','roundRect','ellipse','arcTo','quadraticCurveTo','bezierCurveTo']){const o=P2[f];if(!o)continue;
+    P2[f]=function(){if(this===X&&inHUD){const a=arguments;let px=a[0],py=a[1];if(f==='arcTo'||f==='quadraticCurveTo'){px=a[2];py=a[3]}else if(f==='bezierCurveTo'){px=a[4];py=a[5]}this.__t105p=[px,py,f==='arc']}
+      return o.apply(this,arguments)}}
+  for(const f of ['fill','stroke','clip']){const o=P2[f];P2[f]=function(){if(this===X&&inHUD){const p=this.__t105p;touch(p?p[0]:null,p?p[1]:null,!!(p&&p[2]))}return o.apply(this,arguments)}}
+  for(const f of ['fillRect','strokeRect','clearRect']){const o=P2[f];P2[f]=function(x,y){if(this===X&&inHUD)touch(x,y,false);return o.apply(this,arguments)}}
+  for(const f of ['fillText','strokeText']){const o=P2[f];P2[f]=function(t,x,y){if(this===X&&inHUD)touch(x,y,false);return o.apply(this,arguments)}}
+  {const o=P2.drawImage;P2.drawImage=function(){if(this===X&&inHUD){const g=arguments.length>=9?[arguments[5],arguments[6]]:[arguments[1],arguments[2]];touch(g[0],g[1],false)}return o.apply(this,arguments)}}
+  if(dsc&&dsc.set){Object.defineProperty(P2,'globalAlpha',{configurable:true,enumerable:dsc.enumerable,get:function(){return dsc.get.call(this)},
+    set:function(v){if(this===X&&H&&inHUD){H.sv=v;return dsc.set.call(this,0)}return dsc.set.call(this,v)}})}
+  {const o=P2.restore;P2.restore=function(){const r=o.apply(this,arguments);if(this===X&&H&&inHUD)dsc.set.call(this,0);return r}}
+  const hookTile=()=>{const o=window.w29Tile;if(typeof o!=='function'||o.__t105)return;const f=function(){const r=o.apply(this,arguments);
+      if(inHUD&&splitPad()){pend=false;end();pend=true}return r};f.__t105=1;window.w29Tile=f};
+  const wrapHUD=()=>{const o=window.drawHUD;if(typeof o!=='function'||o.__t105)return;const f=function(){hookTile();const was=inHUD;inHUD=true;pend=false;
+      try{return o.apply(this,arguments)}finally{pend=false;end();inHUD=was}};f.__t105=1;window.drawHUD=f};
+  wrapHUD();hookTile();setTimeout(()=>{wrapHUD();hookTile()},0);addEventListener('load',()=>{wrapHUD();hookTile()});
+  window.__t105={on:()=>splitPad()};
+})();
 })();
