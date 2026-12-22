@@ -196,7 +196,9 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
   const iy=0;
   // 小按鈕（演奏、互動、解變身）：扇形上方靠右
   const top=Math.min(...B.filter(b=>b.kind!=='icon').map(b=>b.y-b.r)),rs=u*0.42;const sm=D.small.filter(id=>id!=='untf'||(S&&S.tf)||ED);
-  if(L.mode==='panel'){const lx=Math.min(...B.filter(b=>b.kind!=='icon').map(b=>b.x-b.r));sm.forEach((id,k)=>add(id,lx-gap*2-rs-k*(2*rs+gap),vh-SA.b-m-rs,rs,'small'))}
+  if(L.mode==='panel'&&hhOn()){/* T-122：掌機面板的小鍵先放右側，稍後 hhArrange 移到搖桿上方 */
+    const rb=B.filter(b=>b.kind!=='icon');const lx=Math.min(...rb.map(b=>b.x-b.r));sm.forEach((id,k)=>add(id,lx-gap*2-rs-k*(2*rs+gap),vh-SA.b-m-rs,rs,'small'))}
+  else if(L.mode==='panel'){const lx=Math.min(...B.filter(b=>b.kind!=='icon').map(b=>b.x-b.r));sm.forEach((id,k)=>add(id,lx-gap*2-rs-k*(2*rs+gap),vh-SA.b-m-rs,rs,'small'))}
   else sm.forEach((id,k)=>{let x=vw-SA.r-m-rs-Math.floor(k/2)*(2*rs+gap),y=top-gap-rs-(k%2)*(2*rs+gap);if(y-rs<(iconsR?iBot:0)){y=top-gap-rs;x=vw-SA.r-m-rs-k*(2*rs+gap)}add(id,x,y,rs,'small')});
   let Rj=u*1.18,jx=SA.l+m+Rj+u*0.3,jy=vh-SA.b-m-Rj-u*0.15;
   // W2.9：玩家自訂的位置／大小（以畫面比例存，沒調過就是原本的位置）
@@ -213,15 +215,36 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
   for(let i=0;i<4;i++){const a=i*Math.PI/2;bx.save();bx.translate(c+Math.cos(a)*Rj*0.8,c+Math.sin(a)*Rj*0.8);bx.rotate(a);bx.fillStyle='rgba(255,224,138,.85)';bx.beginPath();bx.moveTo(Rj*0.1,0);bx.lineTo(-Rj*0.06,-Rj*0.09);bx.lineTo(-Rj*0.06,Rj*0.09);bx.fill();bx.restore()}
   for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;knot(bx,c+Math.cos(a)*(Rj-1),c+Math.sin(a)*(Rj-1),3.5)}
   const kr=Rj*0.42,kw=Math.ceil(kr*2+6);JK.width=JK.height=Math.round(kw*d);JK.style.width=JK.style.height=kw+'px';const kx=JK.getContext('2d');kx.setTransform(d,0,0,d,0,0);const k2=kw/2;
-  g=kx.createRadialGradient(k2-kr*0.3,k2-kr*0.3,kr*0.1,k2,k2,kr);g.addColorStop(0,'rgba(255,230,160,.95)');g.addColorStop(1,'rgba(170,120,50,.9)');kx.fillStyle=g;kx.beginPath();kx.arc(k2,k2,kr,0,7);kx.fill();
-  ring(kx,k2,k2,kr-1,2,'#ffe08a');ring(kx,k2,k2,kr*0.6,1.5,'rgba(110,70,30,.7)');PL.bw=bw;PL.kw=kw;
+  if(hhOn()){
+    bx.clearRect(0,0,bw,bw);drawGBCross(bx,c,c,Rj);
+    kx.clearRect(0,0,kw,kw);
+  }
+  if(!hhOn()){  g=kx.createRadialGradient(k2-kr*0.3,k2-kr*0.3,kr*0.1,k2,k2,kr);g.addColorStop(0,'rgba(255,230,160,.95)');g.addColorStop(1,'rgba(170,120,50,.9)');kx.fillStyle=g;kx.beginPath();kx.arc(k2,k2,kr,0,7);kx.fill();
+  ring(kx,k2,k2,kr-1,2,'#ffe08a');ring(kx,k2,k2,kr*0.6,1.5,'rgba(110,70,30,.7)');}
+  PL.bw=bw;PL.kw=kw;
   // 直式手機 GB模式（兩段式）：搖桿與技能鍵放進下螢幕本體，在快捷鍵小排下方、底邊上方的範圍內垂直置中
-  try{if(document.documentElement.classList.contains('nds-deck-on')){const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top')),cb=parseFloat(cs.getPropertyValue('--gb-ctrl-bot'));if(ct>0&&cb>ct+40){const ys=[],ye=[];for(const b of PL.B){if(b.kind!=='icon'){ys.push(b.y-b.r);ye.push(b.y+b.r)}}ys.push(PL.jy-PL.Rj);ye.push(PL.jy+PL.Rj);const top=Math.min(...ys),bot=Math.max(...ye);let shift=(top+bot)/2-(ct+cb)/2;shift=Math.max(shift,bot-cb);shift=Math.min(shift,top-ct);for(const b of PL.B){if(b.kind!=='icon')b.y-=shift}PL.jy-=shift;PL.ry=PL.jy;
+  try{if(document.documentElement.classList.contains('nds-deck-on')){const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top')),cb=parseFloat(cs.getPropertyValue('--gb-ctrl-bot'));if(ct>0&&cb>ct+40){const ys=[],ye=[];for(const b of PL.B){if(b.kind!=='icon'){ys.push(b.y-b.r);ye.push(b.y+b.r)}}ys.push(PL.jy-PL.Rj);ye.push(PL.jy+PL.Rj);const top=Math.min(...ys),bot=Math.max(...ye);let shift=bot-cb;if(isPortraitHH())shift=Math.max(shift,bot-(vh-42));for(const b of PL.B){if(b.kind!=='icon')b.y-=shift}PL.jy-=shift;PL.ry=PL.jy;
     // 左右內縮：搖桿整個在左側內框右邊、右側技能鍵整個在右側內框左邊
     const cL=parseFloat(cs.getPropertyValue('--gb-ctrl-left')),cR=parseFloat(cs.getPropertyValue('--gb-ctrl-right'));
     if(cL>0){const dl=cL-(PL.jx-PL.Rj);if(dl>0){PL.jx+=dl;PL.rx=PL.jx}}
     if(cR>0){let mr=-1e9;for(const b of PL.B){if(b.kind!=='icon'&&b.x>=vw*0.5)mr=Math.max(mr,b.x+b.r)}const dr=mr-cR;if(dr>0)for(const b of PL.B){if(b.kind!=='icon'&&b.x>=vw*0.5)b.x-=dr}}
+    // T-122：寬螢幕觸控遊戲中，左右按鍵往外靠，讓中間空出放 NDS 功能的區域
+    if(!isPortraitHH()&&PL&&root.classList.contains('play')){const k=Math.round(Math.min(44,vw*0.055));PL.jx-=k;PL.rx=PL.jx;for(const b of PL.B){if(b.kind!=='icon'&&b.kind!=='small'&&b.x>=vw*0.5)b.x+=k}}
   }}}catch(e){}
+  try{if(hhOn())hhArrange()}catch(e){}
+  // T-122b：經典 Game Boy 斜向 B／A：A（主攻）往上提，B（跳躍）留在左下，形成約 25° 斜線
+  try{if(hhOn()&&PL){const A=PL.B.find(b=>b.kind==='atk'),Bj=PL.B.find(b=>b.id==='jump');if(A&&Bj){const dx=A.x-Bj.x;A.y=Math.min(A.y,Bj.y-Math.max(0,dx)*0.42)}}else if(A){A.y-=A.r*0.45}}catch(e){}
+  // T-122b：A 上提後，周圍技能鍵若壓到 A／B，沿 A 往外推開，保持斜向 B／A 輪廓乾淨
+  try{if(hhOn()&&PL&&root.classList.contains('play')){const A=PL.B.find(b=>b.kind==='atk'),Bj=PL.B.find(b=>b.id==='jump');if(A){
+    const cs2=getComputedStyle(document.documentElement);const cR=parseFloat(cs2.getPropertyValue('--gb-ctrl-right'))||vw-8,cT=parseFloat(cs2.getPropertyValue('--gb-ctrl-top'))||0;
+    const sk=PL.B.filter(b=>b!==A&&b!==Bj&&b.kind!=='icon'&&b.kind!=='small'&&b.vis!==false&&b.x>=vw*0.4);
+    const mains=[A,Bj].filter(Boolean);
+    for(let it=0;it<12;it++){let moved=false;
+      for(const q of sk){for(const m of mains){let dx=q.x-m.x,dy=q.y-m.y,d=Math.hypot(dx,dy);const need=q.r+m.r+5;if(d<need){if(d<0.01){dx=0;dy=-1;d=1}q.x+=dx/d*(need-d);q.y+=dy/d*(need-d);moved=true}}}
+      for(let i=0;i<sk.length;i++)for(let j=i+1;j<sk.length;j++){const a=sk[i],b=sk[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+4;if(d<need){if(d<0.01){dx=1;dy=0;d=1}const p=(need-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;moved=true}}
+      for(const q of sk){if(q.x+q.r>cR)q.x=cR-q.r;if(cT>0&&q.y-q.r<cT+2)q.y=cT+2+q.r;if(q.x<vw*0.4+q.r)q.x=vw*0.4+q.r}
+      if(!moved)break}}}}catch(e){}
+  try{if(hhOn()){for(const b of PL.B)if(b.kind==='icon'&&(b.id==='rec'||b.id==='mute'))b.vis=false;hhUtils(true)}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill');if(root.classList.contains('play')){EL.rec.style.display='none';EL.mute.style.display='none'}}}catch(e){}
   joyPaint();hudDirty=true}
 function ring(c,x,y,r,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
 function knot(c,x,y,s){c.fillStyle='#ffe08a';c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y);c.lineTo(x,y+s);c.lineTo(x-s,y);c.closePath();c.fill();c.fillStyle='#5c3e1c';c.fillRect(x-s*0.3,y-s*0.3,s*0.6,s*0.6)}
@@ -263,11 +286,51 @@ function hudRefresh(force){const key=pkey();if(!PL||PL.key!==key||force){hudRele
   const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)+(o.tag?'#'+o.tag:'')}
   if(sig!==hudSig){hudSig=sig;hudDirty=true}if(hudDirty)hudPaint()}
 function hudPaintSoon(){hudDirty=true;if(!hudRaf)hudRaf=requestAnimationFrame(()=>{hudRaf=0;if(hudDirty&&PL)hudPaint()})}
+
+// T-122：掌機面板立體鍵帽（A＝連斬 緋紅金邊主鍵、B＝跳躍 暗紅次主鍵、技能鍵古銅、召喚青綠、小鍵深色）
+function hhKey(c,b,dn,o,r){const kind=b.kind;
+  const K={atk:['#f0704c','#b8331e','#6e170c','#3a0a05','#ffd98a'],
+    jump:['#c9553a','#8e2a1a','#56140b','#2e0804','#f0c46c'],
+    ult:['#a874e0','#6a34a0','#3a1860','#1c0a30','#e6c8ff'],
+    sum:['#4cc0a4','#227a68','#0f4438','#06241e','#bff5e0'],
+    sk:['#d8a85a','#9a6a2c','#5e3c16','#2e1c0a','#ffe2a0'],
+    small:['#8a6a44','#5a4226','#342414','#1a1008','#e8cf9a']}[kind==='sk'&&b.id==='jump'?'jump':kind]||['#d8a85a','#9a6a2c','#5e3c16','#2e1c0a','#ffe2a0'];
+  // 鍵帽底部厚度（實體下緣）
+  const lip=Math.max(3,r*0.12);
+  c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(0,lip+2,r*1.02,r*0.98,0,0,7);c.fill();
+  c.fillStyle=K[3];c.beginPath();c.arc(0,lip,r,0,7);c.fill();
+  if(dn)c.translate(0,lip*0.7);
+  // 側面
+  c.fillStyle=K[2];c.beginPath();c.arc(0,lip*0.45,r,0,7);c.fill();
+  // 頂面圓頂漸層
+  const g=c.createRadialGradient(-r*0.32,-r*0.4,r*0.08,0,-r*0.05,r*1.05);g.addColorStop(0,dn?K[1]:K[0]);g.addColorStop(0.55,K[1]);g.addColorStop(1,K[2]);
+  c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();
+  // 外圈金屬邊
+  ring(c,0,0,r-1.2,kind==='atk'?3:2.2,dn?'#fff2c0':K[4]);
+  ring(c,0,0,r-(kind==='atk'?4.5:3.6),1.2,'rgba(30,16,6,.75)');
+  // 上緣高光弧
+  c.strokeStyle='rgba(255,245,220,.55)';c.lineWidth=Math.max(1.5,r*0.07);c.lineCap='round';c.beginPath();c.arc(-r*0.04,-r*0.04,r*0.74,Math.PI*1.12,Math.PI*1.62);c.stroke();
+  if(kind==='atk')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;knot(c,Math.cos(a)*(r-1.5),Math.sin(a)*(r-1.5),Math.max(2.5,r*0.08))}
+  if(o.cd>0){c.fillStyle='rgba(0,0,0,.6)';c.beginPath();c.moveTo(0,0);c.arc(0,0,r-2,-Math.PI/2,-Math.PI/2+o.cd*Math.PI*2);c.closePath();c.fill()}
+  if(!o.ok){c.fillStyle='rgba(0,0,0,.42)';c.beginPath();c.arc(0,0,r-2,0,7);c.fill()}
+  if(o.ring>=0){c.lineWidth=Math.max(2.5,r*0.09);c.strokeStyle='rgba(0,0,0,.55)';c.beginPath();c.arc(0,0,r+c.lineWidth*0.6,0,7);c.stroke();
+    c.strokeStyle=o.ring>=1?(kind==='ult'?'#e9a0ff':kind==='sum'?'#8fffd0':'#ffd76a'):'#c9963c';c.beginPath();c.arc(0,0,r+c.lineWidth*0.6,-Math.PI/2,-Math.PI/2+o.ring*Math.PI*2);c.stroke()}
+  if(o.ready){c.globalAlpha=0.35*(dn?1:A0());ring(c,0,0,r+Math.max(5,r*0.18),3,kind==='ult'?'#e9a0ff':'#8fffd0');c.globalAlpha=dn?1:A0()}
+  const lb=LBL[b.id]||b.id,fs=kind==='atk'?r*0.5:kind==='small'?r*0.52:Math.min(r*0.58,r*1.5/Math.max(2,lb.length));
+  c.font=`bold ${Math.round(fs)}px NSans,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='rgba(20,6,2,.95)';
+  const sub=SUBL[b.id],ty=sub?-fs*0.25:0;c.strokeText(lb,0,ty+1.2);c.fillStyle=o.ok?'#fff6e0':'#b8a888';c.fillText(lb,0,ty);
+  if(sub){c.font=`bold ${Math.round(fs*0.62)}px NSans,sans-serif`;c.lineWidth=2.5;c.strokeText(sub,0,fs*0.62);c.fillStyle='#f4e0b0';c.fillText(sub,0,fs*0.62)}
+  if(o.tag&&!ED){const tf=Math.max(10,Math.round(r*0.36)),ty2=r*0.74;c.font=`bold ${tf}px NSans,sans-serif`;const tw2=c.measureText(o.tag).width;
+    c.fillStyle='rgba(10,6,4,.82)';c.beginPath();c.roundRect(-tw2/2-5,ty2-tf*0.62,tw2+10,tf*1.24,tf*0.6);c.fill();c.strokeStyle=o.act?'#9fe8ff':'rgba(214,172,84,.9)';c.lineWidth=1.5;c.stroke();
+    c.lineWidth=2.5;c.strokeStyle='#000';c.strokeText(o.tag,0,ty2);c.fillStyle=o.act?'#bff0ff':o.cd>0?'#ffd0a0':'#ffe9a0';c.fillText(o.tag,0,ty2)}
+}
+const A0=()=>opA();
 function hudPaint(){hudDirty=false;const c=hx,d=PL.d,A=opA();c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,L.vw,L.vh);
   const R=G('REC'),S=G('SAVE');
   for(const b of PL.B){if(!b.vis)continue;const dn=PRESS.has(b.id);c.save();c.translate(b.x,b.y);if(dn)c.scale(0.92,0.92);
     if(b.kind==='icon'){drawIcon(c,b,dn,A,R,S);c.restore();continue}
     const o=ED?{cd:0,ring:-1,ok:true,ready:false}:bState(b.id),r=b.r;c.globalAlpha=dn?1:A;
+    if(hhOn()){hhKey(c,b,dn,o,r);c.restore();continue}
     const col={atk:['#8c2416','#3c0c06'],ult:['#5a2a8c','#1e0c34'],sum:['#1f6a5c','#082420'],sk:['#6a4520','#24160a'],small:['#3c2c1c','#140e08']}[b.kind];
     const g=c.createRadialGradient(-r*0.3,-r*0.35,r*0.1,0,0,r);g.addColorStop(0,dn?'#ffd27a':col[0]);g.addColorStop(1,col[1]);c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();
     if(o.cd>0){c.fillStyle='rgba(0,0,0,.6)';c.beginPath();c.moveTo(0,0);c.arc(0,0,r,-Math.PI/2,-Math.PI/2+o.cd*Math.PI*2);c.closePath();c.fill()}
@@ -374,7 +437,39 @@ function bufTick(){if(!BUF)return;const s=G('S0'),P=s&&s.P;if(!P||performance.no
   if(P.act&&P.act!==BUF.act){BUF=null;return}
   if(!P.act){const d=BT[BUF.b.id];BUF=null;for(const k of d.k){if(HOLD[k]&&HOLD[k].size){kev('keyup',k);kev('keydown',k)}else{kDown('buf',k);setTimeout(()=>kUp('buf',k),60)}}window.__mobBuf=(window.__mobBuf||0)+1;return}
   requestAnimationFrame(bufTick)}
-function joyPaint(){const a=opA(),on=JOY.id!==null;JB.style.opacity=on?Math.min(1,a+0.15):a*0.55;JK.style.opacity=on?1:a*0.7;
+// T-122b：經典 Game Boy 十字鍵（凹槽圓井＋立體十字＋四向箭頭刻痕＋中央凹點）
+function drawGBCross(g,cx,cy,R){g.save();g.translate(cx,cy);
+  // 凹槽圓井
+  let rg=g.createRadialGradient(0,R*0.25,R*0.2,0,0,R);rg.addColorStop(0,'#241810');rg.addColorStop(1,'#120b06');g.fillStyle=rg;g.beginPath();g.arc(0,0,R,0,7);g.fill();
+  g.lineWidth=Math.max(2,R*0.05);g.strokeStyle='rgba(0,0,0,.7)';g.beginPath();g.arc(0,0,R-g.lineWidth/2,Math.PI*1.05,Math.PI*1.95);g.stroke();
+  g.strokeStyle='rgba(255,220,150,.28)';g.beginPath();g.arc(0,0,R-g.lineWidth/2,Math.PI*0.05,Math.PI*0.95);g.stroke();
+  const aw=R*0.33,al=R*0.84,rd=aw*0.22,t=Math.max(2.5,R*0.07);
+  const path=(ox,oy,k)=>{g.beginPath();g.roundRect(-aw*k+ox,-al*k+oy,aw*2*k,al*2*k,rd);g.roundRect(-al*k+ox,-aw*k+oy,al*2*k,aw*2*k,rd)};
+  // 落影
+  path(0,t*1.4,1);g.fillStyle='rgba(0,0,0,.55)';g.fill();
+  // 側面厚度
+  path(0,t*0.7,1);g.fillStyle='#0b0b0d';g.fill();
+  // 外緣
+  path(0,0,1);g.fillStyle='#050506';g.fill();
+  // 頂面
+  g.save();path(0,0,0.9);g.clip();
+  const lg=g.createLinearGradient(-al,-al,al,al);lg.addColorStop(0,'#5a5a60');lg.addColorStop(0.45,'#3a3a40');lg.addColorStop(1,'#1e1e22');g.fillStyle=lg;g.fillRect(-al,-al,al*2,al*2);
+  // 四臂凸起稜線（每臂中央較亮的長條）
+  for(let i=0;i<4;i++){g.save();g.rotate(i*Math.PI/2);const ag=g.createLinearGradient(-aw*0.5,0,aw*0.5,0);ag.addColorStop(0,'rgba(255,255,255,.02)');ag.addColorStop(0.5,'rgba(255,255,255,.16)');ag.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=ag;g.fillRect(-aw*0.55,-al*0.86,aw*1.1,al*0.86-aw*0.7);g.restore()}
+  g.restore();
+  // 頂面左上高光邊
+  g.save();path(0,0,0.9);g.clip();g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=Math.max(1.2,R*0.025);g.beginPath();g.moveTo(-aw*0.9,-al*0.9+rd);g.lineTo(-aw*0.9,-aw*0.9);g.lineTo(-al*0.9+rd,-aw*0.9);g.stroke();g.restore();
+  // 方向箭頭刻痕
+  for(let i=0;i<4;i++){g.save();g.rotate(i*Math.PI/2);const y=-al*0.66,w=aw*0.36;
+    g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.moveTo(0,y-w*0.8+1.2);g.lineTo(w,y+w*0.55+1.2);g.lineTo(-w,y+w*0.55+1.2);g.closePath();g.fill();
+    g.fillStyle='#b9b4aa';g.beginPath();g.moveTo(0,y-w*0.8);g.lineTo(w,y+w*0.55);g.lineTo(-w,y+w*0.55);g.closePath();g.fill();g.restore()}
+  // 中央凹點
+  const dr=aw*0.58;let dg=g.createRadialGradient(0,dr*0.35,dr*0.1,0,0,dr);dg.addColorStop(0,'#141416');dg.addColorStop(0.8,'#26262a');dg.addColorStop(1,'#3c3c42');g.fillStyle=dg;g.beginPath();g.arc(0,0,dr,0,7);g.fill();
+  g.lineWidth=Math.max(1,R*0.02);g.strokeStyle='rgba(0,0,0,.7)';g.beginPath();g.arc(0,0,dr,Math.PI*1.05,Math.PI*1.95);g.stroke();g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(0,0,dr,Math.PI*0.1,Math.PI*0.9);g.stroke();
+  g.restore()}
+const PADCV=document.createElement('canvas');PADCV.className='gbcross';PADCV.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';PAD.el.appendChild(PADCV);
+function padCrossPaint(){const P=PAD.el.offsetWidth||0;if(!P)return;const d=Math.min(devicePixelRatio||1,2),pad=6;PADCV.width=Math.round((P+pad*2)*d);PADCV.height=Math.round((P+pad*2)*d);PADCV.style.cssText=`position:absolute;left:${-pad}px;top:${-pad}px;width:${P+pad*2}px;height:${P+pad*2}px;pointer-events:none`;const g=PADCV.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,P+pad*2,P+pad*2);if(hhOn())drawGBCross(g,P/2+pad,P/2+pad,P/2+pad-1)}
+function joyPaint(){const a=opA(),on=JOY.id!==null;const hh=hhOn();JB.style.opacity=hh?(on?1:0.96):(on?Math.min(1,a+0.15):a*0.55);JK.style.opacity=hh?(on?0.9:0):(on?1:a*0.7);
   JB.style.transform=`translate3d(${PL.jx-PL.bw/2}px,${PL.jy-PL.bw/2}px,0)`;const kx=on?JOY.kx:PL.jx,ky=on?JOY.ky:PL.jy;JK.style.transform=`translate3d(${kx-PL.kw/2}px,${ky-PL.kw/2}px,0)`}
 function joySet(h,v){if(JOY.h!==h){if(JOY.h)kUp('joy',JOY.h);if(h)kDown('joy',h);JOY.h=h}if(JOY.v!==v){if(JOY.v)kUp('joy',JOY.v);if(v)kDown('joy',v);JOY.v=v}}
 function joyMove(x,y){const R=PL.Rj;let dx=x-PL.jx,dy=y-PL.jy,dd=Math.hypot(dx,dy);
@@ -419,6 +514,69 @@ addEventListener('contextmenu',ev=>ev.preventDefault(),opt);
  const TK='左半邊拖曳移動　連斬　刺擊／大劍　連點兩下方向＝肩撞／踱地　召喚詩人（食物 3/3）　上方暫停鈕',TB='左半邊拖曳移動　連擊　三連音／旋律　後跳　大招（節奏滿）　滑行／跪彈　召喚苦達　演奏',TA='左半邊拖曳移動　射擊（按住蓄力）　翼矛／烈焰箭　箭雨／扇射　翻滾　狙擊（集中 5）　絕招（龍矢滿）　援助',TH='左半邊拖曳移動　普攻　生命連結／幻痛　生命脈動／防護　衝刺　召喚輝光　天使之翼（量表滿）　援助';
  const oT=window.T;window.T=function(s,...r){if(s===KH&&IM==='touch')s=hero()==='bard'?TB:hero()==='archer'?TA:hero()==='heal'?TH:TK;return oT.call(this,s,...r)}}
 
+
+// ---------- T-122：掌機面板的 SELECT／START（錄影／靜音）小膠囊鍵，放在下半部底邊中央，不跟分頁列或按鍵重疊 ----------
+const hhOn=()=>document.documentElement.classList.contains('nds-deck-on');
+const isPortraitHH=()=>L.vw<480&&L.vh>L.vw;
+function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
+  const cs=getComputedStyle(document.documentElement);const cb=parseFloat(cs.getPropertyValue('--gb-ctrl-bot'))||vh-12;
+  const w=Math.round(Math.max(46,Math.min(62,vw*0.15))),h=20,gap=8;
+  let cx=vw/2;
+  if(play&&PL){const jl=PL.rx+PL.Rj;let rl=vw;for(const b of PL.B){if(b.vis&&b.kind!=='icon'&&b.x>vw*0.4)rl=Math.min(rl,b.x-b.r)}if(rl>jl+2*w+3*gap)cx=(jl+rl)/2}
+  else{const P=L.pad||0;const jl=(L.px||0)+P/2;const rl=(L.ax||vw)-3*(L.u+6);if(rl>jl+2*w+3*gap)cx=(jl+rl)/2}
+  let y=Math.min(vh-h-8,cb+6);
+  if(play&&root.classList.contains('play'))y=Math.min(y,vh-h-34); // T-122b：寬螢幕遊戲中膠囊也放在外框底邊上方
+  if(!play){ // 寬螢幕選單：底邊中央被 返回 佔住，改放左方向盤正上方
+    const P=L.pad||0;const yy=(PAD.el.getBoundingClientRect().top||L.py)-h-24,cx2=(L.px||P/2);
+    EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
+    [[EL.rec,cx2-gap/2-w],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,yy,w,h,10)});return}
+  if(isPortraitHH()){
+    // 直式：兩顆小膠囊橫排放在底邊中央（按鍵區已整體上移 26px 讓出位置）
+    EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
+    const pw=Math.min(w,58);let yy=vh-h-(play?20:9),cx2=vw/2; // T-122b：膠囊放在外框底邊木框上方
+    if(!play){ // 選單：底部被 返回 佔住，改放左方向盤上方
+      const P=L.pad||0;yy=(PAD.el.getBoundingClientRect().top||L.py)-h-24;cx2=(L.px||P/2); // T-122b：斜放膠囊外框較高，多留距離避免壓到十字鍵
+      }
+    [[EL.rec,cx2-gap/2-pw],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,yy,pw,h,10)});return}
+  EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
+  [[EL.rec,cx-gap/2-w],[EL.mute,cx+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,y,w,h,11)});}
+
+st.textContent+=`
+/* T-122：掌機面板選單按鍵（確定＝A、返回＝B）立體鍵帽＋SELECT/START 膠囊 */
+html.nds-deck-on #mob .b{border-radius:10px;color:#fff3d2;border:2px solid #e2bb66;
+ background:radial-gradient(circle at 35% 28%,#7a5428 0%,#553819 45%,#33200e 100%);
+ box-shadow:inset 0 2px 0 rgba(255,236,180,.55),inset 0 -5px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(40,24,10,.8),0 4px 0 #1a0f06,0 6px 8px rgba(0,0,0,.55);
+ text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+html.nds-deck-on #mob .b.big{border-radius:50%;border:3px solid #ffd98a;color:#fff6e0;
+ background:radial-gradient(circle at 36% 28%,#e0583a 0%,#b0301c 38%,#7a1a0e 72%,#4a0c06 100%);
+ box-shadow:inset 0 3px 0 rgba(255,200,160,.55),inset 0 -8px 0 rgba(40,4,2,.55),inset 0 0 0 2px rgba(90,20,10,.7),0 6px 0 #2a0804,0 9px 12px rgba(0,0,0,.6)}
+html.nds-deck-on #mob .b.dn{transform:translateY(3px);box-shadow:inset 0 2px 4px rgba(0,0,0,.5),inset 0 -2px 0 rgba(0,0,0,.3),0 1px 0 #1a0f06}
+html.nds-deck-on #mob .b.big.dn{background:radial-gradient(circle at 36% 30%,#ff7a55 0%,#c83a22 45%,#8a1e10 100%)}
+html.nds-deck-on #mob .b.sys{background:radial-gradient(circle at 35% 28%,#5a4024 0%,#3c2a16 50%,#22160b 100%)}
+html.nds-deck-on #mob .pad{border:3px solid #2a1c10;
+ background:radial-gradient(circle at 50% 45%,#3a2a1c 0 34%,#2a1d12 35% 70%,#1c130b 71%);
+ box-shadow:inset 0 4px 8px rgba(0,0,0,.65),inset 0 -2px 0 rgba(255,220,150,.18),0 0 0 3px rgba(214,172,84,.55),0 3px 6px rgba(0,0,0,.5)}
+html.nds-deck-on #mob .pad .nub{background:radial-gradient(circle at 38% 32%,#8a7a66 0%,#5a4a38 45%,#34281c 100%);border:2px solid #1a1008;box-shadow:inset 0 2px 0 rgba(255,240,210,.35),inset 0 -3px 0 rgba(0,0,0,.45),0 2px 3px rgba(0,0,0,.5)}
+html.nds-deck-on #mob .pad{background:none!important;border-color:transparent!important;box-shadow:none!important}
+html.nds-deck-on #mob .pad .nub,html.nds-deck-on #mob .pad i{opacity:0!important}
+#mob .pad .gbcross{display:none}
+html.nds-deck-on #mob .pad .gbcross{display:block}
+#mob .b.hh-pill{padding:0!important;min-height:0!important;border-radius:12px!important;flex-direction:row;gap:3px;transform:rotate(-25deg);border:1.5px solid #b9975a!important;
+ background:linear-gradient(180deg,#6a5436 0%,#4a3822 55%,#2e2214 100%)!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.45),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #120b05,0 0 0 3px rgba(0,0,0,.28)!important}
+#mob .b.hh-pill.hh-up{transform:none!important}
+#mob .b.hh-pill small{margin-top:0;font-size:.7em}
+#mob .b.hh-pill.dn{transform:rotate(-25deg) translateY(1px)}
+`;
+
+// T-122：互動等小鍵放到左搖桿正上方（功能區下方、搖桿上方的空位）
+function hhArrange(){if(!PL)return;const sm=PL.B.filter(b=>b.kind==='small');if(!sm.length)return;
+  const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top'))||0;
+  const joyTop=PL.ry-PL.Rj;let x=PL.rx;
+  if(!isPortraitHH()){sm.forEach((b,k)=>{b.x=x+(k-(sm.length-1)/2)*(b.r*2+6);b.y=joyTop-6-b.r;if(ct&&b.y-b.r<ct)b.y=ct+b.r});return}
+  // 直式：功能區佔滿寬度，小鍵改放搖桿右側、左下技能鍵左側的空位
+  sm.forEach((b,k)=>{b.x=PL.rx+(k-(sm.length-1)/2)*(b.r*2+6);b.y=joyTop-5-b.r;if(ct&&b.y-b.r<ct)b.y=ct+b.r});}
+
 // ---------- 版面 ----------
 const SETS={
  play:{kudas:['atkK','jump','stabK','swordK','chgK','stpK','sumK'],bard:['atkB','jump','triB','melB','dodgeB','ultB','slideB','kneelB','sumB','emoteB'],archer:['atkA','jump','wingA','fireA','rainA','flipA','rollA','snipeA','ultA','sumA'],heal:['atkH','jump','linkH','phH','puH','prH','dashH','glH','ultH','sumH'],sys:['pause','bagO','charO','use','untf','rec','mute']},
@@ -434,9 +592,13 @@ const SETS={
 const GRID={atkK:[0,0,2],jump:[2,0],stabK:[2,1],swordK:[3,0],chgK:[3,1],stpK:[1,2],sumK:[2,2],
   atkB:[0,0,2],triB:[2,1],melB:[3,1],dodgeB:[3,0],ultB:[3,2],slideB:[0,2],kneelB:[1,2],sumB:[2,2],emoteB:[0,3],atkA:[0,0,2],wingA:[2,1],fireA:[3,1],rollA:[3,0],rainA:[0,2],flipA:[1,2],snipeA:[3,2],ultA:[1,3],sumA:[2,2],atkH:[0,0,2],linkH:[2,1],phH:[3,1],dashH:[3,0],puH:[0,2],prH:[1,2],glH:[3,2],ultH:[1,3],sumH:[2,2],/* M2.6 預留：詩人表演動作鈕 */
   ok:[0,0,2],back:[2,0],bagC:[2,0],j:[2,1],tab:[3,1]};
-let L={},curKey='';
+let L={},curKey='',AUTOGB=false;
 function layout(){const vw=innerWidth,vh0=innerHeight;if(!vw||!vh0)return;readSA();
-  const ndsOn=!!(window.__nds&&window.__nds.isOn());const portraitPhone=vh0>vw&&Math.min(vw,vh0)<600;document.documentElement.classList.toggle('rot',IM==='touch'&&portraitPhone&&!ndsOn);
+  const portraitPhone=vh0>vw&&Math.min(vw,vh0)<600;
+  const portraitTouch=IM==='touch'&&vh0>vw;
+  // T-122：直式觸控一律直接進 GB（掌機）模式，永遠不顯示「請把手機轉成橫向」
+  if(portraitTouch&&window.__nds&&!window.__nds.isOn()&&!AUTOGB){AUTOGB=true;try{window.__nds.setOn(true,true)}catch(e){}AUTOGB=false}
+  const ndsOn=!!(window.__nds&&window.__nds.isOn());document.documentElement.classList.toggle('rot',false);
   if(IM!=='touch'){Object.assign(cv.style,{left:'',top:''});try{G('fit')()}catch(e){}L={vw,vh:vh0,mode:'kb'};return}
   const top0=SA.t,vh=vh0-top0;
   let gw=vw,gh=vw*9/16,mode2;const need=Math.max(150,Math.min(260,vh*0.3));
@@ -467,8 +629,9 @@ function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE
   for(const id in EL)EL[id].style.display='none';
   const u=L.u,show=c!=='load';PAD.el.style.display=show?'block':'none';
   // 方向盤
-  const P=L.pad;Object.assign(PAD.el.style,{left:(L.px-P/2)+'px',top:(L.py-P/2)+'px',width:P+'px',height:P+'px'});PAD.r=P/2;PAD.cx=L.px;PAD.cy=L.py;PAD.lx=P/2;PAD.ly=P/2;PAD.ns=P*0.36;
-  Object.assign(PAD.nub.style,{width:PAD.ns+'px',height:PAD.ns+'px'});padCenter();
+  const P=L.pad;let padY=L.py;try{if(hhOn()&&L.mode==='panel'){const cb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gb-ctrl-bot'));if(cb>0)padY=Math.min(L.vh-P/2-6,cb-P/2)}}catch(e){}
+  Object.assign(PAD.el.style,{left:(L.px-P/2)+'px',top:(padY-P/2)+'px',width:P+'px',height:P+'px'});PAD.r=P/2;PAD.cx=L.px;PAD.cy=padY;PAD.lx=P/2;PAD.ly=P/2;PAD.ns=P*0.36;
+  Object.assign(PAD.nub.style,{width:PAD.ns+'px',height:PAD.ns+'px'});padCenter();try{padCrossPaint()}catch(e){}
   for(const i of PAD.el.querySelectorAll('i')){const a=i.dataset.a,s=P*0.07,m=P*0.08;i.style.borderWidth=s+'px';const col='rgba(255,224,138,.85)';
     if(a==='u'){i.style.left=(P/2-s)+'px';i.style.top=m+'px';i.style.borderBottomColor=col;i.style.borderTopWidth='0'}
     if(a==='d'){i.style.left=(P/2-s)+'px';i.style.top=(P-m-s)+'px';i.style.borderTopColor=col;i.style.borderBottomWidth='0'}
@@ -485,6 +648,7 @@ function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE
     const padTop=L.py-L.pad/2-4;const nL=Math.max(1,Math.floor((padTop-6+gap)/(sh+gap)));const left=sys.slice(0,nL),right=[...sys.slice(nL),...extra];
     let y=6;left.forEach(id=>{place(EL[id],6,y,colW,sh,u*0.24);y+=sh+gap});
     const maxY=L.ay-3*cell-4;let y2=6,x2=L.vw-colW-6;right.forEach(id=>{if(y2+sh>maxY){y2=6;x2-=colW+gap}place(EL[id],x2,y2,colW,sh,u*0.24);y2+=sh+gap})}
+  try{if(hhOn()&&show)hhUtils(false);else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill')}}catch(e){}
   if(!show)for(const id in EL)EL[id].style.display='none'}
 function cdUpdate(){const s=G('S0');if(!s||!s.P)return;const P=s.P,GSx=G('GS')||{};const m=1-(GSx.mvcd||0);
   const f=(cur,max)=>max>0&&cur>0?Math.min(1,cur/max):0;let a=0,b=0;try{a=f(P.chgCD||0,G('CHG').cd*m);b=f(P.stpCD||0,G('STP').cd*m)}catch(e){}

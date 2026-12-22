@@ -1238,7 +1238,30 @@
     /* 直式手機 NDS：下螢幕只留外框＋快捷鍵（掌機面板），功能改在整個直式畫面上以大字面板開啟 */
     '#nds-deck{position:absolute;display:none;z-index:7;box-sizing:border-box;align-items:center;justify-content:center}',
     '#nds-console.deck-mode #nds-deck{display:flex}',
-    '#nds-console.deck-mode #nds-hinge,#nds-console.deck-mode #nds-body-row{display:none!important}',
+    '#nds-console.deck-mode #nds-hinge{display:none!important}',
+    '#nds-console.deck-mode #nds-body-row{display:none!important}',
+    /* T-122：掌機面板 —— 功能畫面嵌在沒有按鍵的區域 */
+    '#nds-console.deck-mode.hh-fn #nds-body-row{display:flex!important;position:absolute;z-index:5;box-sizing:border-box;padding:0!important;margin:0;pointer-events:auto}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd{border-radius:9px;padding:5px 6px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;background:rgba(8,5,6,.82)!important;border:3px solid rgba(20,12,6,.9);box-shadow:inset 0 3px 10px rgba(0,0,0,.8),0 0 0 2px rgba(214,172,84,.55),0 2px 6px rgba(0,0,0,.6)}',
+    '#nds-console.deck-mode.hh-fn #nds-kudas-side{display:none!important}',
+    '#nds-console.deck-mode #nds-deck{z-index:8}',
+    '#gba-shell{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none}',
+    '#nds-console.deck-mode #gba-shell{display:block}',
+    '#nds-console.deck-mode #gba-spk{display:block!important}',
+    '#nds-console.wide-idle #nds-deck,#nds-console.wide-idle #nds-body-row,#nds-console.wide-idle #nds-head,#nds-console.wide-idle #nds-kudas-side{visibility:hidden!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd{font-size:12px}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-th-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}',
+    '#nds-console.deck-mode.hh-fn.hh-narrow #nds-lcd .nds-th-grid{grid-template-columns:minmax(0,1fr)!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-th-card{padding:4px 6px!important;gap:2px!important;min-width:0;overflow:hidden}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-th-card *{white-space:normal!important;overflow-wrap:anywhere;max-width:100%}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-th-card b{font-size:12px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-avatar{width:40px!important;height:40px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-avatar canvas{width:36px!important;height:36px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub{font-size:13px!important;line-height:1.35!important;padding:4px 7px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-name{font-size:12px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-kpi{white-space:nowrap;min-width:0}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .nds-log-top{flex-wrap:wrap}',
+    'html.nds-deck-on #mob{z-index:27!important}',
     '#nds-deck-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 6px;width:100%}',
     /* 兩段式 GB：快捷鍵改成開口頂端一小排（6 顆），下螢幕本體放搖桿與技能鍵 */
     '#nds-console.deck-mode #nds-deck{align-items:stretch;pointer-events:none}',
@@ -1802,7 +1825,7 @@
       if (sx1 - sx0 <= 0 || dx1 - dx0 <= 0) return;
       g.drawImage(img, sx0, 0, sx1 - sx0, natH, dx0, 0, dx1 - dx0, H);
     };
-    if (isPortraitDeck() && ratio < natRatio - 0.005) {
+    if (isHHDeck() && ratio < natRatio - 0.005) {
       const kb = id === 'kudas' ? kudasBagTallArt() : null;
       info = drawTallFrame(id, fa, g, W, H, kb ? kb.img : null);
       if (kb) {
@@ -1846,7 +1869,7 @@
   // 直式／窄螢幕：下螢幕比外框原比例（3:2）更高時，把下螢幕高度縮到接近 3:2，外框就能整張等比顯示、不壓扁
   function fitConsoleToFrameAspect() {
     if (!ST.on) return;
-    if (isPortraitDeck()) return; // 直式 GB模式：下螢幕要一路延伸到底，不縮成 3:2
+    if (isHHDeck()) return; // 直式 GB模式：下螢幕要一路延伸到底，不縮成 3:2
     const fa = activeFrameArt();
     if (!fa || !fa.img) return;
     const W = con.clientWidth, H = con.clientHeight;
@@ -1863,7 +1886,7 @@
     con.classList.toggle('art-frame', !!fa);
     con.classList.toggle('art-kudas', !!(fa && activeTheme().id === 'kudas'));
     con.classList.toggle('art-narrow', !!fa && con.clientWidth > 0 && con.clientWidth < 480);
-    con.classList.toggle('nds-big', !isPortraitDeck() && innerWidth >= 600); // T-120：桌機／平板放大下螢幕字
+    con.classList.toggle('nds-big', !isHHDeck() && innerWidth >= 600); // T-120：桌機／平板放大下螢幕字
     if (!fa) {
       frameArtEl.style.display = 'none';
       hingeEl.style.margin = ''; bodyRowReset();
@@ -2020,6 +2043,7 @@
   }
   function bagFullActive() { return !!ST.on && !isPortraitDeck() && bagIsOpen(); }
   let LAST_MOBL = null;
+  let LAST_MODE = '';
   function applyLayout(mobL) {
     if (mobL) LAST_MOBL = mobL;
     else if (window.__mob && window.__mob.im === 'touch') mobL = LAST_MOBL;
@@ -2050,6 +2074,10 @@
 
     const vw = innerWidth, vh = innerHeight;
     if (!vw || !vh) return;
+    // T-122：寬螢幕觸控的標題畫面不顯示下螢幕（避免蓋住 確定／J 選擇／返回 等觸控鍵）
+    let mdNow = ''; try { mdNow = typeof mode !== 'undefined' ? mode : ''; } catch (e) { }
+    if (mdNow !== LAST_MODE) { LAST_MODE = mdNow; }
+    // （外框與掌機外殼照常顯示，只是不放功能面板與分頁）
     con.style.display = 'flex';
 
     const touchOn = !!(window.__mob && window.__mob.on && window.__mob.im === 'touch');
@@ -2060,7 +2088,9 @@
       const cw = wide ? Math.max(360, Math.min(vw - 24, Math.round(vw * 0.56))) : Math.max(300, vw - 12);
       const cx = Math.round((vw - cw) / 2);
       if (cvEl && mobL.gw && mobL.gh) Object.assign(cvEl.style, { width: Math.round(mobL.gw) + 'px', height: Math.round(mobL.gh) + 'px', left: Math.round(mobL.gx || 0) + 'px', top: Math.round(mobL.gy || 0) + 'px' });
-      Object.assign(con.style, { left: cx + 'px', top: (py + 4) + 'px', width: cw + 'px', height: (ph - 8) + 'px' });
+      // T-122：觸控寬螢幕 → 外框包住整個下半部
+      if (isWideTouchDeck()) Object.assign(con.style, { left: '0px', top: py + 'px', width: vw + 'px', height: (vh - py) + 'px' });
+      else Object.assign(con.style, { left: cx + 'px', top: (py + 4) + 'px', width: cw + 'px', height: (ph - 8) + 'px' });
       applyFrameArt();
       renderDeck(false);
       layoutDeck();
@@ -2737,6 +2767,18 @@
   function isPortraitDeck() {
     return !!ST.on && isPortraitPhone();
   }
+  // T-122：觸控寬螢幕（摺疊機展開等，下方是觸控按鍵區）也用「外框包住整個下半部」的掌機面板
+  function isTouchIM() { try { return !!(window.__mob && window.__mob.on && window.__mob.im === 'touch'); } catch (e) { return false; } }
+  function isWideTouchDeck() {
+    if (!ST.on || isPortraitPhone() || !isTouchIM()) return false;
+    const L = LAST_MOBL;
+    return !L || L.mode === 'panel';
+  }
+  function isHHDeck() { return isPortraitDeck() || isWideTouchDeck(); }
+  const shellCv = document.createElement('canvas');
+  shellCv.id = 'gba-shell';
+  const spkCv = document.createElement('canvas'); spkCv.id = 'gba-spk'; spkCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;display:none';
+  con.appendChild(shellCv); con.appendChild(spkCv);
   const deckEl = document.createElement('div');
   deckEl.id = 'nds-deck';
   deckEl.innerHTML = '<div id="nds-deck-grid"></div>';
@@ -2821,8 +2863,24 @@
     { id: 'off', icon: '', name: '關閉' },
   ];
   const UPPER_TITLE = { log: '📜 GB 戰報', dps: '⚔️ GB DPS', theme: '🎨 GB 外框' };
+  let HH_COLLAPSED = false;
+  function hhPlay() {
+    try { return typeof mode !== 'undefined' && mode === 'play' && !(typeof paused !== 'undefined' && paused) && !(typeof UI !== 'undefined' && UI && UI.kind); } catch (e) { return false; }
+  }
   function deckTap(id) {
     try { if (typeof sfx === 'function') sfx('coin', 0.2); } catch (e) { }
+    if (isHHDeck() && hhPlay()) {
+      // T-122：遊戲中功能直接嵌在掌機面板的空白區，分頁只切換內容
+      if (id === 'off') { if (UPPER.kind) closeUpperModal(); HH_COLLAPSED = true; renderDeck(true); hhPlace(true); return; }
+      if (id === 'bag') { HH_COLLAPSED = false; openUpper('bag'); return; }
+      if (UPPER.kind) closeUpperModal();
+      HH_COLLAPSED = false;
+      if (MODS.some(m => m.id === id)) { ST.tab = id; persist(false); }
+      renderAll(true);
+      renderDeck(true);
+      hhPlace(true);
+      return;
+    }
     if (id === 'off') { closeUpperModal(); setNdsOn(false); return; }
     if (id === 'pet') { annTapLine(); return; }
     if (UPPER.kind === id) { closeUpperModal(); return; }
@@ -2865,8 +2923,12 @@
   let deckSig = '';
   let DECK_CLS = null;
   function renderDeck(force) {
-    const on = isPortraitDeck();
+    const on = isHHDeck();
     con.classList.toggle('deck-mode', on);
+    con.classList.toggle('wide-deck', on && !isPortraitDeck());
+    // T-122：寬螢幕觸控在標題／選角畫面下方不放功能（分頁與下螢幕內容），只留外框與掌機外殼
+    let mdR = ''; try { mdR = typeof mode !== 'undefined' ? mode : ''; } catch (e) { }
+    con.classList.toggle('wide-idle', on && !isPortraitDeck() && (mdR === 'title' || mdR === 'map' || mdR === 'chsel'));
     document.documentElement.classList.toggle('nds-deck-on', on);
     if (DECK_CLS !== on) { DECK_CLS = on; setTimeout(() => { try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { } }, 0); }
     if (!on) {
@@ -2874,7 +2936,7 @@
       return;
     }
     const th = activeTheme();
-    const sig = [th.id, UPPER.kind, isModUnlocked('log'), isModUnlocked('dps'), isModUnlocked('pet')].join('|');
+    const sig = [th.id, UPPER.kind, isModUnlocked('log'), isModUnlocked('dps'), isModUnlocked('pet'), ST.tab, HH_COLLAPSED, hhPlay()].join('|');
     if (!force && sig === deckSig) return;
     deckSig = sig;
     deckGrid.innerHTML = '';
@@ -2882,16 +2944,17 @@
       const unl = (m.id === 'bag' || m.id === 'off') ? true : isModUnlocked(m.id);
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'nds-deck-btn' + (UPPER.kind === m.id ? ' on' : '') + (unl ? '' : ' locked') + (m.id === 'off' ? ' off' : '');
+      const dcur = (hhPlay() && !UPPER.kind) ? (HH_COLLAPSED ? null : ST.tab) : UPPER.kind;
+      b.className = 'nds-deck-btn' + (dcur === m.id ? ' on' : '') + (unl ? '' : ' locked') + (m.id === 'off' ? ' off' : '');
       b.dataset.deck = m.id;
-      if (m.id !== 'off') b.style.background = UPPER.kind === m.id ? th.tabOn : th.tabBg;
+      if (m.id !== 'off') b.style.background = dcur === m.id ? th.tabOn : th.tabBg;
       b.innerHTML = (m.icon ? '<span>' + (unl ? m.icon : '🔒') + '</span>' : '') + '<span>' + m.name + '</span>';
       b.addEventListener('click', e => { e.stopPropagation(); deckTap(m.id); });
       deckGrid.appendChild(b);
     }
   }
   function layoutDeck() {
-    if (!isPortraitDeck()) return;
+    if (!isHHDeck()) return;
     const fa = activeFrameArt();
     const W = con.clientWidth;
     if (!W) return;
@@ -2933,6 +2996,204 @@
     if (sig !== GB_CTRL_SIG) { GB_CTRL_SIG = sig; setTimeout(() => { try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { } }, 0); }
   }
   let GB_CTRL_SIG = '';
+
+  // ---------- T-122：掌機面板外殼＋功能區定位 ----------
+  const HH = { zone: null, ctrlTop: 0, sig: '' };
+  function hhRects() {
+    try { const m = window.__mobLayout && window.__mobLayout(); if (!m || !m.hud) return null; return m; } catch (e) { return null; }
+  }
+  function hhPlayButtons(m) {
+    const out = [];
+    if (!m) return out;
+    for (const b of m.btn || []) { if (['pause', 'bagO', 'charO', 'rec', 'mute'].includes(b[0])) continue; out.push({ id: b[0], l: b[1], t: b[2], r: b[1] + b[3], b: b[2] + b[4] }); }
+    if (m.pad) out.push({ id: "joy", l: m.pad[0], t: m.pad[1], r: m.pad[0] + m.pad[2], b: m.pad[1] + m.pad[2] });
+    return out;
+  }
+  function hhPlace(force) {
+    const on = isHHDeck() && con.style.display !== 'none';
+    const show = on && hhPlay() && !HH_COLLAPSED && !UPPER.kind;
+    con.classList.toggle('hh-fn', !!show);
+    const row = con.querySelector('#nds-body-row');
+    if (!on) { HH.zone = null; drawShell(); return; }
+    const cr = con.getBoundingClientRect();
+    const fa = activeFrameArt(), info = FRAME_DRAW;
+    let pl = 14, pr = 14, pt = Math.round(cr.height * 0.15), pb = Math.round(cr.height * 0.14);
+    if (fa && info) {
+      const kb = !!info.kbag;
+      const natH = kb ? 683 : (fa.img.naturalHeight || 683);
+      const px = kb ? 0 : Math.round((fa.padX || 0) * (fa.img.naturalWidth || 1024) * info.s);
+      pl = Math.round(info.safeL) + 4 + px; pr = Math.round(info.safeR) + 4 + px;
+      pt = Math.round((kb ? info.topIn : fa.inset[1]) * natH * info.s) + 12;
+      pb = Math.round((kb ? info.botIn : fa.inset[3]) * natH * info.s) + 2;
+    }
+    const m = hhRects();
+    const btns = hhPlayButtons(m);
+    let zone = null;
+    if (show && m) {
+      const deckBot = cr.top + pt + 32;
+      if (isPortraitDeck()) {
+        let top = Infinity;
+        for (const b of btns) top = Math.min(top, b.t);
+        if (!isFinite(top)) top = cr.bottom - pb - 200;
+        zone = { l: cr.left + pl, t: deckBot + 8, r: cr.right - pr, b: top - 10 };
+      } else {
+        // 寬螢幕觸控：功能區放在左搖桿與右側技能鍵之間
+        const mid = innerWidth / 2;
+        let leftEdge = cr.left + pl, rightEdge = cr.right - pr;
+        for (const b of btns) {
+          if (b.id === 'joy' || (b.l + b.r) / 2 < mid * 0.62) leftEdge = Math.max(leftEdge, b.r);
+          else rightEdge = Math.min(rightEdge, b.l);
+        }
+        let bottom = cr.bottom - pb - 4;
+        const zl = leftEdge + 10, zr = rightEdge - 10;
+        for (const b of btns) {
+          const cx = (b.l + b.r) / 2;
+          if (cx >= zl - 30 && cx <= zr + 30 && b.t < bottom && b.b > deckBot) bottom = Math.min(bottom, b.t - 8);
+        }
+        zone = { l: zl, t: deckBot + 8, r: zr, b: bottom };
+      }
+      // SELECT/START 膠囊在底邊中央：功能區底邊要在它們上方
+      for (const id of ['rec', 'mute']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (e && e.classList.contains('hh-pill') && e.style.display !== 'none') { const pr = e.getBoundingClientRect(); if (pr.height && pr.right > zone.l && pr.left < zone.r) zone.b = Math.min(zone.b, pr.top - 6); } } catch (e) { } }
+      if (zone.b - zone.t < 70 || zone.r - zone.l < 120) zone = null;
+    }
+    if (zone && row) {
+      row.style.left = (zone.l - cr.left) + 'px';
+      row.style.top = (zone.t - cr.top) + 'px';
+      row.style.width = (zone.r - zone.l) + 'px';
+      row.style.height = (zone.b - zone.t) + 'px';
+      row.style.right = 'auto'; row.style.bottom = 'auto';
+      con.classList.toggle('hh-narrow', zone.r - zone.l < 400);
+    } else if (show) {
+      con.classList.remove('hh-fn');
+    }
+    HH.zone = zone;
+    HH.ctrl = btns;
+    HH.m = m;
+    drawShell();
+  }
+  const SHELL_PAL = {
+    game: { a: '#4a3320', b: '#33220f', c: '#22160a', hi: 'rgba(255,214,140,.20)', lo: 'rgba(0,0,0,.45)', well: '#160d06', rim: '#8a6532', grain: 'rgba(255,220,160,.05)', dot: '#0e0804', dotHi: 'rgba(255,214,150,.18)' },
+    jpunk: { a: '#7a1a1f', b: '#5a1016', c: '#3a0a0e', hi: 'rgba(255,210,120,.24)', lo: 'rgba(0,0,0,.45)', well: '#260609', rim: '#d4a24a', grain: 'rgba(255,200,120,.06)', dot: '#1c0406', dotHi: 'rgba(255,220,150,.22)' },
+    cyber: { a: '#3a414c', b: '#2a3038', c: '#1b1f25', hi: 'rgba(120,240,255,.20)', lo: 'rgba(0,0,0,.5)', well: '#10141a', rim: '#3fd4ea', grain: 'rgba(180,240,255,.05)', dot: '#080b0f', dotHi: 'rgba(120,240,255,.25)' },
+    petcute: { a: '#f6e3cf', b: '#ecd0b6', c: '#dcba9c', hi: 'rgba(255,255,255,.45)', lo: 'rgba(120,70,60,.28)', well: '#c9a284', rim: '#e08aa6', grain: 'rgba(255,255,255,.12)', dot: '#a87f66', dotHi: 'rgba(255,255,255,.5)' },
+    kudas: { a: '#5a1426', b: '#400d1b', c: '#280812', hi: 'rgba(255,190,140,.18)', lo: 'rgba(0,0,0,.5)', well: '#1a050c', rim: '#c9a04e', grain: 'rgba(255,160,180,.05)', dot: '#120308', dotHi: 'rgba(240,196,108,.25)' },
+  };
+  function drawSpeaker(W, H, dpr, P, cr, btns) {
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (spkCv.width !== pw || spkCv.height !== ph) { spkCv.width = pw; spkCv.height = ph; }
+    const g = spkCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    if (!isHHDeck() || con.style.display === 'none') return;
+    // 外框內側安全範圍
+    let pl = 14, pr = 14, pb = Math.round(H * 0.06);
+    try { const fa = activeFrameArt(), info = FRAME_DRAW; if (fa && info) { const kb = !!info.kbag; const natH = kb ? 683 : (fa.img.naturalHeight || 683); const px = kb ? 0 : Math.round((fa.padX || 0) * (fa.img.naturalWidth || 1024) * info.s); pl = Math.round(info.safeL) + 4 + px; pr = Math.round(info.safeR) + 4 + px; pb = Math.round((kb ? info.botIn : fa.inset[3]) * natH * info.s) + 2; } } catch (e) { }
+    const n = 6, len = Math.max(24, Math.min(40, H * 0.085)), gapS = Math.max(7, len * 0.26), ang = -25 * Math.PI / 180;
+    const totalW = (n - 1) * gapS + len * Math.abs(Math.sin(ang)) + 6, totalH = len * Math.abs(Math.cos(ang)) + 6;
+    const rects = [];
+    for (const q of (btns || [])) rects.push([q.l - cr.left, q.t - cr.top, q.r - cr.left, q.b - cr.top]);
+    try { for (const e of document.querySelectorAll('#mob .b, #mob .pad')) { if (e.style.display === 'none' || getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width) rects.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); } } catch (e) { }
+    try { const z = HH.zone; if (z && con.classList.contains('hh-fn')) rects.push([z.l - cr.left, z.t - cr.top, z.r - cr.left, z.b - cr.top]); } catch (e) { }
+    const pad = 5;
+    const free = (x, y) => { const L0 = x - totalW / 2 - pad, R0 = x + totalW / 2 + pad, T0 = y - totalH / 2 - pad, B0 = y + totalH / 2 + pad; if (L0 < pl || R0 > W - pr || B0 > H - pb) return false; for (const r of rects) { if (r[2] > L0 && r[0] < R0 && r[3] > T0 && r[1] < B0) return false; } return true; };
+    const x0 = W - pr - totalW / 2 - 6, y0 = H - pb - totalH / 2 - 6;
+    let best = null;
+    for (let y = y0; y > H * 0.45 && !best; y -= 6) for (let x = x0; x > W * 0.5; x -= 6) { if (free(x, y)) { best = [x, y]; break; } }
+    if (!best) for (let y = y0; y > H * 0.45 && !best; y -= 6) for (let x = pl + totalW / 2 + 4; x < W * 0.5; x += 6) { if (free(x, y)) { best = [x, y]; break; } }
+    if (!best) return;
+    const [gx, gy] = best;
+    for (let i = 0; i < n; i++) {
+      const x = gx + (i - (n - 1) / 2) * gapS;
+      g.save(); g.translate(x, gy); g.rotate(ang);
+      const sw = Math.max(3, len * 0.13);
+      g.fillStyle = P.dotHi; g.beginPath(); g.roundRect(-sw / 2 + 1.2, -len / 2 + 1.5, sw, len, sw / 2); g.fill();
+      const sg = g.createLinearGradient(-sw / 2, 0, sw / 2, 0); sg.addColorStop(0, P.dot); sg.addColorStop(1, P.well);
+      g.fillStyle = sg; g.beginPath(); g.roundRect(-sw / 2, -len / 2, sw, len, sw / 2); g.fill();
+      g.lineWidth = 0.8; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
+      g.restore();
+    }
+  }
+  function drawShell() {
+    const on = isHHDeck() && con.style.display !== 'none';
+    if (!on) return;
+    const W = con.clientWidth, H = con.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (shellCv.width !== pw || shellCv.height !== ph) { shellCv.width = pw; shellCv.height = ph; }
+    const g = shellCv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const th = activeTheme().id;
+    const P = SHELL_PAL[th] || SHELL_PAL.game;
+    const fa = activeFrameArt(), info = FRAME_DRAW;
+    const inL = fa && info ? Math.max(4, info.safeL - 6) : 8, inR = fa && info ? Math.max(4, info.safeR - 6) : 8;
+    // 機殼底色
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, P.a); grd.addColorStop(0.45, P.b); grd.addColorStop(1, P.c);
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    // 霧面質感：細顆粒＋斜向拉絲
+    g.save();
+    g.beginPath(); g.rect(inL, 0, W - inL - inR, H); g.clip();
+    g.strokeStyle = P.grain; g.lineWidth = 1;
+    for (let y = 0; y < H; y += 3) { g.beginPath(); g.moveTo(inL, y + 0.5); g.lineTo(W - inR, y + 0.5); g.stroke(); }
+    const rg = g.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, Math.max(W, H) * 0.7);
+    rg.addColorStop(0, 'rgba(255,255,255,.06)'); rg.addColorStop(1, 'rgba(0,0,0,.28)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    g.restore();
+    // 上緣鉸鏈稜線
+    const hy = Math.round(H * 0.02) + 2;
+    g.fillStyle = P.lo; g.fillRect(inL, hy + 5, W - inL - inR, 3);
+    g.fillStyle = P.hi; g.fillRect(inL, hy + 3, W - inL - inR, 2);
+    const cr = con.getBoundingClientRect();
+    const m = HH.m;
+    const btns = HH.ctrl || [];
+    const well = (cx, cy, rx, ry) => {
+      g.save();
+      g.beginPath(); g.ellipse(cx, cy, rx + 7, ry + 7, 0, 0, Math.PI * 2);
+      g.fillStyle = P.lo; g.fill();
+      g.beginPath(); g.ellipse(cx, cy, rx + 4, ry + 4, 0, 0, Math.PI * 2);
+      const wg = g.createRadialGradient(cx, cy - ry * 0.3, rx * 0.2, cx, cy, Math.max(rx, ry) + 4);
+      wg.addColorStop(0, P.well); wg.addColorStop(1, P.well);
+      g.fillStyle = wg; g.fill();
+      g.lineWidth = 2; g.strokeStyle = P.rim; g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1;
+      g.beginPath(); g.ellipse(cx, cy + 1.5, rx + 5.5, ry + 5.5, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.lineWidth = 2; g.strokeStyle = P.hi; g.stroke();
+      g.restore();
+    };
+    let joyC = null, rightC = null;
+    if (m && m.hud && btns.length) {
+      const joy = btns.find(b => b.id === 'joy');
+      if (joy) { joyC = [(joy.l + joy.r) / 2 - cr.left, (joy.t + joy.b) / 2 - cr.top]; well(joyC[0], joyC[1], (joy.r - joy.l) / 2 + 6, (joy.b - joy.t) / 2 + 6); }
+      const rb = btns.filter(b => b.id !== 'joy');
+      if (rb.length) {
+        const l = Math.min(...rb.map(b => b.l)), r = Math.max(...rb.map(b => b.r)), t = Math.min(...rb.map(b => b.t)), bb = Math.max(...rb.map(b => b.b));
+        rightC = [(l + r) / 2 - cr.left, (t + bb) / 2 - cr.top];
+        well(rightC[0] + 2, rightC[1] + 2, (r - l) / 2 + 8, (bb - t) / 2 + 8);
+      }
+    } else {
+      // 選單畫面：左方向盤、右確定鍵
+      try {
+        const ml = window.__mobLayout && window.__mobLayout();
+        if (ml && ml.pad && ml.pad[2]) {
+          const px = ml.pad[0] + ml.pad[2] / 2 - cr.left, py = ml.pad[1] + ml.pad[2] / 2 - cr.top;
+          if (py > 0) { joyC = [px, py]; well(px, py, ml.pad[2] / 2 + 8, ml.pad[2] / 2 + 8); }
+          const ok = (ml.btn || []).find(b => b[0] === 'ok');
+          if (ok) { const ox = ok[1] + ok[3] / 2 - cr.left, oy = ok[2] + ok[4] / 2 - cr.top; rightC = [ox, oy]; well(ox, oy, ok[3] / 2 + 34, ok[4] / 2 + 22); }
+        }
+      } catch (e) { }
+    }
+    // T-122b：SELECT／START 膠囊鍵的斜向凹槽
+    for (const id of ['rec', 'mute']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (!e || !e.classList.contains('hh-pill') || e.style.display === 'none') continue; const pr = e.getBoundingClientRect(); if (!pr.width) continue;
+      const cx = (pr.left + pr.right) / 2 - cr.left, cy = (pr.top + pr.bottom) / 2 - cr.top, hw = pr.width / 2 + 4, hh2 = pr.height / 2 + 4;
+      g.save(); g.translate(cx, cy); g.rotate(-25 * Math.PI / 180);
+      g.fillStyle = P.lo; g.beginPath(); g.roundRect(-hw - 1, -hh2 + 1.5, hw * 2 + 2, hh2 * 2, hh2 + 1); g.fill();
+      g.fillStyle = P.well; g.beginPath(); g.roundRect(-hw, -hh2, hw * 2, hh2 * 2, hh2); g.fill();
+      g.lineWidth = 1.2; g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(-hw, -hh2, hw * 2, hh2 * 2, hh2); g.stroke();
+      g.restore(); } catch (e) { } }
+    // T-122b：經典 Game Boy 斜向喇叭槽改畫在外框之上的覆蓋層（外框圖 z-index 6 會蓋住右下角）
+    try { drawSpeaker(W, H, dpr, P, cr, btns); } catch (e) { window.__hhErr = 'spk ' + e; }
+
+  }
 
   // ---------- 直式全螢幕大字背包（讀寫真正的背包／裝備資料） ----------
   const PB = { tab: 'bag', selId: null, selSlot: null, selPot: 0, confirm: null, msg: '', msgAt: 0 };
@@ -3075,12 +3336,15 @@
     const now = performance.now();
     try {
       syncFromSave();
+      try { const m = typeof mode !== 'undefined' ? mode : ''; if (m !== LAST_MODE) { LAST_MODE = m; if (ST.on) { applyLayout(); try { if (window.__mob && window.__mob.relayout) window.__mob.relayout(); } catch (e) { } } } } catch (e) { }
       pollS0Log();
       tickDps(now);
       annTick(now);
       const bf = bagFullActive();
       if (bf !== BAGFULL_LAST) { BAGFULL_LAST = bf; applyLayout(); }
       try { renderUpDock(); } catch (e) { }
+      try { if (innerHeight > innerWidth && window.__mob && window.__mob.im === "touch" && !ST.on) { setNdsOn(true, true); try { window.__mob.relayout(); } catch (e) { } } } catch (e) { }
+      try { hhPlace(false); } catch (e) { window.__hhErr = String(e && e.stack || e); }
       renderAll(false);
       annRender(false);
       if (ST.on) {
@@ -3164,9 +3428,9 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds4';
+  const APP_VER = 'w4-20261223-nds5';
   window.__APP_VER = APP_VER;
-  const APP_VER_LABEL = 'v1223-nds4';
+  const APP_VER_LABEL = 'v1223-nds5';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
@@ -3222,4 +3486,11 @@
       return r;
     })(window.drawTitle);
   }
+  // T-122：_nds.js 在 mob.js 之後才載入；直式觸控開啟時在這裡補開 GB 掌機模式，並重新排版（全新訪客或 NDS 關閉都一樣）
+  try {
+    const autoGB = () => { try { if (innerHeight > innerWidth && window.__mob && window.__mob.im === 'touch' && !ST.on) { setNdsOn(true, true); try { window.__mob.relayout(); } catch (e) { } } } catch (e) { } };
+    autoGB(); setTimeout(autoGB, 300); setTimeout(autoGB, 1500);
+    addEventListener('resize', () => setTimeout(autoGB, 50));
+    addEventListener('orientationchange', () => setTimeout(autoGB, 300));
+  } catch (e) { }
 })();
