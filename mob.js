@@ -484,7 +484,7 @@ function joyEnd(){JOY.id=null;joySet(null,null);if(PL){PL.jx=PL.rx;PL.jy=PL.ry;j
 function hudReleaseAll(){for(const [id,p] of PT){if(p.b)bUp(p.b)}PT.clear();PRESS.clear();if(JOY.id!==null)joyEnd();BUF=null}
 function hudOff(){hudReleaseAll()}
 const opt={capture:true,passive:false};
-addEventListener('pointerdown',ev=>{if(ED){edDown(ev);return}if(IM!=='touch'||!hudOn())return;if(ev.target&&ev.target.closest&&ev.target.closest('#nds-console,#nds-upper,#nds-pbag,#nds-ann-bubble,#nds-pet-pop'))return;ev.preventDefault();ev.stopImmediatePropagation();
+addEventListener('pointerdown',ev=>{if(ED){edDown(ev);return}if(IM!=='touch'||!hudOn())return;if(ev.target&&ev.target.closest&&ev.target.closest('#nds-console,#nds-upper,#nds-pbag,#nds-ann-bubble,#nds-pet-pop,#mob .b'))return;ev.preventDefault();ev.stopImmediatePropagation();
   if(!audioOK){audioOK=true;try{const f=G('unlockAudio');if(f)f()}catch(e){}}
   const x=ev.clientX,y=ev.clientY,b=hit(x,y);
   if(b){PT.set(ev.pointerId,{b});bDown(b);return}
@@ -526,10 +526,13 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
   else{const P=L.pad||0;const jl=(L.px||0)+P/2;const rl=(L.ax||vw)-3*(L.u+6);if(rl>jl+2*w+3*gap)cx=(jl+rl)/2}
   let y=Math.min(vh-h-8,cb+6);
   if(play&&root.classList.contains('play'))y=Math.min(y,vh-h-34); // T-122b：寬螢幕遊戲中膠囊也放在外框底邊上方
-  if(!play){ // 寬螢幕選單：底邊中央被 返回 佔住，改放左方向盤正上方
-    const P=L.pad||0;const yy=(PAD.el.getBoundingClientRect().top||L.py)-h-24,cx2=(L.px||P/2);
+  if(!play&&!isPortraitHH()){ // T-122c：寬螢幕（摺疊展開）選單：錄影／靜音改放底邊中央，遠離左方向盤的圓盤與觸控範圍
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
-    [[EL.rec,cx2-gap/2-w],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,yy,w,h,10)});return}
+    const P=L.pad||0;const jl=(L.px||0)+P/2;let rl=(L.ax||vw)-3*(L.u+6);
+    try{const tb=EL.tab;if(tb&&tb.style.display!=='none')rl=Math.min(rl,tb.getBoundingClientRect().left)}catch(e){}
+    const cx3=rl>jl+2*w+3*gap?(jl+rl)/2:vw/2;
+    const yy=vh-h-80; // 放在底邊木框上方、方向盤與右側按鍵之間的空位
+    [[EL.rec,cx3-gap/2-w],[EL.mute,cx3+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='3';place(e,x,yy,w,h,11)});return}
   if(isPortraitHH()){
     // 直式：兩顆小膠囊橫排放在底邊中央（按鍵區已整體上移 26px 讓出位置）
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
@@ -540,6 +543,26 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
     [[EL.rec,cx2-gap/2-pw],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,yy,pw,h,10)});return}
   EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
   [[EL.rec,cx-gap/2-w],[EL.mute,cx+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,y,w,h,11)});}
+
+// T-122c：選單額外鍵（背包 I／角色 C／換曲 B、背包內賣出等）改成在下螢幕功能區中央橫排，與上方分頁列保持 24px 以上距離，並避開下方按鍵
+function hhMenuExtras(){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
+  const vis=e=>e&&e.style.display!=='none';
+  const extras=['mapBag','mapChar','juke','sell','dis','sellG','sellW','tfU','tfY','clr','toMap','musD','musU','sfxD','sfxU','uiSz','uiOp','mpos','ndsMode'].map(id=>EL[id]).filter(vis);
+  if(!extras.length)return;
+  const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top'))||0;
+  let top=0;const deck=document.getElementById('nds-deck');
+  if(deck&&getComputedStyle(deck).display!=='none'&&deck.getBoundingClientRect().height>0)top=deck.getBoundingClientRect().bottom+24;
+  else{const con=document.getElementById('nds-console');const cbn=con?con.getBoundingClientRect():null;top=(cbn&&cbn.height>0?cbn.top:ct)+44}
+  let bot=vh-40;for(const id of ['ok','back','j','tab','bagC','rec','mute']){const e=EL[id];if(vis(e))bot=Math.min(bot,e.getBoundingClientRect().top)}
+  if(PAD.el&&vis(PAD.el))bot=Math.min(bot,PAD.el.getBoundingClientRect().top);
+  bot-=14;
+  const r0=extras[0].getBoundingClientRect();let bw=Math.max(52,r0.width),bh=Math.max(32,r0.height);const gap=10;
+  const availW=vw-72;let per=Math.max(1,Math.min(extras.length,Math.floor((availW+gap)/(bw+gap))));
+  if(extras.length<=4&&per<extras.length&&extras.length*(bw*0.85)+(extras.length-1)*gap<=availW){per=extras.length;bw*=0.85}
+  const rows=Math.ceil(extras.length/per);const totH=rows*bh+(rows-1)*gap;
+  let y0=top;if(y0+totH>bot)y0=Math.max(top-12,bot-totH);
+  extras.forEach((e,i)=>{const r=Math.floor(i/per),q=i%per;const n=Math.min(per,extras.length-r*per);const rowW=n*bw+(n-1)*gap;const x=(vw-rowW)/2+q*(bw+gap);
+    const fs=parseFloat(e.style.fontSize)||12;place(e,x,y0+r*(bh+gap),bw,bh,fs)});}
 
 st.textContent+=`
 /* T-122：掌機面板選單按鍵（確定＝A、返回＝B）立體鍵帽＋SELECT/START 膠囊 */
@@ -648,7 +671,7 @@ function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE
     const padTop=L.py-L.pad/2-4;const nL=Math.max(1,Math.floor((padTop-6+gap)/(sh+gap)));const left=sys.slice(0,nL),right=[...sys.slice(nL),...extra];
     let y=6;left.forEach(id=>{place(EL[id],6,y,colW,sh,u*0.24);y+=sh+gap});
     const maxY=L.ay-3*cell-4;let y2=6,x2=L.vw-colW-6;right.forEach(id=>{if(y2+sh>maxY){y2=6;x2-=colW+gap}place(EL[id],x2,y2,colW,sh,u*0.24);y2+=sh+gap})}
-  try{if(hhOn()&&show)hhUtils(false);else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill')}}catch(e){}
+  try{if(hhOn()&&show){hhUtils(false);hhMenuExtras()}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill')}}catch(e){}
   if(!show)for(const id in EL)EL[id].style.display='none'}
 function cdUpdate(){const s=G('S0');if(!s||!s.P)return;const P=s.P,GSx=G('GS')||{};const m=1-(GSx.mvcd||0);
   const f=(cur,max)=>max>0&&cur>0?Math.min(1,cur/max):0;let a=0,b=0;try{a=f(P.chgCD||0,G('CHG').cd*m);b=f(P.stpCD||0,G('STP').cd*m)}catch(e){}
