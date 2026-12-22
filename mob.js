@@ -531,16 +531,26 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
     const P=L.pad||0;const jl=(L.px||0)+P/2;let rl=(L.ax||vw)-3*(L.u+6);
     try{const tb=EL.tab;if(tb&&tb.style.display!=='none')rl=Math.min(rl,tb.getBoundingClientRect().left)}catch(e){}
     const cx3=rl>jl+2*w+3*gap?(jl+rl)/2:vw/2;
-    const yy=vh-h-80; // 放在底邊木框上方、方向盤與右側按鍵之間的空位
-    [[EL.rec,cx3-gap/2-w],[EL.mute,cx3+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='3';place(e,x,yy,w,h,11)});return}
+    // T-122d：抬到底邊木框上方，與方向盤、右側按鍵同一排的高度，落在兩者之間的空位中央
+    let yy=vh-h-80;try{const pr=PAD.el.getBoundingClientRect();if(pr.height>0)yy=pr.top+pr.height*0.62}catch(e){}
+    yy=Math.min(yy,vh-h-80);
+    [[EL.rec,cx3-gap/2-w],[EL.mute,cx3+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,w,h,11)});return}
   if(isPortraitHH()){
     // 直式：兩顆小膠囊橫排放在底邊中央（按鍵區已整體上移 26px 讓出位置）
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
     const pw=Math.min(w,58);let yy=vh-h-(play?20:9),cx2=vw/2; // T-122b：膠囊放在外框底邊木框上方
-    if(!play){ // 選單：底部被 返回 佔住，改放左方向盤上方
-      const P=L.pad||0;yy=(PAD.el.getBoundingClientRect().top||L.py)-h-24;cx2=(L.px||P/2); // T-122b：斜放膠囊外框較高，多留距離避免壓到十字鍵
+    if(!play){ // T-122d 直式選單：不再放在左方向盤上方（太靠近方向盤），改放方向盤與右側 切換／J 之間的空位
+      let pr=null;try{pr=PAD.el.getBoundingClientRect()}catch(e){}
+      const padR=pr&&pr.width>0?pr.right:(L.px||0)+(L.pad||0)/2;
+      let rl=vw;for(const id of ['tab','j','ok','back']){const e=EL[id];if(e&&e.style.display!=='none'){const q=e.getBoundingClientRect();if(q.width>0&&q.left>padR)rl=Math.min(rl,q.left)}}
+      const need=2*pw+gap+12;
+      if(rl-padR>=need){cx2=(padR+rl)/2;yy=pr&&pr.height>0?pr.top+pr.height*0.5-h/2:yy}
+      else{ // 空位不夠寬：改放方向盤正上方，並保持 40px 以上距離
+        cx2=vw/2;yy=(pr&&pr.height>0?pr.top:L.py)-h-44} // 放到畫面中央、方向盤上方 44px
       }
-    [[EL.rec,cx2-gap/2-pw],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,yy,pw,h,10)});return}
+    else if(play&&PL){ // T-122d 直式遊戲中：確保膠囊左緣在搖桿圓盤右緣之外
+      const jr=PL.rx+PL.Rj;const left=cx2-gap/2-pw;if(left<jr+10)cx2=Math.min(jr+10+gap/2+pw,vw-6-gap/2-pw)}
+    [[EL.rec,cx2-gap/2-pw],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,pw,h,10)});return}
   EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
   [[EL.rec,cx-gap/2-w],[EL.mute,cx+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,y,w,h,11)});}
 
