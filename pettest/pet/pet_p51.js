@@ -213,7 +213,7 @@
   const npcO = UI.npc; UI.npc = name => name === '西施媽媽' ? UI.av(NPC.西施媽媽, 44) : npcO(name);
   const speech = []; P._speech = speech;
   P.speak = (who, txt, sec) => {
-    if (!txt) return; sec = sec || Math.min(6, 2.2 + String(txt).length * 0.09);
+    if (!txt) return; sec = Math.max(sec || 0, String(txt).length > 8 ? Math.min(7, 1.8 + String(txt).length * 0.1) : sec ? 0 : 2.4);   // 字多就留久一點，來得及看完
     const key = typeof who === 'object' ? 'p' + who.id : String(who), name = typeof who === 'object' ? P.label(who) : String(who);
     const old = speech.find(b => b.key === key); const t = performance.now() / 1000;
     if (old) { if (old.txt === txt && old.until - t > 0.3) { old.until = Math.max(old.until, t + sec); return } old.txt = txt; old.t0 = t; old.until = t + sec; old.name = name; return }
@@ -229,21 +229,76 @@
     return { cameo: 1, x: 70 + k * 110, top: 560, foot: 650, w: 40 };
   }
   function wrap(ctx, txt, MW) { const lines = []; let cur = ''; for (const ch of txt) { if (cur && ctx.measureText(cur + ch).width > MW) { lines.push(cur); cur = ch === ' ' ? '' : ch } else cur += ch } if (cur) lines.push(cur); for (let i = 1; i < lines.length; i++) { const m = lines[i].match(/^[，。！？、…」』）～：；,.!?]+/); if (m) { lines[i - 1] += m[0]; lines[i] = lines[i].slice(m[0].length) } } return lines.filter(Boolean) }
-  P.bubbleDraw = (ctx, txt, x, yTop, alpha, rects, name) => {
-    ctx.save(); ctx.globalAlpha = alpha; ctx.font = 'bold 15px sans-serif';
-    const ls = wrap(ctx, txt, 300), LH = 19, w = Math.max(name ? ctx.measureText(name).width + 10 : 0, ...ls.map(l => ctx.measureText(l).width)) + 22, h = ls.length * LH + 14 + (name ? 16 : 0);
-    const bx = Math.max(6, Math.min(1274 - w, x - w / 2)); let by = yTop - h - 14;
-    for (let k = 0; k < 8; k++) { const r = rects.find(r => bx < r.x + r.w + 4 && bx + w + 4 > r.x && by < r.y + r.h + 8 && by + h + 8 > r.y); if (!r) break; by = r.y - h - 10 }
-    by = Math.max(4, by); rects.push({ x: bx, y: by, w, h });
+  // 對話字級（螢幕上實際看到的大小，px）：字少就大、字多就稍微縮小並加寬，整句一次看完，沒有捲軸
+  //   18 字以內 18px｜19～38 字 16px｜39～65 字 14.5px｜超過 65 字 13px；em＝一行最多幾個字寬
+  P.SAY_TIER = [[18, 18, 11], [38, 16, 15], [65, 14.5, 18], [1e9, 13, 24]];
+  P.sayTier = txt => { const n = [...String(txt || '')].length, t = P.SAY_TIER.find(t => n <= t[0]); return { n, fs: t[1], em: t[2] } };
+  P.sayScale = () => { const w = P.cv && P.cv.getBoundingClientRect().width; return w ? w / 1280 : 1 };
+  // 畫面上被介面蓋住的地方（上方時間／金幣／名聲、右上按鈕、工具列、下方功能列、打開的面板）換算成畫布座標；每 0.2 秒量一次
+  let SA0 = null, saT = -1;
+  function sayArea() {
+    const now = performance.now(); if (SA0 && now - saT < 200) return SA0; saT = now;
+    const c = P.cv.getBoundingClientRect(), s = c.width / 1280 || 1, X0 = v => (v - c.left) / s, Y0 = v => (v - c.top) / s;
+    const a = { s, l: Math.max(6, X0(6)), r: Math.min(1274, X0(innerWidth - 6)), t: Math.max(6, Y0(6)), b: Math.min(714, Y0(innerHeight - 6)), obs: [] };
+    const box = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' ? r : null };
+    const pn = document.getElementById('panel'), pr = pn && !pn.classList.contains('hide') && box(pn); a.panel = !!pr;
+    if (pr && pr.right > innerWidth - 12) a.r = Math.min(a.r, X0(pr.left - 8));
+    const br = document.getElementById('bar'), bb = br && !br.classList.contains('hide') && box(br); if (bb && bb.top > innerHeight / 2) a.b = Math.min(a.b, Y0(bb.top - 4));
+    for (const e of document.querySelectorAll('#hud>*,#sysbar>*,#petTools>*,#petBackMain,#toast>div,#portraitHint')) { const r = box(e); if (r && r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right) a.obs.push({ x: X0(r.left) - 6, y: Y0(r.top) - 4 / s, w: r.width / s + 12, h: r.height / s + 8 / s }) }
+    a.cssW = (a.r - a.l) * s; return SA0 = a;
+  }
+  const FF = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif', sideOf = {};
+  const over = (q, r) => Math.max(0, Math.min(q.x + q.w, r.x + r.w) - Math.max(q.x, r.x)) * Math.max(0, Math.min(q.y + q.h, r.y + r.h) - Math.max(q.y, r.y));
+  // 泡泡：先試頭上，放不下（貼到上緣、被資訊欄或別的泡泡擋住）就改到旁邊或腳下，尾巴跟著換邊
+  P.bubbleDraw = (ctx, txt, x, yTop, alpha, rects, name, an) => {
+    const S = sayArea(), T = P.sayTier(txt), z = 1 / Math.min(1.2, Math.max(0.26, S.s)), W = S.r - S.l, HH = S.b - S.t;
+    ctx.save(); ctx.globalAlpha = alpha; let fs = T.fs * z, em = T.em, ls, LH, w, h, pad, nh;
+    for (let k = 0; k < 14; k++) {
+      ctx.font = 'bold ' + fs.toFixed(1) + 'px ' + FF; pad = Math.round(fs * 0.62); LH = Math.round(fs * 1.32); nh = name ? Math.round(fs * 1.05) : 0;
+      ls = wrap(ctx, txt, Math.min(fs * em, W - pad * 2 - 4)); w = Math.max(...ls.map(l => ctx.measureText(l).width)) + pad * 2; h = ls.length * LH + pad * 1.3 + nh;
+      if (h <= HH * 0.5) break; if (em * fs < W - pad * 2 - 4) em *= 1.2; else fs *= 0.93;
+    }
+    if (name) { ctx.font = 'bold ' + (fs * 0.8).toFixed(1) + 'px ' + FF; w = Math.max(w, ctx.measureText(name).width + pad * 2) }
+    w = Math.ceil(w); h = Math.ceil(h);
+    const foot = an ? an.foot : yTop + 110, hw = an ? Math.min(an.w, 90) : 45, tl = 14, cx = v => Math.max(S.l, Math.min(S.r - w, v)), cy = v => Math.max(S.t, Math.min(S.b - h, v));
+    const mid = (yTop + foot) / 2, me = { x: x - hw * 0.7, y: yTop, w: hw * 1.4, h: foot - yTop };
+    const C0 = { up: { x: cx(x - w / 2), y: yTop - h - tl }, right: { x: x + hw + tl, y: cy(mid - h * 0.6) }, left: { x: x - hw - tl - w, y: cy(mid - h * 0.6) }, down: { x: cx(x - w / 2), y: foot + 30 } };
+    const cost = q => { let c = 0; for (const r of S.obs) c += over(q, r) * 4; for (const r of rects) c += over(q, { x: r.x - 5, y: r.y - 5, w: r.w + 10, h: r.h + 10 }) * 2; c += over(q, me);
+      c += (Math.max(0, S.t - q.y) + Math.max(0, q.y + h - S.b)) * w * 6 + (Math.max(0, S.l - q.x) + Math.max(0, q.x + w - S.r)) * h * 6; return c };
+    const id = an && an.key || name || '', order = ['up', 'right', 'left', 'down']; if (sideOf[id]) order.unshift(sideOf[id]);   // 走動時不要一直換邊
+    let sd = null, q = null, best = 1e18, bs = 1e18;
+    const mates = Object.values(anc).filter(a => fresh(a) && Math.abs(a.x - x) + Math.abs(a.foot - foot) > 3).map(a => ({ x: a.x - Math.min(a.w, 90) * 0.7, y: a.top, w: Math.min(a.w, 90) * 1.4, h: a.foot - a.top }));   // 盡量不蓋到別隻寵物
+    for (const k of order) { const t = { x: C0[k].x, y: C0[k].y, w, h }, c = cost(t), so = mates.reduce((n, r) => n + over(t, r), 0) - (sideOf[id] === k ? 5000 : 0); if (c < best - 0.5 || (Math.abs(c - best) <= 0.5 && so < bs)) { best = c; bs = so; sd = k; q = t } }
+    if (best > 0.5) {   // 四邊都擠：在看得到的範圍裡找離牠最近的空位
+      let bd = 1e18; for (let yy = S.t; yy <= S.b - h + 1; yy += 24) for (let xx = S.l; xx <= S.r - w + 1; xx += 32) { const t = { x: xx, y: yy, w, h }, c = cost(t), d = c * 50 + Math.hypot(xx + w / 2 - x, yy + h / 2 - mid); if (d < bd) { bd = d; q = t } }
+      q.x = cx(q.x); q.y = cy(q.y); sd = q.y + h <= yTop ? 'up' : q.y >= foot ? 'down' : q.x > x ? 'right' : 'left';
+    }
+    sideOf[id] = sd; const bx = Math.round(q.x), by = Math.round(q.y); rects.push({ x: bx, y: by, w, h });
+    P._lastBub = { txt, x: bx, y: by, w, h, side: sd, lines: ls.length, css: +(fs * S.s).toFixed(1), area: S, overlap: S.obs.reduce((n, r) => n + over(q, { x: r.x + 6, y: r.y + 6, w: r.w - 12, h: r.h - 12 }), 0) };
     A.pxBox(ctx, bx, by, w, h, { s: 2, st: [3, 1], edge: '#3b2418', fill: '#fffaf0', hi: '#ffffff', lo: '#eadcbf' });
-    // 尾巴：一階一階往下（像素階梯），指向角色
-    const tx = Math.max(bx + 14, Math.min(bx + w - 14, x)), ty = by + h - 2;
-    ctx.fillStyle = '#3b2418'; ctx.fillRect(tx - 7, ty, 14, 4); ctx.fillRect(tx - 5, ty + 4, 10, 4); ctx.fillRect(tx - 3, ty + 8, 6, 3);
-    ctx.fillStyle = '#fffaf0'; ctx.fillRect(tx - 5, ty - 2, 10, 4); ctx.fillStyle = '#eadcbf'; ctx.fillRect(tx - 3, ty + 2, 6, 4);
-    let yy = by + 22; if (name) { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#8a5a2a'; ctx.fillText(name, bx + 11, by + 18); yy += 16; ctx.font = 'bold 15px sans-serif' }
-    ctx.fillStyle = '#2a1a12'; ls.forEach((l, i) => ctx.fillText(l, bx + 11, yy + i * LH));
+    // 尾巴：一階一階（像素階梯），朝著角色那一邊
+    const tk = Math.max(1, fs / 17), px = (c, a, b, ww, hh) => { a = Math.round(a * tk); ww = Math.round(ww * tk); hh = Math.ceil(hh * tk); ctx.fillStyle = c; if (sd === 'up') ctx.fillRect(tx - ww / 2, by + h + a, ww, hh); else if (sd === 'down') ctx.fillRect(tx - ww / 2, by - a - hh, ww, hh); else if (sd === 'right') ctx.fillRect(bx - a - hh, ty - ww / 2, hh, ww); else ctx.fillRect(bx + w + a, ty - ww / 2, hh, ww) };
+    const tx = Math.round(Math.max(bx + 14, Math.min(bx + w - 14, x))), ty = Math.round(Math.max(by + 14, Math.min(by + h - 14, mid)));
+    px('#3b2418', -2, 0, 14, 4); px('#3b2418', 2, 0, 10, 4); px('#3b2418', 6, 0, 6, 4); px('#fffaf0', -4, 0, 10, 4); px('#fffaf0', 0, 0, 7, 3); px('#fffaf0', 3, 0, 3, 3);
+    let yy = by + pad * 0.62 + fs * 0.92; if (name) { ctx.fillStyle = '#8a5a2a'; ctx.fillText(name, bx + pad, by + pad * 0.62 + fs * 0.74); yy += nh; }
+    ctx.font = 'bold ' + fs.toFixed(1) + 'px ' + FF; ctx.fillStyle = '#2a1a12'; ls.forEach((l, i) => ctx.fillText(l, bx + pad, yy + i * LH));
     ctx.restore();
   };
+  // 寵物被打開的面板擋住（或面板整個蓋住院子）時：改用浮在最上層的對話框＋大頭照，一樣整句看得到
+  const domSay = document.createElement('div'); domSay.id = 'petSay'; domSay.className = 'hide'; document.body.appendChild(domSay);
+  { const st = document.createElement('style'); st.textContent = '#petSay{position:fixed;z-index:12;display:flex;gap:8px;align-items:center;box-sizing:border-box;pointer-events:none;background:#fffaf0;color:#2a1a12;border:3px solid #3b2418;border-radius:12px;box-shadow:inset 0 0 0 2px #fff,inset 0 -4px 0 2px #eadcbf,0 4px 12px rgba(0,0,0,.45);padding:7px 11px;overflow:visible;font-weight:700;line-height:1.32}#petSay .av{margin:0}#petSay .nm{font-size:12px;color:#8a5a2a;display:block}#petSay .tx{overflow-wrap:anywhere}'; document.head.appendChild(st) }
+  let dsSig = '';
+  function domShow(b, al) {
+    if (!b) { if (dsSig) { dsSig = ''; domSay.className = 'hide' } return }
+    const S = sayArea(), c = P.cv.getBoundingClientRect(), pn = document.getElementById('panel').getBoundingClientRect(), room = pn.left, wide = room >= 236, bar = document.getElementById('bar').getBoundingClientRect();
+    const bt = bar.height && bar.top > innerHeight / 2 ? bar.top : innerHeight, L = 8, Wd = (wide ? room : innerWidth) - 16, T = P.sayTier(b.txt), sig = [b.key, b.txt, Wd, bt].join('|');
+    if (sig !== dsSig) { dsSig = sig; domSay.className = ''; domSay.innerHTML = (b.who ? UI.av(b.who, 40) : UI.npc(b.name)) + '<div><span class="nm"></span><span class="tx"></span></div>'; domSay.querySelector('.nm').textContent = b.name; const tx = domSay.querySelector('.tx'); tx.textContent = b.txt; tx.style.fontSize = T.fs + 'px';
+      domSay.style.maxWidth = Wd + 'px'; domSay.style.width = 'max-content'; domSay.style.left = L + 'px'; domSay.style.bottom = Math.round(innerHeight - bt + 8) + 'px' }
+    domSay.style.opacity = Math.max(0, al);
+  }
+  // 面板裡的角色台詞（櫃檯、委託、鎮上、農場…）也用同一套字級
+  { const pn = document.getElementById('panel'), fit = () => { for (const e of pn.querySelectorAll('.bubble,.card.row2>.grow')) { const t = e.textContent.trim(); if (e.querySelector('button,h3,.barv,ul') || !(e.classList.contains('bubble') || /：?「[\s\S]+」$/.test(t))) continue; const m = t.match(/「([\s\S]+)」/); e.style.fontSize = P.sayTier(m ? m[1] : t).fs + 'px'; e.style.overflow = 'visible' } };
+    if (pn && typeof MutationObserver !== 'undefined') new MutationObserver(fit).observe(pn, { childList: true, subtree: true }) }
   function cameo(ctx, name, x, foot, alpha) {
     const look = NPC[name] || NPC.蜜糖媽媽; ctx.save(); ctx.globalAlpha = alpha;
     A.pxBox(ctx, x - 40, foot - 84, 80, 84, { s: 2, st: [3, 1], edge: '#1A1016', fill: 'rgba(40,26,34,.88)', hi: 'rgba(255,255,255,.12)', lo: 'rgba(0,0,0,.25)' });
@@ -253,11 +308,15 @@
   P.overlay = (ctx) => {
     frameN++; const t = performance.now() / 1000, rects = []; let k = 0;
     for (let i = speech.length - 1; i >= 0; i--) if (speech[i].until < t) speech.splice(i, 1);
+    let dom = null, dal = 0; const S = speech.length ? sayArea() : null;
     for (const b of speech) {
       const a = anchorOf(b, k); if (!a) continue; const life = b.until - t, al = Math.min(1, (t - b.t0) / 0.18, life / 0.6);
+      // 面板打開時，被面板擋住或左邊空間太窄 → 用最上層對話框（同時有好幾句就顯示最新那句）
+      if (S.panel && (a.x > S.r - 20 || S.cssW < 236)) { if (!dom || b.t0 >= dom.t0) { dom = b; dal = al } continue }
       if (a.cameo) { cameo(ctx, b.name, a.x, a.foot, al); k++ }
-      P.bubbleDraw(ctx, b.txt, a.x, a.top, Math.max(0, al), rects, b.who ? null : b.name);
+      P.bubbleDraw(ctx, b.txt, a.x, a.top, Math.max(0, al), rects, b.who ? null : b.name, { foot: a.foot, w: a.w, key: b.key });
     }
+    domShow(dom, dal);
     if (P.p51Front) P.p51Front(ctx);
   };
   // 舊的「名字：「台詞」」toast → 有角色名字的變泡泡，其他（系統訊息）照舊

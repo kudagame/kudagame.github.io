@@ -929,7 +929,7 @@
       const show = (!ST.on || isPortraitDeck()) && ANN.bubbleText && now < ANN.bubbleUntil && typeof mode !== 'undefined' && mode === 'play' && !(typeof UI !== 'undefined' && UI && UI.kind) && !PET_UI.popOpen;
       if (show) {
         const bt = ANN.bubbleHtml || annEsc(ANN.bubbleText);
-        if (miniBub.__html !== bt) { miniBub.innerHTML = bt; miniBub.__html = bt; }
+        if (miniBub.__html !== bt) { miniBub.innerHTML = bt; miniBub.__html = bt; const al = annLen(bt); for (const k of ['al1', 'al2', 'al3', 'al4']) miniBub.classList.toggle(k, k === al); }
         const cv = document.getElementById('c');
         const r = cv && cv.getBoundingClientRect();
         if (r && r.width) {
@@ -946,6 +946,8 @@
   // ---------- 畫面 ----------
   function annEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function annTime(ts) { const d = new Date(ts || Date.now()), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  // 對話字數分級：18 字以內大字、19～38 中字、39～65 稍小、超過 65 再小一點 → 整句一眼看完，不用捲
+  function annLen(t) { const n = [...String(t || '').replace(/<[^>]*>/g, '')].length; return n <= 18 ? 'al1' : n <= 38 ? 'al2' : n <= 65 ? 'al3' : 'al4'; }
   function renderPetHtml() {
     const cur = ANN.cur;
     const hist = ANN.hist.slice(cur ? 1 : 0, 12);
@@ -954,7 +956,7 @@
     return '<div class="ann-wrap">' +
       '<div class="ann-top"><div class="ann-avatar"><canvas width="96" height="96"></canvas></div>' +
       '<div class="ann-main"><div class="ann-name">🎙️ ' + annEsc(petNameText()) + '・夥伴聊天</div>' +
-      '<div class="ann-bub">' + (cur ? '<span class="ann-tag t-' + cur.cat + '">' + annEsc(cur.tag) + '</span>' + annEsc(cur.text) : '嗨！點一下我（寵物頭像）就會跟你說一句話～') + '</div>' +
+      '<div class="ann-bub ' + annLen(cur ? cur.text : '嗨！點一下我（寵物頭像）就會跟你說一句話～') + '">' + (cur ? '<span class="ann-tag t-' + cur.cat + '">' + annEsc(cur.tag) + '</span>' + annEsc(cur.text) : '嗨！點一下我（寵物頭像）就會跟你說一句話～') + '</div>' +
       '<div class="ann-acts"><button class="nds-btn" data-ann-tap="1">🐾 點寵物說話</button></div></div></div>' +
       '<div class="ann-hist-h">近期播報紀錄</div><div class="ann-hist">' + histHtml + '</div></div>';
   }
@@ -1254,6 +1256,21 @@
     '#nds-console.deck-mode.hh-fn #nds-lcd .ann-avatar canvas{width:36px!important;height:36px!important}',
     '#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub{font-size:13px!important;line-height:1.35!important;padding:4px 7px!important}',
     '#nds-console.deck-mode.hh-fn #nds-lcd .ann-name{font-size:12px!important}',
+    /* 寵物說的話：依字數分級字體；整句放在頭像旁或獨佔一列，歷史紀錄排在下面 */
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub.al1{font-size:18px!important}#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub.al2{font-size:15.5px!important}#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub.al3{font-size:14px!important}#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub.al4{font-size:12.5px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-wrap{display:flex!important;flex-direction:column;gap:4px;height:auto!important;flex:none}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-top{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;column-gap:7px;row-gap:3px;align-items:center;align-self:stretch}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-main{display:contents!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-avatar{grid-column:1;grid-row:1 / 3;align-self:start}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-name{grid-column:2;grid-row:1;display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-acts{grid-column:3;grid-row:1}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-acts .nds-btn{white-space:nowrap;padding:3px 7px!important;font-size:12px!important}',
+    '#nds-console.deck-mode.hh-fn #nds-lcd .ann-bub{grid-column:2 / 4;grid-row:2;min-height:0!important}',
+    '#nds-console.deck-mode.hh-fn.hh-narrow #nds-lcd .ann-avatar{grid-row:1;width:32px!important;height:32px!important}#nds-console.deck-mode.hh-fn.hh-narrow #nds-lcd .ann-avatar canvas{width:28px!important;height:28px!important}',
+    '#nds-console.deck-mode.hh-fn.hh-narrow #nds-lcd .ann-bub{grid-column:1 / 4}',
+    '#nds-console.deck-mode.hh-fn.hh-short #nds-lcd .ann-hist-h,#nds-console.deck-mode.hh-fn.hh-short #nds-lcd .ann-hist{display:none!important}',
+    '#nds-console.deck-mode.hh-fn:not(.hh-short) #nds-lcd .ann-hist-h{display:block!important;border-left:0!important;padding:3px 0 0!important;border-top:1px solid rgba(214,172,84,.3)!important}',
+    '#nds-console.deck-mode.hh-fn:not(.hh-short) #nds-lcd .ann-hist{display:flex!important;flex:none;overflow:visible!important;border-left:0!important;padding-left:0!important}',
     '#nds-console.deck-mode.hh-fn #nds-lcd .nds-kpi{white-space:nowrap;min-width:0}',
     '#nds-console.deck-mode.hh-fn #nds-lcd .nds-log-top{flex-wrap:wrap}',
     'html.nds-deck-on #mob{z-index:27!important}',
@@ -1271,6 +1288,10 @@
     '.nds-deck-btn.locked{opacity:.6;filter:saturate(.45)}',
     '.nds-deck-btn:active{transform:translateY(1px)}',
     '.nds-deck-btn.off{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.28)}',
+    /* 上螢幕寵物泡泡、寵物大面板：同一套字數分級 */
+    '#nds-ann-bubble.al1,#nds-ann-bubble.tap.al1{font-size:17px}#nds-ann-bubble.al2,#nds-ann-bubble.tap.al2{font-size:15px}#nds-ann-bubble.al3,#nds-ann-bubble.tap.al3{font-size:14px;max-width:min(340px,84vw)}#nds-ann-bubble.al4,#nds-ann-bubble.tap.al4{font-size:12.5px;max-width:min(380px,88vw)}',
+    '#nds-upper .petup .ann-bub.al1{font-size:20px}#nds-upper .petup .ann-bub.al2{font-size:17px}#nds-upper .petup .ann-bub.al3{font-size:15.5px}#nds-upper .petup .ann-bub.al4{font-size:14px}',
+    '#nds-pet-pop .ann-bub.al1{font-size:18px}#nds-pet-pop .ann-bub.al2{font-size:15.5px}#nds-pet-pop .ann-bub.al3{font-size:14px}#nds-pet-pop .ann-bub.al4{font-size:13px}',
     '#nds-upper{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;box-sizing:border-box;background:linear-gradient(#1d130c,#0e0907);color:#f4e6c8;font-family:NSans,sans-serif;font-size:15px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}',
     '#nds-upper.open{display:flex}',
     '.nds-up-hdr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:2px solid rgba(214,172,84,.55);background:rgba(0,0,0,.35)}',
@@ -2894,6 +2915,7 @@
       renderAll(true);
       renderDeck(true);
       hhPlace(true);
+      if (!HH.zone) openUpper(id); // 空位真的放不下時改開大字面板，不會點了沒反應
       return;
     }
     if (id === 'off') { closeUpperModal(); setNdsOn(false); return; }
@@ -3085,7 +3107,11 @@
         zone = { l: cr.left + pl, t: deckBot + 8, r: cr.right - pr, b: top - 10 };
       } else {
         // 寬螢幕觸控：功能區放在左搖桿與右側技能鍵之間
+        // 兩種分法取寬敞的：全寬放在所有按鍵上方（上下分開），或夾在十字鍵與戰鬥鍵中間（左右分開）；兩種都不會壓到按鍵
         const mid = innerWidth / 2;
+        let topAll = Infinity;
+        for (const b of btns) if (b.b > deckBot) topAll = Math.min(topAll, b.t);
+        const full = { l: cr.left + pl, t: deckBot + 8, r: cr.right - pr, b: Math.min(topAll - 10, cr.bottom - pb - 4) };
         let leftEdge = cr.left + pl, rightEdge = cr.right - pr;
         for (const b of btns) {
           if (b.id === 'joy' || (b.l + b.r) / 2 < mid * 0.62) leftEdge = Math.max(leftEdge, b.r);
@@ -3097,19 +3123,22 @@
           const cx = (b.l + b.r) / 2;
           if (cx >= zl - 30 && cx <= zr + 30 && b.t < bottom && b.b > deckBot) bottom = Math.min(bottom, b.t - 8);
         }
-        zone = { l: zl, t: deckBot + 8, r: zr, b: bottom };
+        zone = full.b - full.t >= 80 ? full : { l: zl, t: deckBot + 8, r: zr, b: bottom };
       }
       // SELECT/START 膠囊在底邊中央：功能區底邊要在它們上方
       for (const id of ['rec', 'pause']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (e && e.classList.contains('hh-pill') && e.style.display !== 'none') { const pr = e.getBoundingClientRect(); if (pr.height && pr.right > zone.l && pr.left < zone.r) zone.b = Math.min(zone.b, pr.top - 6); } } catch (e) { } }
+      // 右側音量滾輪：功能區右緣讓開，不蓋到文字
+      try { const e = document.querySelector('#mob [data-id=mute]'); if (e && e.style.display !== 'none') { const q = e.getBoundingClientRect(); if (q.width && q.left - 4 < zone.r && q.right > zone.l && q.top < zone.b && q.bottom > zone.t) zone.r = q.left - 4; } } catch (e) { }
       if (zone.b - zone.t < 70 || zone.r - zone.l < 120) zone = null;
     }
     if (zone && row) {
-      row.style.left = (zone.l - cr.left) + 'px';
-      row.style.top = (zone.t - cr.top) + 'px';
+      row.style.left = (zone.l - cr.left - con.clientLeft) + 'px';
+      row.style.top = (zone.t - cr.top - con.clientTop) + 'px';
       row.style.width = (zone.r - zone.l) + 'px';
       row.style.height = (zone.b - zone.t) + 'px';
       row.style.right = 'auto'; row.style.bottom = 'auto';
       con.classList.toggle('hh-narrow', zone.r - zone.l < 400);
+      con.classList.toggle('hh-short', zone.b - zone.t < 175 && zone.r - zone.l < 400);
     } else if (show) {
       con.classList.remove('hh-fn');
     }
@@ -3475,10 +3504,10 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds11';
+  const APP_VER = 'w4-20261223-nds12';
   window.__APP_VER = APP_VER;
-  window.__APP_VER_LABEL = 'v1223-nds11';
-  const APP_VER_LABEL = 'v1223-nds11';
+  window.__APP_VER_LABEL = 'v1223-nds12';
+  const APP_VER_LABEL = 'v1223-nds12';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;

@@ -163,10 +163,10 @@ st.textContent+=`#mobc{position:absolute;left:0;top:0;pointer-events:none;displa
 #mob.play #mobc,#mob.play .mj{display:block}`;
 // 每個英雄的配置：大攻擊鍵＋內圈 4 顆（180°→264°，左→上）＋外圈（角度、種類）＋小按鈕
 const PDEF={
- kudas:{atk:'atkK',r1:['jump','stabK','swordK'],r2:[['chgK',178],['stpK',204],['sumK',236,'sum']],small:['use','untf']},
- bard:{atk:'atkB',r1:['dodgeB','triB','melB'],r2:[['jump',175],['slideB',199],['kneelB',223],['ultB',249,'ult'],['sumB',277,'sum']],small:['emoteB','use','untf']},
- archer:{atk:'atkA',r1:['rollA','wingA','fireA'],r2:[['rainA',176],['flipA',200],['snipeA',226,'ult'],['ultA',254,'ult'],['sumA',280,'sum']],small:['jump','use']},
- heal:{atk:'atkH',r1:['dashH','linkH','phH'],r2:[['puH',176],['prH',200],['glH',226,'ult'],['ultH',254,'ult'],['sumH',280,'sum']],small:['jump','use']}};
+ kudas:{atk:'atkK',r1:['jump','stabK','swordK'],r2:[['chgK',178],['stpK',204],['sumK',236,'sum']],small:[]},
+ bard:{atk:'atkB',r1:['dodgeB','triB','melB'],r2:[['jump',175],['slideB',199],['kneelB',223],['ultB',249,'ult'],['sumB',277,'sum']],small:[]},
+ archer:{atk:'atkA',r1:['rollA','wingA','fireA'],r2:[['rainA',176],['flipA',200],['snipeA',226,'ult'],['ultA',254,'ult'],['sumA',280,'sum']],small:['jump']},
+ heal:{atk:'atkH',r1:['dashH','linkH','phH'],r2:[['puH',176],['prH',200],['glH',226,'ult'],['ultH',254,'ult'],['sumH',280,'sum']],small:['jump']}};
 const TOPI=['pause','bagO','charO','rec','mute'];
 const LBL={atkK:'連斬',atkB:'連擊',jump:'跳躍',stabK:'刺擊',swordK:'大劍',chgK:'肩撞',stpK:'踱地',sumK:'召喚',triB:'三連音',melB:'旋律',dodgeB:'後跳',ultB:'大招',slideB:'滑行',kneelB:'跪彈',sumB:'召喚',emoteB:'演奏',atkA:'射擊',wingA:'翼矛',fireA:'烈焰',rainA:'箭雨',flipA:'扇射',rollA:'翻滾',snipeA:'狙擊',ultA:'絕招',sumA:'援助',atkH:'普攻',linkH:'連結',phH:'幻痛',puH:'脈動',prH:'防護',dashH:'衝刺',glH:'輝光',ultH:'絕招',sumH:'援助',use:'互動',untf:'解變身'};
 const SUBL={chgK:'→→',stpK:'↓↓',slideB:'→→',kneelB:'↓↓',sumK:'詩人',sumB:'苦達',rainA:'↓K',flipA:'↓L',snipeA:'K+L',ultA:'J+K',puH:'↓K',prH:'↓L',glH:'K+L',ultH:'J+K'};
@@ -244,6 +244,7 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
       for(let i=0;i<sk.length;i++)for(let j=i+1;j<sk.length;j++){const a=sk[i],b=sk[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+4;if(d<need){if(d<0.01){dx=1;dy=0;d=1}const p=(need-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;moved=true}}
       for(const q of sk){if(q.x+q.r>cR)q.x=cR-q.r;if(cT>0&&q.y-q.r<cT+2)q.y=cT+2+q.r;if(q.x<vw*0.4+q.r)q.x=vw*0.4+q.r}
       if(!moved)break}}}}catch(e){}
+  try{if(hhOn()&&root.classList.contains('play')&&(!isPortraitHH()||D.small.includes('jump')))hhWide(D,ov)}catch(e){}// 直式手機：弓手／夾夾的跳躍原本孤伶伶放在十字鍵上方，也收進右手的按鍵區
   try{if(hhOn()){for(const b of PL.B)if(b.kind==='icon'&&(b.id==='rec'||b.id==='mute'))b.vis=false;hhUtils(true)}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill');EL.pause.classList.remove('hh-pill','pz-on');EL.mute.classList.remove('hh-vol','voff');if(root.classList.contains('play')){EL.rec.style.display='none';EL.mute.style.display='none';EL.pause.style.display='none'}}}catch(e){}
   joyPaint();hudDirty=true}
 function ring(c,x,y,r,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
@@ -472,7 +473,8 @@ function drawGBCross(g,cx,cy,R){g.save();g.translate(cx,cy);
 const PADCV=document.createElement('canvas');PADCV.className='gbcross';PADCV.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';PAD.el.appendChild(PADCV);
 function padCrossPaint(){const P=PAD.el.offsetWidth||0;if(!P)return;const d=Math.min(devicePixelRatio||1,2),pad=6;PADCV.width=Math.round((P+pad*2)*d);PADCV.height=Math.round((P+pad*2)*d);PADCV.style.cssText=`position:absolute;left:${-pad}px;top:${-pad}px;width:${P+pad*2}px;height:${P+pad*2}px;pointer-events:none`;const g=PADCV.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,P+pad*2,P+pad*2);if(hhOn())drawGBCross(g,P/2+pad,P/2+pad,P/2+pad-1)}
 function joyPaint(){const a=opA(),on=JOY.id!==null;const hh=hhOn();JB.style.opacity=hh?(on?1:0.96):(on?Math.min(1,a+0.15):a*0.55);JK.style.opacity=hh?(on?0.9:0):(on?1:a*0.7);
-  JB.style.transform=`translate3d(${PL.jx-PL.bw/2}px,${PL.jy-PL.bw/2}px,0)`;const kx=on?JOY.kx:PL.jx,ky=on?JOY.ky:PL.jy;JK.style.transform=`translate3d(${kx-PL.kw/2}px,${ky-PL.kw/2}px,0)`}
+  JB.style.filter=hh&&on?'brightness(1.28)':'';const bx=hh?PL.rx:PL.jx,by=hh?PL.ry:PL.jy;// 掌機面板：十字鍵畫面固定不跟著手指跑，才不會壓到中間的功能文字
+  JB.style.transform=`translate3d(${bx-PL.bw/2}px,${by-PL.bw/2}px,0)`;const kx=on?JOY.kx:PL.jx,ky=on?JOY.ky:PL.jy;JK.style.transform=`translate3d(${kx-PL.kw/2}px,${ky-PL.kw/2}px,0)`}
 function joySet(h,v){if(JOY.h!==h){if(JOY.h)kUp('joy',JOY.h);if(h)kDown('joy',h);JOY.h=h}if(JOY.v!==v){if(JOY.v)kUp('joy',JOY.v);if(v)kDown('joy',v);JOY.v=v}}
 function joyMove(x,y){const R=PL.Rj;let dx=x-PL.jx,dy=y-PL.jy,dd=Math.hypot(dx,dy);
   if(dd>R*1.15){const k=(dd-R*1.15)/dd;PL.jx+=dx*k;PL.jy+=dy*k;dx=x-PL.jx;dy=y-PL.jy;dd=Math.hypot(dx,dy)}// 手指拉太遠時底座跟著走
@@ -481,7 +483,9 @@ function joyMove(x,y){const R=PL.Rj;let dx=x-PL.jx,dy=y-PL.jy,dd=Math.hypot(dx,d
     if(Math.abs(a)<3*s+hy*(JOY.h==='ArrowRight'?1:-1))h='ArrowRight';else if(Math.abs(a)>5*s-hy*(JOY.h==='ArrowLeft'?1:-1))h='ArrowLeft';
     if(a>s-hy*(JOY.v==='ArrowDown'?1:-1)&&a<7*s+hy*(JOY.v==='ArrowDown'?1:-1))v='ArrowDown';else if(a<-s+hy*(JOY.v==='ArrowUp'?1:-1)&&a>-7*s-hy*(JOY.v==='ArrowUp'?1:-1))v='ArrowUp'}
   joySet(h,v);joyPaint()}
-function joyStart(id,x,y){JOY.id=id;const R=PL.Rj,m=8;PL.jx=Math.max(SA.l+R+m,Math.min(L.vw*0.5,x));PL.jy=Math.max(PL.zy+R,Math.min(L.vh-SA.b-R-m,y));JOY.kx=PL.jx;JOY.ky=PL.jy;joyMove(x,y)}
+function joyStart(id,x,y){JOY.id=id;const R=PL.Rj,m=8;
+  if(hhOn()&&Math.hypot(x-PL.rx,y-PL.ry)<=R*1.12){PL.jx=PL.rx;PL.jy=PL.ry;joyMove(x,y);return}// 直接按在十字鍵上：以十字鍵中心判斷方向
+  PL.jx=Math.max(SA.l+R+m,Math.min(L.vw*0.5,x));PL.jy=Math.max(PL.zy+R,Math.min(L.vh-SA.b-R-m,y));JOY.kx=PL.jx;JOY.ky=PL.jy;joyMove(x,y)}
 function joyEnd(){JOY.id=null;joySet(null,null);if(PL){PL.jx=PL.rx;PL.jy=PL.ry;joyPaint()}}
 function hudReleaseAll(){for(const [id,p] of PT){if(p.b)bUp(p.b)}PT.clear();PRESS.clear();if(JOY.id!==null)joyEnd();BUF=null}
 function hudOff(){hudReleaseAll()}
@@ -514,7 +518,9 @@ addEventListener('contextmenu',ev=>ev.preventDefault(),opt);
 // 觸控版提示列：不顯示鍵盤按鍵
 {const KH='方向鍵/WASD 移動　J 攻擊　K 心臟刺擊　L 大劍術　Space 跳躍　V 召喚詩人　E 互動　I 背包（暫停）　Esc 暫停';
  const TK='左半邊拖曳移動　連斬　刺擊／大劍　連點兩下方向＝肩撞／踱地　召喚詩人（食物 3/3）　上方暫停鈕',TB='左半邊拖曳移動　連擊　三連音／旋律　後跳　大招（節奏滿）　滑行／跪彈　召喚苦達　演奏',TA='左半邊拖曳移動　射擊（按住蓄力）　翼矛／烈焰箭　箭雨／扇射　翻滾　狙擊（集中 5）　絕招（龍矢滿）　援助',TH='左半邊拖曳移動　普攻　生命連結／幻痛　生命脈動／防護　衝刺　召喚輝光　天使之翼（量表滿）　援助';
- const oT=window.T;window.T=function(s,...r){if(s===KH&&IM==='touch')s=hero()==='bard'?TB:hero()==='archer'?TA:hero()==='heal'?TH:TK;return oT.call(this,s,...r)}}
+ const oT=window.T;window.T=function(s,...r){if(IM==='touch'&&typeof s==='string'){if(s===KH&&UB.use.info)return;// 互動鍵出現時，讓出底邊位置
+   if(s.length<60&&s.includes('E'))s=s.replace(/^E　/,'').replace(/按 E(（或 ↑）)?/,'按「互動」').replace(/^E \/ ↑$/,'按「互動」前往')}
+  if(s===KH&&IM==='touch')s=hero()==='bard'?TB:hero()==='archer'?TA:hero()==='heal'?TH:TK;return oT.call(this,s,...r)}}
 
 
 // ---------- T-122：掌機面板的 SELECT／START（錄影／靜音）小膠囊鍵，放在下半部底邊中央，不跟分頁列或按鍵重疊 ----------
@@ -527,7 +533,9 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
   if(play&&PL){const jl=PL.rx+PL.Rj;let rl=vw;for(const b of PL.B){if(b.vis&&b.kind!=='icon'&&b.x>vw*0.4)rl=Math.min(rl,b.x-b.r)}if(rl>jl+2*w+3*gap)cx=(jl+rl)/2}
   else{const P=L.pad||0;const jl=(L.px||0)+P/2;const rl=(L.ax||vw)-3*(L.u+6);if(rl>jl+2*w+3*gap)cx=(jl+rl)/2}
   let y=Math.min(vh-h-8,cb+6);
-  if(play&&root.classList.contains('play'))y=Math.min(y,vh-h-34); // T-122b：寬螢幕遊戲中膠囊也放在外框底邊上方
+  if(play&&root.classList.contains('play'))y=Math.min(y,vh-h-34);
+  if(play&&PL&&PL.wide){let bt=0;for(const b of PL.B)if(b.vis!==false&&b.kind!=='icon')bt=Math.max(bt,b.y+b.r);y=Math.max(y,Math.min(vh-h-14,bt+w*0.22+4))} // 斜放的膠囊整顆落在戰鬥鍵下方
+  // T-122b：寬螢幕遊戲中膠囊也放在外框底邊上方
   if(!play&&!isPortraitHH()){ // T-122c：寬螢幕（摺疊展開）選單：錄影／靜音改放底邊中央，遠離左方向盤的圓盤與觸控範圍
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
     const P=L.pad||0;const jl=(L.px||0)+P/2;let rl=(L.ax||vw)-3*(L.u+6);
@@ -540,7 +548,7 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
   if(isPortraitHH()){
     // 直式：兩顆小膠囊橫排放在底邊中央（按鍵區已整體上移 26px 讓出位置）
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
-    const pw=Math.min(w,58);let yy=vh-h-(play?20:9),cx2=vw/2; // T-122b：膠囊放在外框底邊木框上方
+    const pw=Math.min(w,58);let yy=vh-h-(play?14:9),cx2=vw/2; // T-122b：膠囊放在外框底邊木框上方
     if(!play){ // T-122d 直式選單：不再放在左方向盤上方（太靠近方向盤），改放方向盤與右側 切換／J 之間的空位
       let pr=null;try{pr=PAD.el.getBoundingClientRect()}catch(e){}
       const padR=pr&&pr.width>0?pr.right:(L.px||0)+(L.pad||0)/2;
@@ -647,6 +655,56 @@ function hhArrange(){if(!PL)return;const sm=PL.B.filter(b=>b.kind==='small');if(
   // 直式：功能區佔滿寬度，小鍵改放搖桿右側、左下技能鍵左側的空位
   sm.forEach((b,k)=>{b.x=PL.rx+(k-(sm.length-1)/2)*(b.r*2+6);b.y=joyTop-5-b.r;if(ct&&b.y-b.r<ct)b.y=ct+b.r});}
 
+// 寬螢幕（摺疊機展開、平板）下螢幕分區：按鍵收成整齊的 2 列或 3 列，把空間讓給功能分頁
+//  - 高度夠：功能內容在上、十字鍵與戰鬥鍵在下（上下分開）
+//  - 高度不夠：十字鍵在左、功能內容在中、戰鬥鍵在右（左右分開）
+// 玩家自己拖過位置的按鍵不動；功能區範圍由 _nds.js 依實際按鍵位置計算
+function hhWide(D,ov){const cs=getComputedStyle(document.documentElement),v=n=>parseFloat(cs.getPropertyValue(n))||0,vw=L.vw,vh=L.vh;
+  const port=isPortraitHH(),T=v('--gb-ctrl-top'),Bm=port?Math.min(v('--gb-ctrl-bot')||vh,vh-48):v('--gb-ctrl-bot')||vh-40;if(!T||Bm-T<90)return;const H=Bm-T;
+  const k=Math.round(Math.min(44,vw*0.055)),xl=Math.max(SA.l+10,v('--gb-ctrl-left')-k),xr=port?v('--gb-ctrl-right')||vw-20:Math.min(vw-SA.r-58,(v('--gb-ctrl-right')||vw)+k);// 右邊留給音量滾輪
+  const A=PL.B.find(b=>b.id===D.atk),ids=['jump',...D.r1,...D.r2.map(a=>a[0])].filter((id,i,a)=>a.indexOf(id)===i);
+  const sk=ids.map(id=>PL.B.find(b=>b.id===id)).filter(Boolean),gap=port?6:8,szk=SZK[UIO.sz];
+  let rows=2,r=Math.min(32,Math.max(24,vw*0.0365*szk)),h=rows*2*r+gap;const stack=!port&&H-h-16>=92;
+  if(port){rows=3;const c3=Math.ceil(sk.length/3);r=Math.max(15,Math.min(20,(xr-(PL.rx+PL.Rj+10)-(c3+1)*gap)/(2*c3+4)));h=rows*2*r+(rows-1)*gap}
+  else if(!stack){rows=3;r=Math.min(30,Math.max(22,vw*0.034*szk),(H-2*gap-4)/6);h=rows*2*r+(rows-1)*gap}
+  const cols=Math.ceil(sk.length/rows),Ra=Math.min(h/2,r*(port?1.8:1.95)),setR=(b,q)=>{b.r=q;b.w=b.h=2*q},own=b=>ov[b.id]&&ov[b.id].x!=null;
+  const cy=Bm-h/2-2,ax=xr-Ra;if(A&&!own(A)){setR(A,Ra);A.x=ax;A.y=cy}
+  sk.forEach((b,i)=>{if(own(b))return;setR(b,r);if(b.kind==='small')b.kind='sk';const c=Math.floor(i/rows),q=i%rows;b.x=ax-Ra-gap-r-c*(2*r+gap);b.y=cy+h/2-r-q*(2*r+gap)});
+  if(!port&&!(ov.joy&&ov.joy.x!=null)){const R2=Math.min(PL.Rj,h/2,Math.max(54,vw*0.088)),f=R2/PL.Rj;PL.Rj=R2;PL.bw*=f;JB.style.width=JB.style.height=PL.bw+'px';PL.jx=PL.rx=xl+R2;PL.jy=PL.ry=cy}
+  PL.wide={rows,cols,stack}}
+
+// ---------- 不是隨時要按的鍵（互動、演奏、解變身）：放在上螢幕底邊，下螢幕只留移動與戰鬥鍵 ----------
+// 互動鍵只在走近可互動的東西時出現：女神像、貓商人、搗蛋鬼、礦坑口、下一區傳送點；旅店則顯示目前站的位置（任務板、旅店小舖、蜜糖之家…）
+st.textContent+=`
+#mob .b.ub{z-index:8;display:none;flex-direction:row;align-items:center;gap:4px;padding:0 7px 0 6px!important;border:1px solid rgba(222,182,106,.85)!important;border-radius:5px;white-space:nowrap;color:#ffd97d;background:linear-gradient(180deg,rgba(44,30,16,.90),rgba(20,13,7,.92))!important;box-shadow:inset 0 1px 0 rgba(255,232,176,.25),inset 0 -1px 0 rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55);text-shadow:0 1px 0 rgba(0,0,0,.8);touch-action:none}
+#mob .b.ub::after{content:"";position:absolute;inset:-6px}
+#mob .b.ub::before{content:"";flex:none;width:4px;height:4px;transform:rotate(45deg);background:#f6c453;box-shadow:0 0 3px rgba(246,196,83,.8)}
+#mob .b.ub>span{color:#ffd97d;letter-spacing:.5px}
+#mob .b.ub small{margin:0;font-size:1em;font-weight:normal;opacity:1;color:#f5ebd6;border-left:1px solid rgba(222,182,106,.4);padding-left:4px}
+#mob .b.ub.emo{border-color:rgba(110,196,170,.8)!important}#mob .b.ub.emo::before{background:#5fd3ad;box-shadow:0 0 3px rgba(95,211,173,.8)}#mob .b.ub.emo>span{color:#8fe0c4}
+#mob .b.ub.untf{border-color:rgba(206,120,120,.8)!important}#mob .b.ub.untf::before{background:#e07a7a;box-shadow:0 0 3px rgba(224,122,122,.8)}#mob .b.ub.untf>span{color:#f0a8a8}
+#mob .b.ub.dn{filter:brightness(1.35);transform:translateY(1px)}
+`;
+const UB={};for(const id of ['use','emo','untf']){const e=document.createElement('div');e.className='b ub '+id;e.dataset.ub=id;e.innerHTML='<span></span><small></small>';root.appendChild(e);const u=UB[id]={e,info:null,w:0,sig:''};let pid=null,key=null;
+  e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(pid!==null||!u.info)return;pid=ev.pointerId;key=u.info.k;try{e.setPointerCapture(pid)}catch(_){}e.classList.add('dn');buzz();kDown('ub:'+id,key)});
+  const up=ev=>{if(ev.pointerId!==pid)return;ev.preventDefault();pid=null;const kk=key;e.classList.remove('dn');setTimeout(()=>kUp('ub:'+id,kk),50)};for(const t of ['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,up)}
+function useInfo(c){try{
+  if(c==='map'){const s=G('SPOTS')[G('INN').spot];return s?{k:'Enter',t:'互動',s:s.n}:null}
+  if(c!=='play')return null;const s=G('S0');if(!s||!s.P||s.P.dead||s.trans||s.ritual)return null;
+  const a=window.__stand?window.__stand.cands():[];if(a.length){const n=a[0].k;return {k:'KeyE',t:'互動',s:n==='statue'?'女神像祈禱':n==='cave'?'進入礦坑':s.npc&&s.npc.k==='cat'?'貓商人':'搗蛋鬼'}}
+  if(s.stage==='ms1'&&s.msDoor)return {k:'KeyE',t:'互動',s:'前往下一區'}}catch(e){}return null}
+function ubSync(c){const S=G('SAVE'),on=IM==='touch'&&!ED&&L.vw&&L.gw,play=on&&c==='play';
+  UB.use.info=on?useInfo(c):null;UB.emo.info=play&&hero()==='bard'?{k:'KeyH',t:'演奏',s:''}:null;UB.untf.info=play&&S&&S.tf?{k:'KeyT',t:'解變身',s:''}:null;
+  const map=c==='map',side=L.mode==='side',h=on?(L.gh<300?19:Math.round(Math.max(20,Math.min(22,L.gh*0.05)))):0,fs=on?(L.gh<300?10:Math.max(10.5,Math.min(11,L.gh*0.026))):0;// 迷你 RPG 小標籤，大小接近底邊的「暫停」膠囊
+  const sm=false;// 直式手機也用單行橫向膠囊
+  // 上螢幕底邊的黑色長條（遊戲畫面 y 622～720）；旅店底邊是說明列，放在說明列上方
+  const bot=on?L.gy+L.gh*(map?0.9:0.986)-(map?5:0):0;let ax=on?L.gx+L.gw*0.87:0;
+  for(const id in UB){const u=UB[id],e=u.e,i=u.info;if(!i){if(u.sig){u.sig='';e.style.display='none'}continue}
+    const sig=[i.t,i.s,L.vw,L.vh,L.gw,L.gx,h,side,map,id==='use'?0:Math.round(ax)].join('|');
+    if(sig!==u.sig){u.sig=sig;e.firstChild.textContent=i.t;e.lastChild.textContent=i.s;e.lastChild.style.display=i.s?'':'none';e.classList.toggle('sm',sm);Object.assign(e.style,{display:'flex',width:'auto',height:h+'px',fontSize:fs+'px',top:Math.round(bot-h)+'px',left:'0px'});u.w=e.offsetWidth;
+      const x=id==='use'?(side?(map?L.gx+L.gw*0.62:L.gx+L.gw*0.5-u.w/2):L.gx+Math.max(6,L.gw*0.012)):ax-u.w;e.style.left=Math.round(x)+'px'}
+    if(id!=='use')ax-=u.w+8}}
+
 // ---------- 版面 ----------
 const SETS={
  play:{kudas:['atkK','jump','stabK','swordK','chgK','stpK','sumK'],bard:['atkB','jump','triB','melB','dodgeB','ultB','slideB','kneelB','sumB','emoteB'],archer:['atkA','jump','wingA','fireA','rainA','flipA','rollA','snipeA','ultA','sumA'],heal:['atkH','jump','linkH','phH','puH','prH','dashH','glH','ultH','sumH'],sys:['pause','bagO','charO','use','untf','rec','mute']},
@@ -686,7 +744,7 @@ function layout(){const vw=innerWidth,vh0=innerHeight;if(!vw||!vh0)return;readSA
   else{panel.style.display='none';const gut=gx;const u=Math.max(42,Math.min(58,vh/8));L.u=u;L.pad=Math.min(vh*0.44,190);L.px=Math.max(L.pad/2+8,gut*0.5);L.py=vh-L.pad/2-10;L.ax=vw-6;L.ay=vh-6;L.gut=gut}
   curKey='';refresh(true);if(window.__nds&&window.__nds.syncLayout)window.__nds.syncLayout(L)}
 function place(e,x,y,w,h,fs){Object.assign(e.style,{display:'flex',left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.round(w)+'px',height:Math.round(h)+'px',fontSize:Math.round(fs)+'px'})}
-function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE'),R=G('REC');let set=SETS[c]||SETS.menu;
+function refresh(force){if(IM!=='touch')return;const c=ctx();ubSync(c);const hr=hero(),S=G('SAVE'),R=G('REC');let set=SETS[c]||SETS.menu;
   if((c==='play'||ED)&&L.vw){if(!root.classList.contains('play')||force){root.classList.add('play');for(const id in EL)EL[id].style.display='none';PAD.el.style.display='none';curKey='HUD'}
     hudRefresh(force);return}
   if(root.classList.contains('play')){root.classList.remove('play');hudOff();curKey=''}
@@ -760,7 +818,9 @@ window.__mobHold=()=>Object.keys(HOLD).filter(k=>HOLD[k].size);
   {const o=P2.drawImage;P2.drawImage=function(){if(this===X&&inHUD){const g=arguments.length>=9?[arguments[5],arguments[6]]:[arguments[1],arguments[2]];touch(g[0],g[1],false)}return o.apply(this,arguments)}}
   if(dsc&&dsc.set){Object.defineProperty(P2,'globalAlpha',{configurable:true,enumerable:dsc.enumerable,get:function(){return dsc.get.call(this)},
     set:function(v){if(this===X&&H&&inHUD){H.sv=v;return dsc.set.call(this,0)}return dsc.set.call(this,v)}})}
-  {const o=P2.restore;P2.restore=function(){const r=o.apply(this,arguments);if(this===X&&H&&inHUD)dsc.set.call(this,0);return r}}
+  // save／restore 要一起記住「原本的透明度」，否則技能格的 0.42 會殘留，害後面的互動提示變成半透明看不清楚
+  {const o=P2.save;P2.save=function(){if(this===X&&H)(H.st||(H.st=[])).push(H.sv);return o.apply(this,arguments)}}
+  {const o=P2.restore;P2.restore=function(){const r=o.apply(this,arguments);if(this===X&&H&&inHUD){H.sv=H.st&&H.st.length?H.st.pop():dsc.get.call(this);dsc.set.call(this,0)}return r}}
   const hookTile=()=>{const o=window.w29Tile;if(typeof o!=='function'||o.__t105)return;const f=function(){const r=o.apply(this,arguments);
       if(inHUD&&splitPad()){pend=false;end();pend=true}return r};f.__t105=1;window.w29Tile=f};
   const wrapHUD=()=>{const o=window.drawHUD;if(typeof o!=='function'||o.__t105)return;const f=function(){hookTile();const was=inHUD;inHUD=true;pend=false;

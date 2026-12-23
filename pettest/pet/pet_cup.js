@@ -42,11 +42,12 @@
     if (!t) return; const A = P.art, x = 96, y = 238;
     ctx.fillStyle = '#6b4224'; ctx.fillRect(x - 34, y - 6, 68, 14); ctx.fillStyle = '#4a2c16'; ctx.fillRect(x - 26, y + 8, 52, 40);
     if (A && A.ready) A.draw(ctx, OWL, x, y - 4, { act: 'idle', t: lt, scale: 1.4 });
-    ctx.font = '20px sans-serif'; const L = wrap(ctx, t, 700), h = 34 + L.length * 26, bx = 160, by = 150;
+    const fs = Math.round(Math.max(20, Math.min(34, P.sayTier ? P.sayTier(t).fs / Math.max(0.3, P.sayScale()) : 20))), LH = Math.round(fs * 1.3);   // 依字數與螢幕大小調字級
+    ctx.font = `${fs}px sans-serif`; const L = wrap(ctx, t, 700), h = 34 + L.length * LH, bx = 160, by = 150;
     ctx.fillStyle = 'rgba(255,250,236,.94)'; ctx.fillRect(bx, by, 740, h); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(bx, by, 740, 3); ctx.fillRect(bx, by + h - 3, 740, 3);
     ctx.beginPath(); ctx.moveTo(bx, by + 30); ctx.lineTo(bx - 18, by + 44); ctx.lineTo(bx, by + 46); ctx.fillStyle = 'rgba(255,250,236,.94)'; ctx.fill();
     ctx.fillStyle = '#8a5a2a'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('🦉 司儀 小貓頭鷹', bx + 12, by + 20);
-    ctx.fillStyle = '#3a2414'; ctx.font = '20px sans-serif'; L.forEach((l, i) => ctx.fillText(l, bx + 12, by + 46 + i * 26)) }
+    ctx.fillStyle = '#3a2414'; ctx.font = `${fs}px sans-serif`; L.forEach((l, i) => ctx.fillText(l, bx + 12, by + 26 + fs + i * LH)) }
   function board(ctx, r, upto, lt) {   // 右上小計分板：三輪的結果（還沒比的是灰的）
     const x = 1060, y = 96, NM = ['第一輪', '準決賽', '決賽']; ctx.fillStyle = 'rgba(26,16,22,.9)'; ctx.fillRect(x, y, 200, 108);
     ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#ffe36b'; ctx.fillText('🏁 對戰表', x + 10, y + 22);

@@ -20,7 +20,7 @@
     const f = document.createElement('iframe');
     f.id = 'honeyFrame'; f.title = '蜜糖之家'; f.setAttribute('allow', 'autoplay');
     f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:900;background:#0d0906';
-    f.src = 'pettest/?from=inn&embed=inn&v=20261223-nds11';
+    f.src = 'pettest/?from=inn&embed=inn&v=20261223-nds12';
     f.addEventListener('load', () => { try { f.contentWindow.focus() } catch (e) { } });
     document.body.appendChild(f);
     try { history.pushState({ erinnHoney: 1 }, '') } catch (e) { }

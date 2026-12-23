@@ -223,7 +223,9 @@
   };
   P.furnPosOf = p => sOf(p);   // 畫面位置（測試錄影用，唯讀）
   P.furnToasts = () => { while (P.furnMsg.length) UI.toast(P.furnMsg.shift(), 3600) };
-  function bubble(ctx, txt, x, y) {
+  let bubN = [];   // 穀倉裡同一格畫的泡泡（互相讓位用）
+  function bubble(ctx, txt, x, y, foot) {
+    if (P.bubbleDraw) return P.bubbleDraw(ctx, txt, x, y + 10, 1, bubN, null, { foot: foot || y + 124, w: 60, key: 'b' + txt });   // 跟院子同一套：不被擋、依字數調字級
     ctx.font = 'bold 14px sans-serif'; const w = ctx.measureText(txt).width + 14, h = 24, bx = Math.max(4, Math.min(1276 - w, x - w / 2)), by = y - h;
     ctx.fillStyle = '#1A1016'; ctx.fillRect(bx - 2, by - 2, w + 4, h + 4); ctx.fillStyle = '#fffaf0'; ctx.fillRect(bx, by, w, h); ctx.fillStyle = '#1A1016'; ctx.fillRect(x - 4, by + h + 2, 8, 4); ctx.fillStyle = '#fffaf0'; ctx.fillRect(x - 2, by + h, 4, 4); ctx.fillStyle = '#1A1016'; ctx.fillText(txt, bx + 7, by + 17);
   }
@@ -259,7 +261,8 @@
       const NF = N && 'filter' in ctx ? 'brightness(.72) saturate(.8)' : '';
       for (const p of inside()) { const s = sOf(p); items.push({ y: s.y, f: () => { const hop = s.hop ? -Math.abs(Math.sin(s.t * 9)) * 14 : 0, sc = p.baby ? 1.6 : 2; if (A && A.ready) { if (NF) ctx.filter = NF; A.draw(ctx, p, s.x, s.y + hop, { act: s.act || 'idle', t: s.t, flip: s.flip, scale: sc }); if (NF) ctx.filter = 'none' } if (P.goodSleep(p)) tag(ctx, '💤睡得好', s.x, s.y + 24, '#cfe3ff') } }) }
       items.sort((a, b) => a.y - b.y).forEach(i => i.f());
-      for (const p of inside()) { const s = sOf(p); P.furnPetFx(ctx, p, s.x, s.y); if (s.bub && s.bubU > B.t) bubble(ctx, s.bub, s.x, s.y - (p.baby ? 92 : 124)) }
+      bubN = [];
+      for (const p of inside()) { const s = sOf(p); P.furnPetFx(ctx, p, s.x, s.y); if (s.bub && s.bubU > B.t) bubble(ctx, s.bub, s.x, s.y - (p.baby ? 92 : 124), s.y) }
       if (has('chime')) { const k = (B.t % 3) / 3; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffe7a0'; ctx.font = 'bold 20px sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#1A1016'; ctx.strokeText('♪', POS.chime.x - 40 + k * 10, POS.chime.y - 150 - k * 40); ctx.fillText('♪', POS.chime.x - 40 + k * 10, POS.chime.y - 150 - k * 40); ctx.globalAlpha = 1 }
       if (held && held.on) { for (const k of ['feed', 'chime', 'toy', 'bed']) if (has(k)) { const r = rect(k); ctx.strokeStyle = '#ffe36b'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.strokeRect(r.x0 - 6, r.y0 - 6, r.w + 12, r.h + 12); ctx.setLineDash([]) } }
       ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#1A1016'; const hn = '穀倉（室內）：把寵物拖到家具上就會去用；拖到右邊的門口＝去草原'; ctx.strokeText(hn, 290, 708); ctx.fillText(hn, 290, 708);

@@ -3,7 +3,7 @@
 //   - 單獨開啟時，自己錄、自己下載。
 'use strict';
 (function () {
-  const VER = 'v1223-nds11';
+  const VER = 'v1223-nds12';
   let embedded = false; try { embedded = parent !== window && !!parent.document.getElementById('honeyFrame') } catch (e) { embedded = false }
   const host = () => { try { return embedded && parent.__recX && parent.__recX.toggle ? parent : null } catch (e) { return null } };
   const L = { on: false, mr: null, chunks: [], t0: 0, busy: false, res: null }; let R = { on: false, sec: 0 };
@@ -23,6 +23,14 @@
   const rb = document.createElement('button'); rb.type = 'button'; rb.id = 'petRec'; rb.innerHTML = '<i></i><span>錄影</span><b></b>'; rb.title = '錄影（F9）';
   const fb = document.createElement('button'); fb.type = 'button'; fb.id = 'petFU'; fb.className = 'alt'; fb.innerHTML = '<span>強制更新</span><small>' + VER + '</small>'; fb.setAttribute('aria-label', '強制更新到最新版本，目前 ' + VER);
   document.body.appendChild(box); const bk = document.getElementById('petBackMain'); if (bk) box.appendChild(bk); box.append(rb, fb);
+  // 上方資訊列換行時，這排按鈕往下讓，不蓋住資訊
+  const under = () => { try { box.style.top = ''; const h = document.getElementById('hud'), q = h && h.lastElementChild && h.getBoundingClientRect(), t = box.getBoundingClientRect(); if (q && q.height && t.height && t.top < q.bottom + 4) box.style.top = Math.round(q.bottom + 6) + 'px'; } catch (e) { } }; under(); setInterval(under, 400); addEventListener('resize', under);
+  // 照顧面板打開時，「摸摸頭 好感+11」這類提示放到院子下緣（手機直拿：面板和按鈕列中間），不蓋住面板文字和資訊列
+  const tb = document.getElementById('toast'), pn = document.getElementById('panel');
+  const tip = () => { try { const c = document.body.classList, st = tb.style; if (!c.contains('panelOpen') || c.contains('mcOn')) { if (st.bottom) st.cssText = ''; return }
+    const p = pn.getBoundingClientRect(), b = document.getElementById('bar').getBoundingClientRect(), bt = b.height && b.top > innerHeight / 2 ? b.top : innerHeight, side = p.left >= 200, cv = PET.cv.getBoundingClientRect(), sy = document.getElementById('petSay'), q = sy && sy.className !== 'hide' ? sy.getBoundingClientRect() : null;
+    st.top = 'auto'; st.left = side ? Math.round(p.left / 2 - 4) + 'px' : '50%'; st.width = 'max-content'; st.maxWidth = (side ? Math.round(p.left - 20) : innerWidth - 20) + 'px'; st.bottom = Math.round(innerHeight - (q && !side ? q.top : side ? Math.min(cv.bottom, bt) : bt) + 8) + 'px' } catch (e) { } };
+  if (tb && pn) { new MutationObserver(tip).observe(tb, { childList: true }); new MutationObserver(tip).observe(document.body, { attributes: true, attributeFilter: ['class'] }); setInterval(tip, 300) }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   function show() { const on = R.on; rb.classList.toggle('on', on); const a = on ? '停止錄影' : '錄影', b = on ? mmss(R.sec) : ''; const [, sp, bb] = rb.children; if (sp.textContent !== a) sp.textContent = a; if (bb.textContent !== b) bb.textContent = b; rb.setAttribute('aria-label', on ? '錄影中，按一下停止' : '開始錄影') }
 
