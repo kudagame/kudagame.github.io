@@ -244,7 +244,7 @@ function playLayout(){const vw=L.vw,vh=L.vh,hr=hero(),D=PDEF[hr],S=G('SAVE');
       for(let i=0;i<sk.length;i++)for(let j=i+1;j<sk.length;j++){const a=sk[i],b=sk[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+4;if(d<need){if(d<0.01){dx=1;dy=0;d=1}const p=(need-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;moved=true}}
       for(const q of sk){if(q.x+q.r>cR)q.x=cR-q.r;if(cT>0&&q.y-q.r<cT+2)q.y=cT+2+q.r;if(q.x<vw*0.4+q.r)q.x=vw*0.4+q.r}
       if(!moved)break}}}}catch(e){}
-  try{if(hhOn()){for(const b of PL.B)if(b.kind==='icon'&&(b.id==='rec'||b.id==='mute'))b.vis=false;hhUtils(true)}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill');if(root.classList.contains('play')){EL.rec.style.display='none';EL.mute.style.display='none'}}}catch(e){}
+  try{if(hhOn()){for(const b of PL.B)if(b.kind==='icon'&&(b.id==='rec'||b.id==='mute'))b.vis=false;hhUtils(true)}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill');EL.pause.classList.remove('hh-pill','pz-on');EL.mute.classList.remove('hh-vol','voff');if(root.classList.contains('play')){EL.rec.style.display='none';EL.mute.style.display='none';EL.pause.style.display='none'}}}catch(e){}
   joyPaint();hudDirty=true}
 function ring(c,x,y,r,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
 function knot(c,x,y,s){c.fillStyle='#ffe08a';c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y);c.lineTo(x,y+s);c.lineTo(x-s,y);c.closePath();c.fill();c.fillStyle='#5c3e1c';c.fillRect(x-s*0.3,y-s*0.3,s*0.6,s*0.6)}
@@ -283,7 +283,9 @@ function splitPad(){return ((window.__nds&&window.__nds.isOn())||(IM==='touch'&&
 const q=v=>Math.round(v*24);
 function pkey(){const S=G('SAVE');return L.vw+'x'+L.vh+'|'+hero()+'|'+(S&&S.tf?1:0)+'|'+UIO.sz+'|'+POSV+'|'+(ED?1:0)}
 function hudRefresh(force){const key=pkey();if(!PL||PL.key!==key||force){hudReleaseAll();playLayout()}
+  try{if(hhOn()&&PL&&root.classList.contains('play')&&(EL.rec.style.display==='none'||EL.mute.style.display==='none'))playLayout()}catch(e){}// T-124：從暫停選單回到遊戲時，被選單流程藏起來的錄影／暫停／右側靜音要重新擺回
   const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)+(o.tag?'#'+o.tag:'')}
+  try{if(EL.mute.classList.contains('hh-vol')){const S2=G('SAVE'),off=!!(S2&&S2.opt&&!S2.opt.mus&&!S2.opt.sfx);EL.mute.classList.toggle('voff',off);EL.mute.classList.toggle('on',!off)}}catch(e){}
   if(sig!==hudSig){hudSig=sig;hudDirty=true}if(hudDirty)hudPaint()}
 function hudPaintSoon(){hudDirty=true;if(!hudRaf)hudRaf=requestAnimationFrame(()=>{hudRaf=0;if(hudDirty&&PL)hudPaint()})}
 
@@ -534,7 +536,7 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
     // T-122d：抬到底邊木框上方，與方向盤、右側按鍵同一排的高度，落在兩者之間的空位中央
     let yy=vh-h-80;try{const pr=PAD.el.getBoundingClientRect();if(pr.height>0)yy=pr.top+pr.height*0.62}catch(e){}
     yy=Math.min(yy,vh-h-80);
-    [[EL.rec,cx3-gap/2-w],[EL.mute,cx3+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,w,h,11)});return}
+    [[EL.rec,cx3-gap/2-w],[EL.pause,cx3+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,w,h,11)});hhPauseFace();hhVolPlace(play);return}
   if(isPortraitHH()){
     // 直式：兩顆小膠囊橫排放在底邊中央（按鍵區已整體上移 26px 讓出位置）
     EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
@@ -550,9 +552,29 @@ function hhUtils(play){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
       }
     else if(play&&PL){ // T-122d 直式遊戲中：確保膠囊左緣在搖桿圓盤右緣之外
       const jr=PL.rx+PL.Rj;const left=cx2-gap/2-pw;if(left<jr+10)cx2=Math.min(jr+10+gap/2+pw,vw-6-gap/2-pw)}
-    [[EL.rec,cx2-gap/2-pw],[EL.mute,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,pw,h,10)});return}
+    [[EL.rec,cx2-gap/2-pw],[EL.pause,cx2+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');e.style.zIndex='6';place(e,x,yy,pw,h,10)});hhPauseFace();hhVolPlace(play);return}
   EL.rec.classList.remove('hh-up');EL.mute.classList.remove('hh-up');
-  [[EL.rec,cx-gap/2-w],[EL.mute,cx+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,y,w,h,11)});}
+  [[EL.rec,cx-gap/2-w],[EL.pause,cx+gap/2]].forEach(([e,x])=>{e.classList.add('hh-pill');place(e,x,y,w,h,11)});
+  hhPauseFace();hhVolPlace(play)}
+// T-124：右側 START 膠囊＝暫停／繼續
+function hhPauseFace(){const e=EL.pause;e.classList.add('hh-pill');e.style.zIndex='6';const pa=G('mode')==='play'&&!!G('paused')&&G('pauseWhy')==='esc';
+  e.firstChild.textContent=pa?'繼續':'暫停';e.lastChild.textContent=pa?'▶':'Esc';e.classList.toggle('pz-on',pa)}
+// T-124：靜音＝原版 GB 右側邊框的音量滾輪
+function hhVolPlace(play){const e=EL.mute,vw=L.vw,vh=L.vh;e.classList.remove('hh-pill','hh-up');e.classList.add('hh-vol');
+  if(!e.querySelector('.vw')){e.innerHTML='<span class="vl">VOL</span><span class="vi"></span><i class="vw"></i>'}
+  const S=G('SAVE'),off=!!(S&&S.opt&&!S.opt.mus&&!S.opt.sfx);e.classList.toggle('voff',off);e.classList.toggle('on',!off);
+  const port=isPortraitHH();const W=port?40:46,Hh=port?84:86;
+  const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top'))||vh*0.5;
+  let dkB=ct;try{const dk=document.getElementById('nds-deck');if(dk){const r=dk.getBoundingClientRect();if(r.height>0)dkB=r.bottom}}catch(_){}
+  const top=dkB+8;
+  const obs=[];
+  for(const id in EL){if(id==='mute'||id==='rec'||id==='pause')continue;const q=EL[id];if(q.style.display==='none')continue;const r=q.getBoundingClientRect();if(r.width>0&&r.right>vw-W-14)obs.push([r.left,r.top,r.right,r.bottom])}
+  if(play&&PL&&root.classList.contains('play'))for(const b of PL.B){if(b.vis===false||b.kind==='icon')continue;if(b.x+b.w/2>vw-W-14)obs.push([b.x-b.w/2,b.y-b.h/2,b.x+b.w/2,b.y+b.h/2])}
+  const hit=(x,y,w,h)=>obs.some(o=>x<o[2]+4&&x+w>o[0]-4&&y<o[3]+4&&y+h>o[1]-4);
+  let x=vw-W,y=null;const cands=[top,top+Hh*0.3,ct+2,ct+Hh*0.35];
+  outer:for(const xx of [x,x-5,x-10]){for(const yy of cands){if(yy+Hh>vh-6)continue;if(!hit(xx,yy,W,Hh)){x=xx;y=yy;break outer}}}
+  if(y==null){for(let yy=top;yy+Hh<=vh-4;yy+=4){if(!hit(x,yy,W,Hh)){y=yy;break}}if(y==null)y=top}
+  place(e,x,y,W,Hh,port?9:10);e.style.zIndex='9'}
 
 // T-122c：選單額外鍵（背包 I／角色 C／換曲 B、背包內賣出等）改成在下螢幕功能區中央橫排，與上方分頁列保持 24px 以上距離，並避開下方按鍵
 function hhMenuExtras(){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
@@ -563,7 +585,7 @@ function hhMenuExtras(){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
   let top=0;const deck=document.getElementById('nds-deck');
   if(deck&&getComputedStyle(deck).display!=='none'&&deck.getBoundingClientRect().height>0)top=deck.getBoundingClientRect().bottom+24;
   else{const con=document.getElementById('nds-console');const cbn=con?con.getBoundingClientRect():null;top=(cbn&&cbn.height>0?cbn.top:ct)+44}
-  let bot=vh-40;for(const id of ['ok','back','j','tab','bagC','rec','mute']){const e=EL[id];if(vis(e))bot=Math.min(bot,e.getBoundingClientRect().top)}
+  let bot=vh-40;for(const id of ['ok','back','j','tab','bagC','rec','pause','mute']){const e=EL[id];if(vis(e)&&!e.classList.contains('hh-vol'))bot=Math.min(bot,e.getBoundingClientRect().top)}
   if(PAD.el&&vis(PAD.el))bot=Math.min(bot,PAD.el.getBoundingClientRect().top);
   bot-=14;
   const r0=extras[0].getBoundingClientRect();let bw=Math.max(52,r0.width),bh=Math.max(32,r0.height);const gap=10;
@@ -600,6 +622,21 @@ html.nds-deck-on #mob .pad .gbcross{display:block}
 #mob .b.hh-pill.hh-up{transform:none!important}
 #mob .b.hh-pill small{margin-top:0;font-size:.7em}
 #mob .b.hh-pill.dn{transform:rotate(-25deg) translateY(1px)}
+#mob .b.hh-pill.pz-on{border-color:#ffe08a!important;color:#fff6cf;background:linear-gradient(180deg,#9a7438 0%,#6e4e22 55%,#46300f 100%)!important;
+ box-shadow:inset 0 1px 0 rgba(255,245,210,.7),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #120b05,0 0 0 3px rgba(0,0,0,.28),0 0 10px rgba(255,214,110,.85)!important}
+#mob .b.hh-vol{padding:0!important;transform:none!important;border-radius:9px 0 0 9px!important;border:2px solid #2a1d12!important;border-right:none!important;overflow:visible;
+ background:linear-gradient(90deg,#4a3826 0%,#2e2216 55%,#1a120b 100%)!important;
+ box-shadow:inset 3px 0 5px rgba(0,0,0,.65),inset 0 3px 4px rgba(0,0,0,.55),inset 0 -3px 4px rgba(0,0,0,.55),inset 1px 0 0 rgba(226,187,102,.45),-2px 1px 4px rgba(0,0,0,.5)!important}
+#mob .b.hh-vol.dn{transform:none!important;filter:brightness(1.15)}
+#mob .b.hh-vol .vl{position:absolute;left:3px;top:6px;font-size:.95em;letter-spacing:1px;color:#d9b878;text-shadow:0 1px 0 rgba(0,0,0,.8);writing-mode:vertical-rl;pointer-events:none}
+#mob .b.hh-vol .vi{position:absolute;left:2px;bottom:6px;width:17px;height:15px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'><path d='M1 5h3l4-3.5v11L4 9H1z' fill='%23ffd98a'/><path d='M10 4q2 3 0 6' stroke='%23ffd98a' stroke-width='1.6' fill='none'/><path d='M12 2q3.5 5 0 10' stroke='%23ffe9b0' stroke-width='1.4' fill='none'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px rgba(255,210,110,.8))}
+#mob .b.hh-vol.voff .vi{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'><path d='M1 5h3l4-3.5v11L4 9H1z' fill='%23807060'/><path d='M10 4l5 6M15 4l-5 6' stroke='%23e0503a' stroke-width='1.8'/></svg>");filter:none}
+#mob .b.hh-vol.voff .vw{filter:brightness(.55) saturate(.3)}
+#mob .b.hh-vol.voff .vl{color:#8a7458}
+#mob .b.hh-vol.voff{border-color:#1a120c!important}
+#mob .b.hh-vol .vw{position:absolute;right:0;top:22%;bottom:14%;width:46%;border-radius:5px 0 0 5px;pointer-events:none;
+ background:repeating-linear-gradient(180deg,#0b0b0b 0 2px,#3d3d3d 2px 3px,#1a1a1a 3px 4px,#050505 4px 6px);
+ box-shadow:-2px 0 3px rgba(0,0,0,.75),inset 2px 0 0 rgba(255,255,255,.14),inset 0 2px 0 rgba(255,255,255,.08),0 0 0 1px #000}
 `;
 
 // T-122：互動等小鍵放到左搖桿正上方（功能區下方、搖桿上方的空位）
@@ -657,7 +694,7 @@ function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE
   let act=c==='play'?set[hr]:set.a,extra=c==='play'?[]:set.x,sys=set.sys.filter(id=>id!=='untf'||(S&&S.tf));
   const key=c+'|'+hr+'|'+sys.join(',')+'|'+L.vw+'x'+L.vh;
   EL.rec.classList.toggle('hot',!!(R&&R.on));EL.rec.firstChild.textContent=R&&R.on?'停止錄影':'錄影';
-  EL.mute.classList.toggle('on',!!(S&&S.opt&&(S.opt.mus||S.opt.sfx)));EL.mute.firstChild.textContent=S&&S.opt&&!S.opt.mus&&!S.opt.sfx?'取消靜音':'靜音';
+  EL.mute.classList.toggle('on',!!(S&&S.opt&&(S.opt.mus||S.opt.sfx)));if(EL.mute.classList.contains('hh-vol')){const off=!!(S&&S.opt&&!S.opt.mus&&!S.opt.sfx);EL.mute.classList.toggle('voff',off);EL.mute.classList.toggle('on',!off)}else EL.mute.firstChild.textContent=S&&S.opt&&!S.opt.mus&&!S.opt.sfx?'取消靜音':'靜音';
   cdUpdate();if(key===curKey&&!force)return;curKey=key;
   for(const id in EL)EL[id].style.display='none';
   const u=L.u,show=c!=='load';PAD.el.style.display=show?'block':'none';
@@ -681,7 +718,7 @@ function refresh(force){if(IM!=='touch')return;const c=ctx(),hr=hero(),S=G('SAVE
     const padTop=L.py-L.pad/2-4;const nL=Math.max(1,Math.floor((padTop-6+gap)/(sh+gap)));const left=sys.slice(0,nL),right=[...sys.slice(nL),...extra];
     let y=6;left.forEach(id=>{place(EL[id],6,y,colW,sh,u*0.24);y+=sh+gap});
     const maxY=L.ay-3*cell-4;let y2=6,x2=L.vw-colW-6;right.forEach(id=>{if(y2+sh>maxY){y2=6;x2-=colW+gap}place(EL[id],x2,y2,colW,sh,u*0.24);y2+=sh+gap})}
-  try{if(hhOn()&&show){hhUtils(false);hhMenuExtras()}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill')}}catch(e){}
+  try{if(hhOn()&&show){hhUtils(false);hhMenuExtras()}else{EL.rec.classList.remove('hh-pill');EL.mute.classList.remove('hh-pill');EL.pause.classList.remove('hh-pill','pz-on');EL.mute.classList.remove('hh-vol','voff')}}catch(e){}
   if(!show)for(const id in EL)EL[id].style.display='none'}
 function cdUpdate(){const s=G('S0');if(!s||!s.P)return;const P=s.P,GSx=G('GS')||{};const m=1-(GSx.mvcd||0);
   const f=(cur,max)=>max>0&&cur>0?Math.min(1,cur/max):0;let a=0,b=0;try{a=f(P.chgCD||0,G('CHG').cd*m);b=f(P.stpCD||0,G('STP').cd*m)}catch(e){}

@@ -816,7 +816,7 @@
     ANN.bubbleHtml = '<span class="ann-tag t-' + entry.cat + '">' + annEsc(entry.tag) + '</span>' + annEsc(entry.text);
     PET_UI.hopUntil = now + 480;
     try { if (typeof sfx === 'function') sfx('coin', 0.25); } catch (e) { }
-    if (isPortraitDeck()) { closeUpperModal(); showTapBubble(); }
+    if (isPortraitDeck() && UPPER.kind !== 'pet') { closeUpperModal(); showTapBubble(); }
     annRender(true);
     return true;
   }
@@ -1302,6 +1302,23 @@
     'html.nds-tallbag #nds-pbag{display:flex}',
     'html.nds-tallbag #c{visibility:hidden}',
     '#nds-upper.open,#nds-pbag.open{padding-bottom:calc(70px + env(safe-area-inset-bottom))}',
+    '.petup{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}',
+    '.petup-sec{display:flex;flex-direction:column;min-height:0;background:rgba(0,0,0,.28);border:2px solid rgba(214,172,84,.45);border-radius:10px;padding:8px 10px;box-sizing:border-box}',
+    '.petup-talk{flex:0 0 auto;max-height:46%}',
+    '.petup-loot{flex:1 1 0}',
+    '.petup-h{flex:none;font-size:17px;font-weight:bold;color:#ffe28a;margin-bottom:6px}',
+    '.petup .ann-wrap{height:auto;flex:1}',
+    '.petup .ann-avatar{width:84px;height:84px}',
+    '.petup .ann-avatar canvas{width:80px;height:80px;image-rendering:pixelated}',
+    '.petup .ann-bub{font-size:16px}',
+    '.petup .ann-hist{max-height:96px}',
+    '.petup .nds-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none;margin-bottom:6px}',
+    '.petup .nds-kpi{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;border-radius:8px;background:linear-gradient(180deg,rgba(255,226,150,.13),rgba(255,226,150,.04));border:2px solid rgba(214,172,84,.4);white-space:nowrap;min-width:0}',
+    '.petup .nds-kpi .kpi-l{font-size:12px;font-weight:bold;color:#e8d3a0}',
+    '.petup .nds-kpi .kpi-v{font-size:18px;font-weight:bold;color:#ffe680;line-height:1.1;text-shadow:0 2px 0 #000}',
+    '.petup-loot-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px}',
+    '.petup-empty{margin:auto;color:#c9bfa8;font-size:14px;text-align:center;padding:14px 8px;line-height:1.5}',
+    '@media (min-width:640px){.petup{flex-direction:row}.petup-talk{flex:1 1 0;max-height:none}.petup-loot{flex:1 1 0}.petup .ann-hist{max-height:none}}',
     '.pb-top{flex:none;padding:8px 10px 6px;border-bottom:2px solid rgba(214,172,84,.5);background:rgba(0,0,0,.3)}',
     '.pb-hdr{display:flex;align-items:center;gap:8px;font-size:14px;color:#ffe28a;margin-bottom:6px}',
     '.pb-hdr b{font-size:20px;color:#ffe6a0;margin-right:auto}',
@@ -2799,9 +2816,9 @@
   let DOCK_SIG = '';
   function tallBagActive() { return bagFullActive() && innerHeight > innerWidth; }
   function renderUpDock() {
-    const deckPanel = isPortraitDeck() && !!UPPER.kind;
+    const deckPanel = isHHDeck() && !!UPPER.kind; // T-123：摺疊展開的大螢幕面板也顯示底部分頁
     const tall = tallBagActive();
-    const show = deckPanel;
+    const show = deckPanel || tall; // T-123：摺疊展開直向開背包（tall）時也顯示底部分頁，才能點寵物
     upDock.classList.toggle('show', show);
     document.documentElement.classList.toggle('nds-tallbag', tall);
     if (tall && !pbag.classList.contains('tall')) { pbag.classList.add('tall'); PB.tab = 'bag'; PB.msg = ''; PB.confirm = null; renderPBag(); }
@@ -2827,6 +2844,8 @@
           if (m.id === 'bag') { try { m2CloseUI(); } catch (e2) { } return; }
           try { m2CloseUI(); } catch (e2) { }
           if (m.id === 'off') { setNdsOn(false); return; }
+          if (m.id === 'pet' && !isModUnlocked('pet')) return;
+          openUpper(m.id);
           return;
         }
         deckTap(m.id);
@@ -2862,7 +2881,7 @@
     { id: 'pet', icon: '🐾', name: '寵物' },
     { id: 'off', icon: '', name: '關閉' },
   ];
-  const UPPER_TITLE = { log: '📜 GB 戰報', dps: '⚔️ GB DPS', theme: '🎨 GB 外框' };
+  const UPPER_TITLE = { log: '📜 GB 戰報', dps: '⚔️ GB DPS', theme: '🎨 GB 外框', pet: '🐾 寵物對話與掉落明細' };
   let HH_COLLAPSED = false;
   function hhPlay() {
     try { return typeof mode !== 'undefined' && mode === 'play' && !(typeof paused !== 'undefined' && paused) && !(typeof UI !== 'undefined' && UI && UI.kind); } catch (e) { return false; }
@@ -2882,7 +2901,11 @@
       return;
     }
     if (id === 'off') { closeUpperModal(); setNdsOn(false); return; }
-    if (id === 'pet') { annTapLine(); return; }
+    if (id === 'pet') { // T-123：寵物改開「寵物對話與掉落明細」大螢幕
+      if (!isModUnlocked('pet')) { annTapLine(); return; }
+      if (UPPER.kind === 'pet') { closeUpperModal(); return; }
+      openUpper('pet'); return;
+    }
     if (UPPER.kind === id) { closeUpperModal(); return; }
     openUpper(id);
   }
@@ -2918,7 +2941,35 @@
       if (rb) rb.addEventListener('click', e => { e.stopPropagation(); resetDps(); renderUpper(true); });
     } else if (id === 'theme') {
       renderThemeModule(upperBody);
+    } else if (id === 'pet') {
+      renderPetUpper(force);
     }
+  }
+  // T-123：寵物對話與掉落明細 大螢幕
+  let PETUP_SIG = '';
+  function renderPetUpper(force) {
+    if (!isModUnlocked('pet')) { upperBody.innerHTML = renderLockHtml('pet'); PETUP_SIG = 'lock'; return; }
+    const loot = BLOG.entries.filter(e => e.cat === 'loot');
+    const sig = [ANN.seq, BLOG.entries.length, loot.length, BLOG.gold, BLOG.exp, BLOG.gear, BLOG.kills].join('|');
+    if (!force && sig === PETUP_SIG && upperBody.querySelector('.petup')) return;
+    PETUP_SIG = sig;
+    const hs0 = upperBody.querySelector('.ann-hist'), ls0 = upperBody.querySelector('.petup-loot-list');
+    const hsTop = hs0 ? hs0.scrollTop : 0, lsTop = ls0 ? ls0.scrollTop : 0;
+    const rows = loot.length
+      ? loot.slice(0, 80).map(e => '<div class="nds-log-row"><span class="nds-log-rt">' + e.rt + '</span><span>' + e.icon + '</span><span style="color:' + e.color + '">' + e.text + '</span></div>').join('')
+      : '<div class="petup-empty">還沒有掉落紀錄。進入關卡撿到金幣、經驗或裝備後，寵物會在這裡幫你整理明細。</div>';
+    upperBody.innerHTML = '<div class="petup">' +
+      '<section class="petup-sec petup-talk"><div class="petup-h">💬 寵物對話</div>' + renderPetHtml() + '</section>' +
+      '<section class="petup-sec petup-loot"><div class="petup-h">🎁 掉落明細</div>' +
+      '<div class="nds-kpis">' +
+      '<div class="nds-kpi"><span class="kpi-l">🎁 掉落筆數</span><span class="kpi-v">' + loot.length.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">🪙 金幣</span><span class="kpi-v">' + BLOG.gold.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">✨ 經驗</span><span class="kpi-v">' + BLOG.exp.toLocaleString('en-US') + '</span></div>' +
+      '<div class="nds-kpi"><span class="kpi-l">🎁 裝備</span><span class="kpi-v">' + BLOG.gear.toLocaleString('en-US') + '</span></div>' +
+      '</div><div class="nds-log-list petup-loot-list">' + rows + '</div></section></div>';
+    wirePetContainer(upperBody);
+    const hs1 = upperBody.querySelector('.ann-hist'), ls1 = upperBody.querySelector('.petup-loot-list');
+    if (hs1) hs1.scrollTop = hsTop; if (ls1) ls1.scrollTop = lsTop;
   }
   let deckSig = '';
   let DECK_CLS = null;
@@ -3053,7 +3104,7 @@
         zone = { l: zl, t: deckBot + 8, r: zr, b: bottom };
       }
       // SELECT/START 膠囊在底邊中央：功能區底邊要在它們上方
-      for (const id of ['rec', 'mute']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (e && e.classList.contains('hh-pill') && e.style.display !== 'none') { const pr = e.getBoundingClientRect(); if (pr.height && pr.right > zone.l && pr.left < zone.r) zone.b = Math.min(zone.b, pr.top - 6); } } catch (e) { } }
+      for (const id of ['rec', 'pause']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (e && e.classList.contains('hh-pill') && e.style.display !== 'none') { const pr = e.getBoundingClientRect(); if (pr.height && pr.right > zone.l && pr.left < zone.r) zone.b = Math.min(zone.b, pr.top - 6); } } catch (e) { } }
       if (zone.b - zone.t < 70 || zone.r - zone.l < 120) zone = null;
     }
     if (zone && row) {
@@ -3183,7 +3234,7 @@
       } catch (e) { }
     }
     // T-122b：SELECT／START 膠囊鍵的斜向凹槽
-    for (const id of ['rec', 'mute']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (!e || !e.classList.contains('hh-pill') || e.style.display === 'none') continue; const pr = e.getBoundingClientRect(); if (!pr.width) continue;
+    for (const id of ['rec', 'pause']) { try { const e = document.querySelector('#mob [data-id=' + id + ']'); if (!e || !e.classList.contains('hh-pill') || e.style.display === 'none') continue; const pr = e.getBoundingClientRect(); if (!pr.width) continue;
       const cx = (pr.left + pr.right) / 2 - cr.left, cy = (pr.top + pr.bottom) / 2 - cr.top, hw = pr.width / 2 + 4, hh2 = pr.height / 2 + 4;
       g.save(); g.translate(cx, cy); g.rotate(-25 * Math.PI / 180);
       g.fillStyle = P.lo; g.beginPath(); g.roundRect(-hw - 1, -hh2 + 1.5, hw * 2 + 2, hh2 * 2, hh2 + 1); g.fill();
@@ -3428,9 +3479,9 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds7';
+  const APP_VER = 'w4-20261223-nds8';
   window.__APP_VER = APP_VER;
-  const APP_VER_LABEL = 'v1223-nds7';
+  const APP_VER_LABEL = 'v1223-nds8';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
