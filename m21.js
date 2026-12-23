@@ -313,7 +313,7 @@ function m21RR(inp,A){m21Sum(A,400,318,330,'目前');if(!A){T('先從上面選�
     if(btn(760,y,1140,y+34,(on?'▶ ':'')+txt,true,on?[255,236,150]:null)&&inp)UI.rsel=i});
   const r=rows[UI.rsel];const cost=r[0]==='line'?RR_LINE:RR_RUNE;const pool=r[0]==='line'?LINES.filter(l=>!((A.t==='r')&&l[0]==='crit')&&!A.lines.some((x,j)=>x[0]===l[0]&&j!==r[1])).map(l=>l[1]):Object.keys(RUNES).filter(n=>RUNES[n][0].includes(A.t)&&RUNES[n][3]!=='j');
   const y2=330+rows.length*40+6;T('之後：從這些隨機抽一個（數值也隨機）',760,y2,FN(13),[200,190,170],2,[0,0,0],'lm');wrapT(pool.join('、'),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
-  if((btn(760,596,1140,636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
+  if((btn(760,596,(UI.npc?1016:1140),636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
     if(r[0]==='line'){const pk=RCH(pool),L=LINES.find(l=>l[1]===pk);const ls=A.t==='w'?1:LSC;A.lines[r[1]]=[L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*ls*10)/10)];UI.msg=[`新詞條：${L[1]} +${A.lines[r[1]][1]}%`,performance.now()]}
     else{const g=A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),null]}
     sfx('crit',0.4);calcGS();m2Save()}}
@@ -321,7 +321,7 @@ function m21RR(inp,A){m21Sum(A,400,318,330,'目前');if(!A){T('先從上面選�
 function m21Inh(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318,230,'B 材料（會消耗）');let P=null;if(A&&B&&B.rune){P=m21Clone(A);P.rune=m21Clone(B.rune)}m21Sum(P,880,318,260,'成功後的 A');
   T('→',860,420,FS(28),[255,236,150],3,[0,0,0],'mm');T(`成功率 ${INH.rate}%　失敗：B 一樣會消耗、A 不變`,640,552,FN(14),[255,190,140],2,[0,0,0],'lm');
   if(A&&A.rune)T('※ A 原本的符文會被取代',640,575,FN(13),[255,160,140],2,[0,0,0],'lm');
-  const ok=A&&B&&B.rune&&A.t===B.t;if((btn(640,592,1140,636,`繼承（碎片 ${INH.sh}＋${INH.g.toLocaleString('en-US')} 金幣）`,!!ok,[200,150,255])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當材料',performance.now()];return}if(!m21Pay(INH.sh,INH.g))return;
+  const ok=A&&B&&B.rune&&A.t===B.t;if((btn(640,592,(UI.npc?1016:1140),636,`繼承（碎片 ${INH.sh}＋${INH.g.toLocaleString('en-US')} 金幣）`,!!ok,[200,150,255])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當材料',performance.now()];return}if(!m21Pay(INH.sh,INH.g))return;
     const win=Math.random()*100<INH.rate;SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;if(win){A.rune=m21Clone(B.rune);UI.msg=[`繼承成功！${A.rune.n} 移到 ${itName(A)}`,performance.now()];sfx('crit',0.5)}else{UI.msg=['繼承失敗……材料消失了',performance.now(),[255,160,140]];sfx('clank',0.5)}
     UI.res2={ok:win,t0:performance.now(),it:A,txt:win?'繼承成功':'繼承失敗'};calcGS();m2Save()}}
 // 品階提升：綠→藍(★2)、藍→紫；祭品＝同部位，而且是同一品階或與提升後同一色（第五版）；失敗不毀裝（祭品消耗）、保底
@@ -332,7 +332,7 @@ function m21Up(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318,230,'B
   if(!A){return}const U=UPG[A.r];if(!U){T('只有 綠／藍 色裝備可以提升',640,560,FN(14),[255,190,140],2,[0,0,0],'lm');return}
   const p=(A.upP||0);const sure=p>=U.pity;T(`成功率 ${U.rate}%　保底 ${p}/${U.pity}${sure?'（下次必成功）':''}　失敗：A 不會壞、祭品消耗、保底 +1`,640,556,FN(14),sure?[255,210,90]:[255,190,140],2,[0,0,0],'lm');
   if(P&&RAR[U.to].ln>A.lines.length)T('成功時另外加 1 條隨機詞條',400,556,FN(13),[150,230,255],2,[0,0,0],'lm');
-  const ok=A&&B&&B.t===A.t&&B!==A&&B.r===A.r;if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
+  const ok=A&&B&&B.t===A.t&&B!==A&&B.r===A.r;if((btn(640,592,(UI.npc?1016:1140),636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
     SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;const win=sure||Math.random()*100<U.rate;
     if(win){const Pv=m21UpPreview(A);Object.assign(A,Pv);A.upP=0;if(RAR[A.r].ln>A.lines.length){const pool=LINES.filter(l=>!(A.t==='r'&&l[0]==='crit')&&!A.lines.some(x=>x[0]===l[0]));if(pool.length){const L=RCH(pool);A.lines.push([L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*(A.t==='w'?1:LSC)*10)/10)])}}
       if(A.t==='w'&&!A.el)A.el=RCH(Object.keys(ELS));UI.msg=[`品階提升成功！${RAR[A.r].n} ${RAR[A.r].st}`,performance.now(),[255,220,120]];sfx('crit',0.6)}

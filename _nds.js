@@ -3475,10 +3475,10 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds10';
+  const APP_VER = 'w4-20261223-nds11';
   window.__APP_VER = APP_VER;
-  window.__APP_VER_LABEL = 'v1223-nds10';
-  const APP_VER_LABEL = 'v1223-nds10';
+  window.__APP_VER_LABEL = 'v1223-nds11';
+  const APP_VER_LABEL = 'v1223-nds11';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
@@ -3550,5 +3550,56 @@
     autoGB(); setTimeout(autoGB, 300); setTimeout(autoGB, 1500);
     addEventListener('resize', () => setTimeout(autoGB, 50));
     addEventListener('orientationchange', () => setTimeout(autoGB, 300));
+  } catch (e) { }
+
+  // ---------- 貓商人：手機直式掌機下螢幕「返回 Esc」按鈕（觸控按鍵在鍵盤模式下會隱藏，這裡補一顆固定可見的返回鍵） ----------
+  try {
+    const catBack = document.createElement('button');
+    catBack.id = 'nds-cat-back';
+    catBack.type = 'button';
+    catBack.innerHTML = '<span style="font-size:17px;line-height:1.1">返回</span><span style="font-size:12px;line-height:1.1;opacity:.9">Esc</span>';
+    catBack.style.cssText = 'position:fixed;display:none;z-index:60;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;border-radius:12px;color:#fff3d2;border:2px solid #e2bb66;'
+      + 'background:radial-gradient(circle at 35% 28%,#7a5428 0%,#553819 45%,#33200e 100%);'
+      + 'box-shadow:inset 0 2px 0 rgba(255,236,180,.55),inset 0 -5px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(40,24,10,.8),0 4px 0 #1a0f06,0 6px 8px rgba(0,0,0,.55);'
+      + 'text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;font-family:NSans,sans-serif;font-weight:bold;padding:0;touch-action:manipulation;cursor:pointer';
+    document.body.appendChild(catBack);
+    const catSendEsc = () => {
+      try { sfx('coin', 0.2); } catch (e) { }
+      // 與按 Esc 完全相同：直接送出 Escape 鍵，說明面板開著時先關說明
+      try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); } catch (e) { }
+      setTimeout(() => { try { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', code: 'Escape', bubbles: true })); } catch (e) { } }, 80);
+    };
+    // 第一次觸控會讓觸控按鍵出現、按鈕位置上移，放開時已不在按鈕上而不會觸發 click，所以改在按下時就執行返回
+    catBack.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); catBack.style.transform = 'translateY(3px)'; catSendEsc(); });
+    catBack.addEventListener('pointerup', e => { e.stopPropagation(); catBack.style.transform = ''; });
+    catBack.addEventListener('pointercancel', () => { catBack.style.transform = ''; });
+    catBack.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); catBack.style.transform = ''; });
+    const CATK = ['forge', 'draw', 'rr', 'inh', 'up'];
+    const catOpen = () => { try { return typeof UI !== 'undefined' && UI && ((UI.npc && CATK.includes(UI.kind)) || UI.kind === 'nds_shop'); } catch (e) { return false; } };
+    const catBackTick = () => {
+      let show = false;
+      try { show = isPortraitDeck() && catOpen(); } catch (e) { }
+      if (!show) { if (catBack.style.display !== 'none') catBack.style.display = 'none'; return; }
+      const cr = con.getBoundingClientRect();
+      const deck = document.getElementById('nds-deck');
+      let top = cr.top + 60;
+      if (deck && deck.getBoundingClientRect().height > 0) top = deck.getBoundingClientRect().bottom + 22;
+      let bot = cr.bottom - 16;
+      // 觸控模式下方已有掌機按鍵（方向盤、返回等）時，放在它們上方
+      try {
+        const els = document.querySelectorAll('#mob .b, #mob .pad');
+        for (const e of els) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none' && r.top > top) bot = Math.min(bot, r.top - 14); }
+      } catch (e) { }
+      const w = 118, h = 60;
+      let cy = (top + bot) / 2;
+      if (bot - top < h) cy = top + h / 2;
+      const cx = cr.left + cr.width / 2;
+      catBack.style.display = 'flex';
+      catBack.style.left = Math.round(cx - w / 2) + 'px';
+      catBack.style.top = Math.round(cy - h / 2) + 'px';
+      catBack.style.width = w + 'px';
+      catBack.style.height = h + 'px';
+    };
+    setInterval(catBackTick, 150);
   } catch (e) { }
 })();

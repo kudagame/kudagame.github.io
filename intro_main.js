@@ -61,11 +61,12 @@
     box.remove(); css.remove();
     removeEventListener('keydown', onKey, true);
   };
-  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close() } };
+  // 貓商人 ESC 修正：開場動畫若因影片錯誤或載入逾時被移除，這個攔截 Esc 的監聽器原本沒有拆掉，之後所有 Esc（貓商人、暫停、背包…）都會被吃掉
+  const onKey = e => { if (!box.isConnected) { removeEventListener('keydown', onKey, true); return } if (e.key === 'Escape') { e.stopPropagation(); close() } };
   addEventListener('keydown', onKey, true);
   skip.addEventListener('click', e => { e.stopPropagation(); close() });
   v.addEventListener('ended', close);
-  v.addEventListener('error', () => { if (!done) { done = true; box.remove(); css.remove() } });
+  v.addEventListener('error', () => { if (!done) { done = true; box.remove(); css.remove(); removeEventListener('keydown', onKey, true) } });
 
   const showStart = () => { if (done) return; start.hidden = false; load.hidden = true };
   const tryPlay = () => {
@@ -87,5 +88,5 @@
 
   if (v.readyState >= 2) tryPlay(); else v.addEventListener('canplay', tryPlay, { once: true });
   setTimeout(() => { if (!done && !started && start.hidden) { if (v.readyState >= 2) tryPlay(); else showStart() } }, 4000);
-  setTimeout(() => { if (!done && !started && v.readyState < 2) { done = true; box.remove(); css.remove() } }, 20000);
+  setTimeout(() => { if (!done && !started && v.readyState < 2) { done = true; box.remove(); css.remove(); removeEventListener('keydown', onKey, true) } }, 20000);
 })();

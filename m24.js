@@ -61,7 +61,7 @@ window.m21Up=function(inp,A,B){m21Sum(A,400,318,230,'A 目前');m21Sum(B,610,318
   const p=(A.upP||0);const sure=p>=U.pity;T(`成功率 ${U.rate}%　保底 ${p}/${U.pity}${sure?'（下次必成功）':''}　失敗：A 不會壞、祭品消耗、保底 +1`,640,556,FN(14),sure?[255,210,90]:[255,190,140],2,[0,0,0],'lm');
   T(`祭品：同部位，而且是同一品階，或與提升後同一色，都可以（例如 ★3 可再拿一件 ★3，或拿紫色去升到紫色；特殊武器不行）`,640,576,FN(12),[220,210,190],2,[0,0,0],'lm');
   if(NPH>0)T(`成功時另外抽 ${NPH} 條隨機詞條`,1140,302,FN(13),[150,230,255],2,[0,0,0],'rm');
-  const ok=A&&B&&B.t===A.t&&B!==A&&!B.sp&&(B.r===A.r||colOf2(B.r)===colOf2(U.to));if((btn(640,592,1140,636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
+  const ok=A&&B&&B.t===A.t&&B!==A&&!B.sp&&(B.r===A.r||colOf2(B.r)===colOf2(U.to));if((btn(640,592,(UI.npc?1016:1140),636,`提升（碎片 ${U.sh}＋${U.g.toLocaleString('en-US')} 金幣）`,!!ok,[255,170,60])&&inp)||(ok&&inp&&press(['Space']))){if(isEq(B)){UI.msg=['裝備中的不能當祭品',performance.now()];return}if(!m21Pay(U.sh,U.g))return;
     SAVE.inv=SAVE.inv.filter(i=>i!==B);UI.B=null;const win=sure||Math.random()*100<U.rate;
     if(win){const Pv=m21UpPreview(A);Object.assign(A,Pv);A.upP=0;while(RAR[A.r].ln>A.lines.length){const pool=LINES.filter(l=>!(A.t==='r'&&l[0]==='crit')&&!A.lines.some(x=>x[0]===l[0]));if(!pool.length)break;const L=RCH(pool);A.lines.push([L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*(A.t==='w'?1:LSC)*lmOf(A)*10)/10)])}
       if(A.t==='w'&&!A.el)A.el=RCH(Object.keys(ELS));UI.msg=[`品階提升成功！${RAR[A.r].n} ${RAR[A.r].st}`,performance.now(),[255,220,120]];sfx('crit',0.6)}
@@ -79,7 +79,7 @@ window.m21RR=function(inp,A){m21Sum(A,400,318,330,'目前');if(!A){T('先從上�
   const y2=330+rows.length*40+6;T(`之後：從這些隨機抽一個（數值也隨機${r[0]==='line'&&lm>1?`，套用倍率 ×${lm.toFixed(2)}`:''}${r[0]==='rune'&&A.r===6?'，傳說固定紫符文':''}）`,760,y2,FN(13),[200,190,170],2,[0,0,0],'lm');
   wrapT(pool.join('、'),FN(13),380).slice(0,4).forEach((l,i)=>T(l,760,y2+20+i*18,FN(13),[150,230,255],2,[0,0,0],'lm'));
   if(A.sp)T('※ 特殊能力不在重洗清單裡，不會被洗掉',760,y2+96,FN(12),[255,190,140],2,[0,0,0],'lm');
-  if((btn(760,596,1140,636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
+  if((btn(760,596,(UI.npc?1016:1140),636,`重洗（碎片 ${cost.sh}＋${cost.g.toLocaleString('en-US')} 金幣）`,true,[255,200,90])&&inp)||(inp&&press(['Space']))){if(!m21Pay(cost.sh,cost.g))return;
     if(r[0]==='line'){const pk=RCH(pool),L=LINES.find(l=>l[1]===pk);const ls=A.t==='w'?1:LSC;A.lines[r[1]]=[L[0],Math.max(0.1,Math.round(RR(L[2],L[3])*ls*lm*10)/10)];UI.msg=[`新詞條：${L[1]} +${A.lines[r[1]][1]}%`,performance.now()]}
     else{const g=A.r===6?0:A.rune?A.rune.g:(Math.random()<0.15?0:Math.random()<0.41?1:2);A.rune={n:rollRune(A.t),g};UI.msg=[`新符文：${A.rune.n}`,performance.now(),null]}
     sfx('crit',0.4);calcGS();m2Save()}};

@@ -1228,6 +1228,8 @@ if(RUNES['輕快步伐'])RUNES['輕快步伐'][1]=v=>W25MV(v);
         const cl=helpPanel(H);if(cl||press(['KeyH','Escape'])){UI.help=false}CLICK=null;for(const q of ['KeyH','Escape','Tab','KeyJ','Enter','Space'])delete KP[q];return r}}
     const inp=!UI.fresh;const r=o.apply(this,arguments);
     if(ok&&UI.kind===k&&helpOf(k,UI.npc)){if((btn(1080,88,1150,118,'？說明',true,[150,230,255])&&inp)||(inp&&press(['KeyH']))){UI.help=true;CLICK=null}}
+    // 貓商人視窗：右下角「✕ 離開」按鈕（Esc 的替代，滑鼠／觸控都能點）
+    if(UI.npc&&UI.kind===k&&HELPK.includes(k)&&!UI.help){if(btn(1032,612,1148,648,'✕ 離開',true,[255,236,150])&&inp){m2CloseUI();CLICK=null}}
     if(ok&&UI.kind==='rr'&&k==='rr')T('選一件裝備 → 選一條詞條或符文 → 隨機換成新的（只換選的那一項，其他不動）',400,281,FN(13),[220,210,190],2,[0,0,0],'lm');
     return r})(window.m2Overlay);
   window.__w26help={helpOf};

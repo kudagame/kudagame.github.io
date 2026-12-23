@@ -3,7 +3,7 @@
 //   - 單獨開啟時，自己錄、自己下載。
 'use strict';
 (function () {
-  const VER = 'v1223-nds10';
+  const VER = 'v1223-nds11';
   let embedded = false; try { embedded = parent !== window && !!parent.document.getElementById('honeyFrame') } catch (e) { embedded = false }
   const host = () => { try { return embedded && parent.__recX && parent.__recX.toggle ? parent : null } catch (e) { return null } };
   const L = { on: false, mr: null, chunks: [], t0: 0, busy: false, res: null }; let R = { on: false, sec: 0 };
