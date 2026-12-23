@@ -3504,10 +3504,10 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds12';
+  const APP_VER = 'w4-20261223-nds13';
   window.__APP_VER = APP_VER;
-  window.__APP_VER_LABEL = 'v1223-nds12';
-  const APP_VER_LABEL = 'v1223-nds12';
+  window.__APP_VER_LABEL = 'v1223-nds13';
+  const APP_VER_LABEL = 'v1223-nds13';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;

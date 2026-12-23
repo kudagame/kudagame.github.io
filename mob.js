@@ -283,9 +283,12 @@ function bState(id){const s=G('S0'),P=s&&s.P;const o={cd:0,ring:-1,ok:true,ready
 function splitPad(){return ((window.__nds&&window.__nds.isOn())||(IM==='touch'&&L.mode==='panel'&&root.classList.contains('play')))&&ctx()==='play'}
 const q=v=>Math.round(v*24);
 function pkey(){const S=G('SAVE');return L.vw+'x'+L.vh+'|'+hero()+'|'+(S&&S.tf?1:0)+'|'+UIO.sz+'|'+POSV+'|'+(ED?1:0)}
+// T-132：遊戲中 refresh() 會提早走 hudRefresh() 返回，原本只有選單才會更新錄影鈕文字；
+// 錄影中開過暫停選單後，「停止錄影」會一直留在下螢幕膠囊鍵上。改成每次 HUD 更新都同步錄影鈕的文字與 hot 樣式
+function recFace(){const R=G('REC'),on=!!(R&&R.on),e=EL.rec;if(!e||!e.firstChild)return;e.classList.toggle('hot',on);const t=on?'停止錄影':'錄影';if(e.firstChild.textContent!==t)e.firstChild.textContent=t}
 function hudRefresh(force){const key=pkey();if(!PL||PL.key!==key||force){hudReleaseAll();playLayout()}
   try{if(hhOn()&&PL&&root.classList.contains('play')&&(EL.rec.style.display==='none'||EL.mute.style.display==='none'))playLayout()}catch(e){}// T-124：從暫停選單回到遊戲時，被選單流程藏起來的錄影／暫停／右側靜音要重新擺回
-  const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)+(o.tag?'#'+o.tag:'')}
+  try{recFace()}catch(e){}const R=G('REC');let sig=(R&&R.on?1:0)+'|'+(S&&S.opt&&(S.opt.mus||S.opt.sfx)?1:0)+'|'+opA();for(const b of PL.B)if(b.kind!=='icon'){const o=bState(b.id);sig+='|'+q(o.cd)+','+q(Math.max(0,o.ring))+','+(o.ok?1:0)+(o.tag?'#'+o.tag:'')}
   try{if(EL.mute.classList.contains('hh-vol')){const S2=G('SAVE'),off=!!(S2&&S2.opt&&!S2.opt.mus&&!S2.opt.sfx);EL.mute.classList.toggle('voff',off);EL.mute.classList.toggle('on',!off)}}catch(e){}
   if(sig!==hudSig){hudSig=sig;hudDirty=true}if(hudDirty)hudPaint()}
 function hudPaintSoon(){hudDirty=true;if(!hudRaf)hudRaf=requestAnimationFrame(()=>{hudRaf=0;if(hudDirty&&PL)hudPaint()})}
@@ -751,7 +754,7 @@ function refresh(force){if(IM!=='touch')return;const c=ctx();ubSync(c);const hr=
   EL.recMode.lastChild.textContent=BT.recMode.s;if(EL.fupd.lastChild.textContent!==BT.fupd.s)EL.fupd.lastChild.textContent=BT.fupd.s;EL.uiSz.lastChild.textContent=['小','中','大'][UIO.sz];EL.uiOp.lastChild.textContent=['淡','中','濃'][UIO.op];
   let act=c==='play'?set[hr]:set.a,extra=c==='play'?[]:set.x,sys=set.sys.filter(id=>id!=='untf'||(S&&S.tf));
   const key=c+'|'+hr+'|'+sys.join(',')+'|'+L.vw+'x'+L.vh;
-  EL.rec.classList.toggle('hot',!!(R&&R.on));EL.rec.firstChild.textContent=R&&R.on?'停止錄影':'錄影';
+  recFace();
   EL.mute.classList.toggle('on',!!(S&&S.opt&&(S.opt.mus||S.opt.sfx)));if(EL.mute.classList.contains('hh-vol')){const off=!!(S&&S.opt&&!S.opt.mus&&!S.opt.sfx);EL.mute.classList.toggle('voff',off);EL.mute.classList.toggle('on',!off)}else EL.mute.firstChild.textContent=S&&S.opt&&!S.opt.mus&&!S.opt.sfx?'取消靜音':'靜音';
   cdUpdate();if(key===curKey&&!force)return;curKey=key;
   for(const id in EL)EL[id].style.display='none';
