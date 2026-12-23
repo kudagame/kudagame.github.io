@@ -386,7 +386,7 @@
   };
 
   function resolveMoveName(e) {
-    if (e.pet) return '寵物火球';
+    if (e.pet) return e.petName ? '寵物 ' + e.petName : '寵物火球';
     if (e.bleed) return '出血持續';
     if (e.zj) return '暴擊追擊';
     if (e.label && /雷擊|劍雨|旋轉|出血追加/.test(e.label)) return e.label;
@@ -728,7 +728,7 @@
     if ((cat === 'cheer' || cat === 'loot') && petIsDog() && Math.random() < 0.2) return text + ' 汪！';
     return text;
   }
-  function petIsDog() { try { const n = petNameText(); return /犬|狗/.test(n) || n === '火球小夥伴'; } catch (e) { return false; } }
+  function petIsDog() { try { if (window.PETSIDE && PETSIDE.nameText()) return PETSIDE.isDog(); const n = petNameText(); return /犬|狗/.test(n) || n === '火球小夥伴'; } catch (e) { return false; } }
   function annShow(entry, now) {
     ANN.cur = entry;
     ANN.hold = annHoldMs(entry.text);
@@ -980,14 +980,9 @@
     }
   }
 
+  // 派出戰鬥的寵物名字（蜜糖之家 pet_save 的 eq → 雲端快照 m2save.pet.deploy → 原本的火球小夥伴）
   function petNameText() {
-    try {
-      const ps = JSON.parse(localStorage.getItem('pet_save') || 'null');
-      if (ps && Array.isArray(ps.pets) && ps.pets.length) {
-        const cur = ps.pets.find(p => p && (p.active || p.id === ps.activeId)) || ps.pets[0];
-        if (cur && cur.name) return cur.name;
-      }
-    } catch (e) { }
+    try { const n = window.PETSIDE && PETSIDE.nameText(); if (n) return n; } catch (e) { }
     return '火球小夥伴';
   }
 
@@ -2174,9 +2169,10 @@
     ctx.ellipse(48, 82, 24 - hop * 0.4, 6, 0, 0, Math.PI * 2);
     ctx.fill();
     let drew = false;
+    try { drew = !!(window.PETSIDE && PETSIDE.mini(ctx, canvas.width, canvas.height, hop, bob)); } catch (e) { }
     try {
       const im = (typeof IMG !== 'undefined' && IMG) ? (IMG.pet_idle || IMG.peth) : null;
-      if (im && im.width) {
+      if (!drew && im && im.width) {
         const sc = Math.min(72 / im.width, 72 / im.height);
         const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
         ctx.drawImage(im, Math.round(48 - dw / 2), Math.round(80 - dh - hop + bob), dw, dh);
@@ -3479,9 +3475,9 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds8';
+  const APP_VER = 'w4-20261223-nds9';
   window.__APP_VER = APP_VER;
-  const APP_VER_LABEL = 'v1223-nds8';
+  const APP_VER_LABEL = 'v1223-nds9';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;

@@ -17,6 +17,21 @@
     if (!M.pet || typeof M.pet !== 'object' || Array.isArray(M.pet)) M.pet = {};
     M.pet[k] = v;
   }
+  // 2026-12-23 出戰寵物快照：把「派出」的那一隻寫進 m2save.pet.deploy，主遊戲第 1～9 關與雲端存檔都用得到（主遊戲 _petside.js 有同一份欄位表）
+  const DK = ['id', 'name', 'sp', 'tier', 'lv', 'xp', 'star', 'q', 'look', 'baby', 'bornDay', 'sk', 'sub', 'heir', 'dir', 'tr', 'perm', 'ib', 'line', 'lineX', 'tal', 'sizeTag', 'size', 'coat', 'peak', 'rank'];
+  const allOf = S => [].concat(Array.isArray(S && S.pets) ? S.pets : [], Array.isArray(S && S.babies) ? S.babies : []).filter(Boolean);
+  const ahead = (a, b) => (a.lv || 1) > (b.lv || 1) || ((a.lv || 1) === (b.lv || 1) && (+a.xp || 0) > (+b.xp || 0));
+  const same = (a, b) => !!a && !!b && String(a.id) === String(b.id) && a.sp === b.sp && (a.tier || 0) === (b.tier || 0) && !!a.baby === !!b.baby;
+  const adopt = (p, d) => { if (!same(p, d) || !ahead(d, p)) return false; p.lv = d.lv; p.xp = d.xp; p.peak = Math.max(p.peak || 1, d.lv || 1); return true };
+  function deploySync(S, M) {   // 回傳 [蜜糖之家有變, 主遊戲存檔有變]
+    const L = allOf(S); if (!L.length) return [false, false];
+    const p = S.eq == null || S.eq === 'xishi' ? null : L.find(q => String(q.id) === String(S.eq)), d = M.pet && typeof M.pet === 'object' ? M.pet.deploy : null;
+    if (!p && !d) return [false, false];
+    const up = adopt(p, d); let nx = { eq: 'xishi' }; if (p) { nx = {}; for (const k of DK) if (p[k] !== undefined) nx[k] = p[k] }
+    if (JSON.stringify(d) === JSON.stringify(nx)) return [up, false];
+    if (!M.pet || typeof M.pet !== 'object' || Array.isArray(M.pet)) M.pet = {};
+    M.pet.deploy = JSON.parse(JSON.stringify(nx)); return [up, true];
+  }
   let busy = false;
   // 回傳是否有變動
   P.syncMain = function (why) {
@@ -36,6 +51,7 @@
       }
       const snapChanged = !last || KEYS.some(k => num(last[k]) !== snap[k]) || KEYS.some(k => !(k in last));
       if (snapChanged) { S.mainSync = snap; petChanged = true }
+      const dp = deploySync(S, M); if (dp[0]) petChanged = true; if (dp[1]) mainChanged = true;
       if (mainChanged) { try { M.ts = Date.now(); localStorage.setItem('m2save', JSON.stringify(M)) } catch (e) { } }
       if (petChanged && why !== 'load') { try { localStorage.setItem('pet_save', JSON.stringify(S)) } catch (e) { } }
       return petChanged || mainChanged;
@@ -51,7 +67,9 @@
     let ch = false; try { ch = P.syncMain('event') } catch (e) { }
     if (ch) { try { P.save() } catch (e) { } try { if (P.ui && P.ui.hud) P.ui.hud() } catch (e) { } try { if (P.redraw) P.redraw() } catch (e) { } }
   };
-  addEventListener('storage', e => { if (e.key === 'm2save') refresh() });
+  // 主遊戲打怪給寵物的等級／經驗寫在 pet_save：這一頁還開著時先收進來，之後存檔才不會蓋掉
+  function pullXp() { if (!P.S) return false; let ch = false; try { const o = JSON.parse(localStorage.getItem('pet_save') || 'null'), L = allOf(P.S); for (const d of allOf(o)) if (adopt(L.find(q => String(q.id) === String(d.id)), d)) ch = true } catch (e) { } return ch }
+  addEventListener('storage', e => { if (e.key === 'pet_save' && pullXp()) { try { if (P.redraw) P.redraw() } catch (x) { } } if (e.key === 'm2save') refresh() });
   addEventListener('focus', refresh);
   addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh() });
