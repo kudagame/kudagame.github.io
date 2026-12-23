@@ -187,14 +187,15 @@ function m23FixWebm(buf,wallSec){
   res.set(d.subarray(bodyStart,info.end),w);w+=info.end-bodyStart;res.set(el,w);w+=11;
   res.set(d.subarray(info.end),w);return res}
 window.m21RecStart=function(){if(REC.on)return;const cv=document.querySelector('canvas');if(!cv||!cv.captureStream||!window.MediaRecorder){m21Toast('這個瀏覽器不支援內建錄影，請改用 Win+Alt+R');return}
-  const st=cv.captureStream(60);if(AB.rec)for(const tr of AB.rec.stream.getAudioTracks())st.addTrack(tr);
+  let st;try{st=window.__recX?window.__recX.open():null}catch(e){st=null}if(!st){st=cv.captureStream(60);if(AB.rec)for(const tr of AB.rec.stream.getAudioTracks())st.addTrack(tr)}
   const ok=m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}};
   let mt=M23REC.mp4.find(ok),ext='mp4';if(!mt||window.__m23forceWebm){mt=M23REC.webm.find(ok)||'';ext='webm'}
-  let mr;try{mr=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:8e6,audioBitsPerSecond:160000})}catch(e){m21Toast('無法開始錄影：'+e);return}
+  let mr;try{mr=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:8e6,audioBitsPerSecond:160000})}catch(e){window.__recX&&window.__recX.close();m21Toast('無法開始錄影：'+e);return}
   Object.assign(REC,{on:true,mr,mt,ext,name:m21RecName(),seq:0,q:Promise.resolve(),srv:true,chunks:[],t0:performance.now(),res:null});
   mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;const blob=e.data,seq=REC.seq++,name=REC.name;REC.chunks.push(blob);
     REC.q=REC.q.then(async()=>{if(!REC.srv)return;try{const r=await fetch(`rec?name=${encodeURIComponent(name)}&seq=${seq}&ext=${ext}`,{method:'POST',body:blob});if(!r.ok)throw 0}catch(_){REC.srv=false}})};
-  mr.onstop=()=>{const name=REC.name,chunks=REC.chunks;REC.q=REC.q.then(async()=>{let job=null;
+  mr.onerror=()=>{m21Toast('錄影發生錯誤，已停止並保存');m21RecStop()};
+  mr.onstop=()=>{window.__recX&&window.__recX.close();const name=REC.name,chunks=REC.chunks;if(REC.on){REC.on=false;m21D.r.style.display='none'}REC.q=REC.q.then(async()=>{let job=null;
       if(REC.srv){try{const r=await fetch(`rec?name=${encodeURIComponent(name)}&end=1&ext=${ext}`,{method:'POST'});if(r.ok)job=await r.json()}catch(_){}}
       if(job&&job.job){m21Toast('錄影轉成 MP4 中…（可以繼續玩）',60000);const t0=performance.now();let j=null;
         while(performance.now()-t0<15*60e3){await new Promise(z=>setTimeout(z,700));try{const r=await fetch(`recstat?name=${encodeURIComponent(name)}`,{cache:'no-store'});if(r.ok){j=await r.json();if(j.done)break}}catch(_){}}

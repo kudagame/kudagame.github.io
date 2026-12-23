@@ -375,7 +375,7 @@ function m21OptRows(x0,y0,inp){const o=SAVE.opt;let hit=false;const rows=[[`音�
 function m21Pause(){rrect(440,120,840,640,12,'rgba(16,10,8,0.94)',rgb(GOLDC),3);T('暫停',640,166,FS(44),[255,255,255],4,[0,0,0],'mm');
   if(btn(490,200,790,242,'繼續（Esc）',true)&&CLICK)paused=false;m21OptRows(490,252,true);
   if(btn(490,512,790,554,'放棄並回到地圖（Q）',true,[255,160,140])&&CLICK){m2ToMap();return}
-  T('M 靜音　F9 錄影　影片存到遊戲資料夾的「錄影」（MP4）',640,590,FN(14),[220,210,190],2,[0,0,0],'mm');if(REC.srv===false)T('（瀏覽器模式：錄完會用下載的方式存）',640,612,FN(12),[200,190,170],2,[0,0,0],'mm')}
+  T('M 靜音　F9 錄影'+(REC.srv===false?'（錄完自動下載）':'　影片存到遊戲資料夾的「錄影」'),640,624,FN(13),[220,210,190],2,[0,0,0],'mm')}
 function m21SetUI(inp){woodPanel(340,110,940,640);T('設定',640,160,FS(36),[255,236,200],3,[0,0,0],'mm');m21OptRows(490,200,inp);T('Esc 關閉',640,600,FN(15),[220,210,190],2,[0,0,0],'mm')}
 // ---------- 說明頁（新版，含新動作） ----------
 window.drawManual=()=>{X.fillStyle='#000';X.fillRect(0,0,W,H);X.save();X.globalAlpha=0.35;X.drawImage(IMG.titlebg,0,0,W,H);X.restore();

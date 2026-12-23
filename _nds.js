@@ -3475,13 +3475,16 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds9';
+  const APP_VER = 'w4-20261223-nds10';
   window.__APP_VER = APP_VER;
-  const APP_VER_LABEL = 'v1223-nds9';
+  window.__APP_VER_LABEL = 'v1223-nds10';
+  const APP_VER_LABEL = 'v1223-nds10';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
     FU_BUSY = true;
+    // 正在錄影：先停下來並把影片存好再更新
+    try { if (REC.on) m21RecStop(); await Promise.race([new Promise(r => setTimeout(r, 300)).then(() => REC.q), new Promise(r => setTimeout(r, 8000))]); } catch (e) { }
     // 先讓「更新中…」真的畫出來再開始清除，避免清得太快玩家看不到提示
     try { const ov = document.createElement('div'); ov.id = 'fu-busy'; ov.textContent = '更新中…';
       ov.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;padding:14px 34px;border-radius:12px;background:rgba(20,12,8,.92);border:3px solid #d6ac54;color:#ffe9b8;font:bold 26px sans-serif;box-shadow:0 4px 18px #000;pointer-events:none';
@@ -3499,12 +3502,20 @@
     if (hit && inp !== false) { CLICK = null; window.__forceUpdate(); return true; }
     return false;
   }
+  // 錄影畫面：雙螢幕（含下螢幕）／僅戰鬥畫面（錄影中切換也立刻生效）
+  function recModeBtn(x0, y0, x1, y1, inp) {
+    const X9 = window.__recX; if (!X9) return false;
+    let hit = false;
+    try { hit = btn(x0, y0, x1, y1, X9.label(), true, X9.mode() === 'dual' ? [140, 255, 175] : [255, 226, 150]); } catch (e) { return false; }
+    if (hit && inp !== false) { CLICK = null; X9.flip(); return true; }
+    return false;
+  }
   function fuVerText(x, y, align) { try { T(APP_VER_LABEL, x, y, FN(13), [255, 226, 150], 2, [0, 0, 0], align || 'lm'); } catch (e) { } }
   if (typeof m21Pause === 'function') {
     const oP = m21Pause;
     const nP = function () {
       const r = oP.apply(this, arguments);
-      try { if (paused) { fuBtn(872, 470, 1046, 512, true); fuVerText(959, 526, 'mm'); } } catch (e) { }
+      try { if (paused) { recModeBtn(490, 562, 790, 604, true); fuBtn(872, 470, 1046, 512, true); fuVerText(959, 526, 'mm'); } } catch (e) { }
       return r;
     };
     try { m21Pause = nP; } catch (e) { }
@@ -3514,7 +3525,7 @@
     const oS = m21SetUI;
     const nS = function (inp) {
       const r = oS.apply(this, arguments);
-      try { fuBtn(490, 524, 664, 566, inp); fuVerText(676, 545, 'lm'); } catch (e) { }
+      try { recModeBtn(490, 450, 790, 492, inp); fuBtn(490, 524, 664, 566, inp); fuVerText(676, 545, 'lm'); } catch (e) { }
       return r;
     };
     try { m21SetUI = nS; } catch (e) { }
