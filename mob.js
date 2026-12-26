@@ -124,7 +124,7 @@ const BT={
  ok:{t:'確定',s:'Enter',k:['Enter'],big:1},j:{t:'J',s:'選擇',k:['KeyJ']},back:{t:'返回',s:'Esc',k:['Escape']},tab:{t:'切換',s:'Tab',k:['Tab']},
  toMap:{t:'回地圖',s:'Q',k:['KeyQ'],hot:1},musD:{t:'音樂－',s:'[',k:['BracketLeft']},musU:{t:'音樂＋',s:']',k:['BracketRight']},sfxD:{t:'音效－',s:';',k:['Semicolon']},sfxU:{t:'音效＋',s:"'",k:['Quote']},
  sell:{t:'賣掉',s:'X',k:['KeyX']},dis:{t:'分解',s:'C',k:['KeyC']},sellG:{t:'賣綠色',s:'G',k:['KeyG']},sellW:{t:'清白裝',s:'H',k:['KeyH']},tfU:{t:'搗蛋鬼',s:'U',k:['KeyU']},tfY:{t:'惡魔貓',s:'Y',k:['KeyY']},bagC:{t:'關閉',s:'I',k:['KeyI']},
- clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},ndsMode:{get t(){return (innerWidth<480&&innerHeight>innerWidth)?'GB模式':'NDS模式'},s:'開/關',fn:()=>{if(window.__nds)window.__nds.toggle()}},recMode:{t:'錄影畫面',get s(){return window.__recX&&window.__recX.mode()==='battle'?'僅戰鬥':'雙螢幕'},fn:()=>{if(window.__recX)window.__recX.flip()}},fupd:{t:'強制更新',get s(){return window.__APP_VER_LABEL||''},fn:()=>{if(window.__forceUpdate)window.__forceUpdate()}},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},
+ clr:{t:'清除',s:'X',k:['KeyX']},uiSz:{t:'按鍵大小',s:'中',fn:()=>uiSet('sz')},uiOp:{t:'按鍵濃淡',s:'中',fn:()=>uiSet('op')},mpos:{t:'按鍵位置',s:'拖曳調整',fn:()=>edOpen()},ndsMode:{get t(){return (innerWidth<480&&innerHeight>innerWidth)?'GB模式':'NDS模式'},s:'開/關',fn:()=>{if(window.__nds)window.__nds.toggle()}},recMode:{t:'錄影畫面',get s(){return window.__recX&&window.__recX.mode()==='battle'?'僅戰鬥':'雙螢幕'},fn:()=>{if(window.__recX)window.__recX.flip()}},fupd:{t:'強制更新',get s(){return window.__APP_VER_LABEL||''},fn:()=>{if(window.__forceUpdate)window.__forceUpdate()}},juke:{t:'換曲',s:'B',k:['KeyB']},mapBag:{t:'背包',s:'I',k:['KeyI']},mapChar:{t:'角色',s:'C',k:['KeyC']},sfGo:{t:'精靈鍛造',s:'F',fn:()=>{if(window.__sf){const L=typeof UI!=='undefined'&&UI.kind==='bag'&&SAVE.inv[UI.sel];window.__sf.open(L&&L.t==='w'?L.id:0)}}},
 };
 const EL={};
 function mkBtn(id){const d=BT[id];const e=document.createElement('div');e.className='b'+(d.big?' big':'')+(d.sys?' sys':'')+(d.hot?' hot':'');e.dataset.id=id;
@@ -590,7 +590,7 @@ function hhVolPlace(play){const e=EL.mute,vw=L.vw,vh=L.vh;e.classList.remove('hh
 // T-122c：選單額外鍵（背包 I／角色 C／換曲 B、背包內賣出等）改成在下螢幕功能區中央橫排，與上方分頁列保持 24px 以上距離，並避開下方按鍵
 function hhMenuExtras(){if(!hhOn()||!L.vw)return;const vw=L.vw,vh=L.vh;
   const vis=e=>e&&e.style.display!=='none';
-  const extras=['mapBag','mapChar','juke','sell','dis','sellG','sellW','tfU','tfY','clr','toMap','musD','musU','sfxD','sfxU','uiSz','uiOp','mpos','ndsMode','recMode','fupd'].map(id=>EL[id]).filter(vis);
+  const extras=['mapBag','mapChar','juke','sfGo','sell','dis','sellG','sellW','tfU','tfY','clr','toMap','musD','musU','sfxD','sfxU','uiSz','uiOp','mpos','ndsMode','recMode','fupd'].map(id=>EL[id]).filter(vis);
   if(!extras.length)return;
   const cs=getComputedStyle(document.documentElement);const ct=parseFloat(cs.getPropertyValue('--gb-ctrl-top'))||0;
   let top=0;const deck=document.getElementById('nds-deck');
@@ -712,11 +712,11 @@ function ubSync(c){const S=G('SAVE'),on=IM==='touch'&&!ED&&L.vw&&L.gw,play=on&&c
 const SETS={
  play:{kudas:['atkK','jump','stabK','swordK','chgK','stpK','sumK'],bard:['atkB','jump','triB','melB','dodgeB','ultB','slideB','kneelB','sumB','emoteB'],archer:['atkA','jump','wingA','fireA','rainA','flipA','rollA','snipeA','ultA','sumA'],heal:['atkH','jump','linkH','phH','puH','prH','dashH','glH','ultH','sumH'],sys:['pause','bagO','charO','use','untf','rec','mute']},
  pause:{a:['ok','back','j','tab'],x:['toMap','musD','musU','sfxD','sfxU','mute','uiSz','uiOp','mpos','ndsMode','recMode','fupd'],sys:['rec']},
- bag:{a:['ok','bagC','j','tab'],x:['sell','dis','sellG','sellW','tfU','tfY'],sys:['rec','mute']},
+ bag:{a:['ok','bagC','j','tab'],x:['sfGo','sell','dis','sellG','sellW','tfU','tfY'],sys:['rec','mute']},
  char:{a:['ok','back','j','tab'],x:[],sys:['rec','mute']},
  smith:{a:['ok','back','j','tab'],x:['clr'],sys:['rec','mute']},
  ui:{a:['ok','back','j','tab'],x:[],sys:['rec','mute']},
- map:{a:['ok','back','j','tab'],x:['mapBag','mapChar','juke'],sys:['rec','mute']},
+ map:{a:['ok','back','j','tab'],x:['mapBag','mapChar','juke','sfGo'],sys:['rec','mute']},
  menu:{a:['ok','back','j','tab'],x:[],sys:['rec','mute']},
  load:{a:[],x:[],sys:[]}};
 // 動作鍵：以右下角為原點的格子（c 從右數、r 從下數）；大按鈕佔 2×2

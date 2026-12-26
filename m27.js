@@ -920,7 +920,7 @@ function w23WhiteDo(){const c=UI.w23c;UI.w23c=null;if(!c)return 0;const L=w23Whi
   let g=0;for(const it of L)g+=sellPrice(it);SAVE.inv=SAVE.inv.filter(i=>!L.includes(i));SAVE.gold+=g;if(S0)S0.gold=SAVE.gold;
   UI.msg=[`清除 ${L.length} 件白色裝備　+${g.toLocaleString('en-US')} 金幣`,performance.now()];sfx('coin',0.5);m2Save();return L.length}
 window.m21BagBtns=(o=>function(it,inp){const r=o.apply(this,arguments);if(UI.w23c)return r;const n=w23WhiteList().length,b=W23_BTN;
-  if(btn(b[0],b[1],b[2],b[3],`一鍵清除白裝（${n}）`,n>0,[235,235,225])&&inp){w23WhiteAsk();return null}return r})(window.m21BagBtns);
+  if(btn(b[0],b[1],b[2],b[3],`一鍵清除白裝（${n}）`,n>0||!!(window.__sf&&window.__sf.guardN(0)),[235,235,225])&&inp){w23WhiteAsk();return null}return r})(window.m21BagBtns);
 window.m21BagKeys=(o=>function(inp){if(UI.w23c)return;const r=o.apply(this,arguments);if(inp&&press(['KeyH']))w23WhiteAsk();return r})(window.m21BagKeys);
 window.m21Bag=(o=>function(inp){const c=UI.w23c;if(!c)return o.apply(this,arguments);o.call(this,false);
   X.save();X.fillStyle='rgba(0,0,0,0.6)';X.fillRect(0,0,W,H);X.restore();panelBG(400,240,880,470);

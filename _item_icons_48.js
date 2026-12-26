@@ -3,6 +3,7 @@
 (function(){
   const BASE='itemicons48/';
   const MAP={
+    'sf:b':'131_神匠鍛鐵圍裙.png','sf:n':'132_星火護目鏡.png','sf:r':'133_百煉神匠鐵槌飾.png',
     'c:001':'001_金幣.png','c:002':'002_剩食麵包.png','c:003':'003_零食材料.png',
     'c:004':'004_藍寶石.png','c:005':'005_綠寶石.png','c:006':'006_紅寶石.png','c:007':'007_刻印碎片.png',
     'c:008':'008_多比的變身藥水.png','c:009':'009_惡魔貓變身藥水.png',
@@ -42,7 +43,7 @@
   };
   const IM={};
   const FRAME={};
-  function keyOf(it){
+  function keyOf(it){if(it&&it.sfSet)return 'sf:'+it.t;
     if(!it)return null;
     if(it._icon48)return it._icon48;
     if(it.set&&it.set!=='pil'&&it.t&&MAP['set:'+it.set+':'+it.t])return 'set:'+it.set+':'+it.t;   // T-106：朝聖者套裝已移除，殘留的套裝件改用一般裝備圖示

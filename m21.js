@@ -237,7 +237,7 @@ function m21DrawPoof(SX,shy){const s=S0,t=s.t;for(const e of s.fx){if(e.k!=='poo
 function m21BagBtns(it,inp){let act=null;const e=it&&isEq(it);
   if(it){if(btn(935,560,1025,602,e?'已裝備':'裝備',!e))act='eq';if(btn(1031,560,1109,602,'賣掉',!e,[255,200,90]))act='sell';if(btn(1115,560,1192,602,'分解',!e,[120,190,255]))act='dis';
     if(e)T('裝備中的不能賣／分解',1063,612,FN(12),[200,170,150],2,[0,0,0],'mm')}
-  const gn=SAVE.inv.filter(i=>i.r===1&&!isEq(i));if(btn(430,532,622,574,`全部賣掉綠色（${gn.length}）`,gn.length>0,[130,235,110])&&inp)act='bulk';
+  const gn=SAVE.inv.filter(i=>i.r===1&&!isEq(i)&&!(window.__sf?window.__sf.kept(i):i.sf&&(i.sf.cnt||i.sf.soul||i.sf.pend)));if(btn(430,532,622,574,`全部賣掉綠色（${gn.length}）`,gn.length>0||!!(window.__sf&&window.__sf.guardN(1)),[130,235,110])&&inp)act='bulk';
   for(const k of [1,2]){const F=TFS[k],x0=k===1?632:770,key=k===2?'pots2':'pots',n=SAVE[key]||0,on=SAVE.tf===k;
     rrect(x0,530,x0+134,576,8,k===2?'rgba(60,18,26,0.88)':'rgba(40,24,56,0.85)',on?'rgb(255,236,160)':rgb(F.col),2);X.save();X.imageSmoothingEnabled=false;X.drawImage(IMG[F.ic+'_big'],x0+4,535,36,36);X.restore();
     T('×'+n,x0+42,553,FN(14),[240,220,255],2,[0,0,0],'lm');
@@ -245,7 +245,7 @@ function m21BagBtns(it,inp){let act=null;const e=it&&isEq(it);
     if(!potTipTouch()&&MOUSE&&MOUSE[0]>=x0&&MOUSE[0]<=x0+134&&MOUSE[1]>=530&&MOUSE[1]<=576)m21PotTip(k,x0)}
   if(potTipTouch()){potTipTap(inp);if(POTTIP.k===1||POTTIP.k===2)m21PotTip(POTTIP.k,POTTIP.k===1?632:770)}
   return act==='bulk'?(m21BulkSell(),null):act==='tf1'?(m21Transform(1),null):act==='tf2'?(m21Transform(2),null):act==='untf'?(m21Transform(false),null):act}
-function m21BulkSell(){const L=SAVE.inv.filter(i=>i.r===1&&!isEq(i));if(!L.length)return;let g=0;for(const it of L)g+=sellPrice(it);SAVE.inv=SAVE.inv.filter(i=>!L.includes(i));SAVE.gold+=g;if(S0)S0.gold=SAVE.gold;
+function m21BulkSell(){const L=SAVE.inv.filter(i=>i.r===1&&!isEq(i)&&!(window.__sf?window.__sf.kept(i):i.sf&&(i.sf.cnt||i.sf.soul||i.sf.pend)));if(!L.length)return;let g=0;for(const it of L)g+=sellPrice(it);SAVE.inv=SAVE.inv.filter(i=>!L.includes(i));SAVE.gold+=g;if(S0)S0.gold=SAVE.gold;
   UI.msg=[`賣掉 ${L.length} 件綠色裝備　+${g.toLocaleString('en-US')} 金幣`,performance.now()];sfx('coin',0.5);m2Save()}
 function m21BagKeys(inp){if(!inp)return;if(press(['KeyG']))m21BulkSell();if(press(['KeyU']))m21Transform(SAVE.tf===1?0:1);if(press(['KeyY']))m21Transform(SAVE.tf===2?0:2)}
 // T-117：觸控／手機模式的變身藥水說明改成「點擊開關」——點藥水圖示（左邊圖示＋數量那塊，不含「使用」鈕）打開，再點一次、點別處或關掉背包就收起。

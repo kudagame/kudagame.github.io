@@ -3284,9 +3284,11 @@
       return [M[0], it.v || 0];
     } catch (e) { return null; }
   }
-  function pbSellOne(it, how) {
+  function pbSellOne(it, how, sure) {
     if (!it || isEq(it)) return;
-    if (it.r >= 4 && !(PB.confirm && PB.confirm[0] === it.id && PB.confirm[1] === how)) { PB.confirm = [it.id, how]; pbMsg('英雄級裝備：再按一次確認' + (how === 'sell' ? '賣掉' : '分解')); renderPBag(); return; }
+    // 精靈鍛造過的武器：紅色警告視窗，預設取消
+    if (!sure && pbKept(it)) { PB.confirm = null; window.__sf.sellWarn(it, how, () => pbSellOne(it, how, true)); return; }
+    if (!sure && it.r >= 4 && !(PB.confirm && PB.confirm[0] === it.id && PB.confirm[1] === how)) { PB.confirm = [it.id, how]; pbMsg('英雄級裝備：再按一次確認' + (how === 'sell' ? '賣掉' : '分解')); renderPBag(); return; }
     PB.confirm = null;
     SAVE.inv = SAVE.inv.filter(i => i !== it);
     if (how === 'sell') { const p = sellPrice(it); SAVE.gold += p; if (S0) S0.gold = SAVE.gold; pbMsg('賣出 ' + itName(it) + '　+' + p + ' 金幣'); try { sfx('coin', 0.4); } catch (e) { } }
@@ -3295,13 +3297,16 @@
     try { m2Save(); } catch (e) { }
     renderPBag();
   }
+  // 精靈鍛造過的武器：不進批次賣出，賣完會提示保護了幾件
+  const pbKept = i => !!(window.__sf && window.__sf.kept(i));
   function pbBulk(r, label) {
-    const L = SAVE.inv.filter(i => i.r === r && !isEq(i));
-    if (!L.length) { pbMsg('沒有可賣的' + label + '裝備'); renderPBag(); return; }
+    const L = SAVE.inv.filter(i => i.r === r && !isEq(i) && !pbKept(i));
+    const gd = window.__sf ? window.__sf.guardTx(window.__sf.guardN(r)) : '';
+    if (!L.length) { pbMsg('沒有可賣的' + label + '裝備' + (gd ? '　' + gd : '')); renderPBag(); return; }
     let g = 0; for (const it of L) g += sellPrice(it);
     SAVE.inv = SAVE.inv.filter(i => !L.includes(i));
     SAVE.gold += g; if (S0) S0.gold = SAVE.gold;
-    pbMsg('賣掉 ' + L.length + ' 件' + label + '裝備　+' + g.toLocaleString('en-US') + ' 金幣');
+    pbMsg('賣掉 ' + L.length + ' 件' + label + '裝備　+' + g.toLocaleString('en-US') + ' 金幣' + (gd ? '　' + gd : ''));
     if (PB.selId && !SAVE.inv.some(i => i.id === PB.selId)) PB.selId = null;
     try { sfx('coin', 0.5); m2Save(); } catch (e) { }
     renderPBag();
@@ -3346,7 +3351,7 @@
     const acts = '<div class="pb-acts">' +
       '<button class="pb-btn" data-pb="eq"' + (eq ? ' disabled' : '') + '>' + (eq ? '已裝備' : '裝備') + '</button>' +
       '<button class="pb-btn sell' + (cf === 'sell' ? ' confirm' : '') + '" data-pb="sell"' + (eq ? ' disabled' : '') + '>' + (cf === 'sell' ? '確認賣掉' : '賣掉') + '</button>' +
-      '<button class="pb-btn dis' + (cf === 'dis' ? ' confirm' : '') + '" data-pb="dis"' + (eq ? ' disabled' : '') + '>' + (cf === 'dis' ? '確認分解' : '分解') + '</button></div>';
+      '<button class="pb-btn dis' + (cf === 'dis' ? ' confirm' : '') + '" data-pb="dis"' + (eq ? ' disabled' : '') + '>' + (cf === 'dis' ? '確認分解' : '分解') + '</button>' + (it.t === 'w' && window.__sf && window.__sf.unlocked() ? '<button class="pb-btn" data-pb="sf" style="color:#8ff5e0">精靈鍛造</button>' : '') + '</div>';
     return '<div class="pb-detail"><div class="pb-card" data-pb-card="' + it.id + '">' +
       '<div class="pb-head"><div class="pb-ico" style="border-color:' + rc + '"><canvas width="64" height="64" data-pb-icon="' + it.id + '"></canvas></div>' +
       '<div class="pb-title"><div class="pb-name" style="color:' + rc + '">' + pbEsc(R.st ? R.st + ' ' : '') + pbEsc(itName(it)) + (enh ? ' <span style="color:#ffec78">+' + enh + '</span>' : '') + '</div>' +
@@ -3361,12 +3366,14 @@
       '<div class="pb-stats"><div class="pb-line main"><span>效果</span><span>' + pbEsc(F.bonus) + '</span></div></div></div></div>' +
       '<div class="pb-acts"><button class="pb-btn" data-pb="pot"' + (!on && n < 1 ? ' disabled' : '') + '>' + (on ? '解除變身' : '使用') + '</button></div>';
   }
+  function pbagSel() { return PB.tab === 'eq' ? (PB.selSlot ? pbEquipped(PB.selSlot) : null) : (SAVE.inv || []).find(i => i.id === PB.selId); }
+  window.__pbagRender = () => { try { renderPBag(); } catch (e) { } };
   function renderPBag() {
     if (UPPER.kind !== 'bag' && !tallBagActive()) return;
     const L = SAVE.inv || [];
     let sel = PB.selId != null ? L.find(i => i.id === PB.selId) : null;
     if (!sel && PB.tab === 'bag' && L.length) { sel = L[0]; PB.selId = sel.id; }
-    const wn = L.filter(i => i.r === 0 && !isEq(i)).length, gn = L.filter(i => i.r === 1 && !isEq(i)).length;
+    const wn = L.filter(i => i.r === 0 && !isEq(i) && !pbKept(i)).length, gn = L.filter(i => i.r === 1 && !isEq(i) && !pbKept(i)).length, gk = r => window.__sf ? window.__sf.guardN(r) : 0;
     let top;
     if (PB.tab === 'pot') top = pbPotHtml(PB.selPot === 2 ? 2 : 1);
     else if (PB.tab === 'eq') { const it = PB.selSlot ? pbEquipped(PB.selSlot) : null; top = it ? pbDetailHtml(it) : '<div class="pb-detail"><div class="pb-card"><div class="pb-info" style="text-align:center;color:#b8ab92;padding:30px 0;font-size:17px">點下面的裝備欄查看身上裝備</div></div></div>'; }
@@ -3382,13 +3389,13 @@
     pbag.innerHTML = '<div class="pb-top"><div class="pb-hdr"><b>' + (isPortraitPhone() ? '🎒 GB 背包' : '🎒 背包') + '</b><span>金幣 ' + (SAVE.gold || 0).toLocaleString('en-US') + '　碎片 ' + (SAVE.shards || 0) + '　' + L.length + '/80</span><button class="nds-up-x" data-pb="close" type="button">✕ 關閉</button></div>' + top +
       '<div class="pb-msg' + (performance.now() - PB.msgAt < 2600 && PB.msg ? '' : ' empty') + '">' + pbEsc(performance.now() - PB.msgAt < 2600 ? PB.msg : '') + '</div></div>' +
       '<div class="pb-low"><div class="pb-tabs"><button class="pb-tab' + (PB.tab === 'bag' ? ' on' : '') + '" data-pb-tab="bag">背包</button><button class="pb-tab' + (PB.tab === 'eq' ? ' on' : '') + '" data-pb-tab="eq">身上裝備</button><button class="pb-tab' + (PB.tab === 'pot' ? ' on' : '') + '" data-pb-tab="pot">消耗品</button></div>' +
-      '<div class="pb-quick"><button class="pb-btn sell" data-pb="bulk0"' + (wn ? '' : ' disabled') + '>全部賣掉一般（' + wn + '）</button><button class="pb-btn" data-pb="bulk1" style="color:#9cf08a"' + (gn ? '' : ' disabled') + '>全部賣掉綠色（' + gn + '）</button></div>' +
+      '<div class="pb-quick"><button class="pb-btn sell" data-pb="bulk0"' + (wn || gk(0) ? '' : ' disabled') + '>全部賣掉一般（' + wn + '）</button><button class="pb-btn" data-pb="bulk1" style="color:#9cf08a"' + (gn || gk(1) ? '' : ' disabled') + '>全部賣掉綠色（' + gn + '）</button></div>' +
       '<div class="pb-grid">' + grid + '</div></div>';
     pbag.querySelectorAll('canvas[data-pb-icon]').forEach(cv => {
       const id = +cv.dataset.pbIcon;
       const it = L.find(i => i.id === id) || SLOTS.map(x => pbEquipped(x[0])).find(i => i && i.id === id);
       if (!it) return;
-      try { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(gearIconC(it), 0, 0, cv.width, cv.height); } catch (e) { }
+      try { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(gearIconC(it), 0, 0, cv.width, cv.height); if (window.__sf) window.__sf.mini(g, it, cv.width); } catch (e) { }
     });
     pbag.querySelectorAll('img[data-pb-pot]').forEach(im => { try { const src = IMG[TFS[+im.dataset.pbPot].ic + '_big']; if (src && src.src) im.src = src.src; } catch (e) { } });
     pbag.querySelectorAll('[data-pb-item]').forEach(c => c.addEventListener('click', e => { e.stopPropagation(); PB.selId = +c.dataset.pbItem; PB.confirm = null; renderPBag(); }));
@@ -3401,6 +3408,7 @@
       if (a === 'close') { if (tallBagActive()) { try { m2CloseUI(); } catch (e2) { } return; } closeUpperModal(); return; }
       if (a === 'eq') { const it = L.find(i => i.id === PB.selId); if (it && !isEq(it)) { try { bagEquip(it); } catch (e2) { } pbMsg('已裝備 ' + itName(it)); } renderPBag(); return; }
       if (a === 'sell' || a === 'dis') { const it = L.find(i => i.id === PB.selId); pbSellOne(it, a); return; }
+      if (a === 'sf') { const it = pbagSel(); if (it && window.__sf) window.__sf.open(it.id); return; }
       if (a === 'bulk0') { pbBulk(0, '一般'); return; }
       if (a === 'bulk1') { pbBulk(1, '綠色'); return; }
       if (a === 'pot') { const k = PB.selPot === 2 ? 2 : 1; try { m21Transform(SAVE.tf === k ? 0 : k); } catch (e2) { } pbMsg(SAVE.tf === k ? '已變身' : '已解除變身'); renderPBag(); return; }
@@ -3504,10 +3512,10 @@
   };
 
   // ---------- T-120：「強制更新」按鈕＋版本標籤（暫停選單、設定面板、標題畫面） ----------
-  const APP_VER = 'w4-20261223-nds13';
+  const APP_VER = 'w4-20261227-sf1';
   window.__APP_VER = APP_VER;
-  window.__APP_VER_LABEL = 'v1223-nds13';
-  const APP_VER_LABEL = 'v1223-nds13';
+  window.__APP_VER_LABEL = 'v1227-sf1';
+  const APP_VER_LABEL = 'v1227-sf1';
   let FU_BUSY = false;
   window.__forceUpdate = async function () {
     if (FU_BUSY) return;
@@ -3522,7 +3530,9 @@
     try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (e) { }
     // 只刪殼層／設定等程式快取；保留大型資源包 erinn-packs，玩家不用重下載美術與音樂
     try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => !/^erinn-packs/.test(k)).map(k => caches.delete(k))); } } catch (e) { }
-    location.replace(location.origin + location.pathname + '?v=' + Date.now());
+    // 試玩網址的 ?sftest=1 要留著，更新後才不會變回一般模式
+    let keepQ = ''; try { if (new URLSearchParams(location.search).get('sftest') === '1') keepQ = 'sftest=1&'; } catch (e) { }
+    location.replace(location.origin + location.pathname + '?' + keepQ + 'v=' + Date.now());
   };
   const fuLabel = () => FU_BUSY ? '更新中…' : '強制更新';
   function fuBtn(x0, y0, x1, y1, inp) {
